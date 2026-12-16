@@ -46,13 +46,14 @@ service's CPU time per request in µs, lower is better. Sorted by `book`.
 
 ### What stands out
 
-- **Rust is fastest on every database route.** No other version beats it on `book`, `list` or `write`.
-- **Bun with its built-in drivers uses less CPU than Go** on every database route here: about 20% less than Go Fiber on a Postgres
-  lookup and about 40% less than `net/http`. It also uses roughly twice Go's memory.
-- **`--aot` did not make Bun faster under load.** It halved the binary and used less memory after load, but CPU was level or slightly worse.
-- **tsn with a real Postgres client ties Go's `net/http`.** It beats Fiber only with the cut-down `pg-wire.ts`.
-- **scriptc is close to Rust in size and memory** (a 1.5 MB binary, 3.3 MB idle), but it can't compile the usual Postgres packages yet.
-- **Go's server choice matters more than its SQLite driver:** Fiber against `net/http` is a bigger gap than zombiezen against mattn.
+- **A Rust version has the lowest CPU on every database route.**
+- **Bun with its built-in drivers beats Go on reads:** about 20% less CPU than Go Fiber on a lookup and about 40% less than
+  `net/http`, on both databases. On Postgres writes Bun and Fiber tie. Bun uses more memory: 35 MB against 21 MB after load on Postgres.
+- **`--aot` did not make Bun faster under load.** It halved the binary and lowered memory after load, but CPU was level or slightly worse.
+- **On Postgres, tsn with a real client ties Go's `net/http` on lookups.** It gets level with Fiber only with the cut-down `pg-wire.ts`.
+- **scriptc is as small as Rust** (a 1.5 MB binary, 3.3 MB idle on Postgres), but it can't compile the usual Postgres packages yet.
+- **For single lookups, Go's server matters more than its SQLite driver:** Fiber against `net/http` is a much bigger gap than
+  zombiezen against mattn.
 
 Raw data: [Postgres](results/2026-12-16-0407-postgres-arm64.tsv), [SQLite](results/2026-12-16-0334-sqlite-arm64.tsv).
 
@@ -100,7 +101,8 @@ python3 report.py results/<file>.tsv    # print a results table again
 - **SQLite versions differ slightly:** each library bundles its own SQLite release. All use WAL mode, `synchronous = normal`,
   foreign keys on and one connection.
 - **tsn and scriptc are young.** Neither should be taken as production-ready because it does well here.
-- **The Bun rows use a canary build.** `--aot` is not in a stable release yet. Set `BUN_IMAGE` to choose your own.
+- **The Bun rows use a canary build.** `--aot` is not in a stable release yet. These results used
+  `1.5.0-canary.1+aa028373c`; `BUN_IMAGE` picks another, and the default is Docker Hub's current canary.
 
 ## Use postgres 4.x, not 3.x
 
