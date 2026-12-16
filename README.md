@@ -100,23 +100,10 @@ python3 report.py results/<file>.tsv    # print a results table again
   client would. Compare the `postgres` (npm) and `Bun.SQL` rows if you want something you would ship.
 - **SQLite versions differ slightly:** each library bundles its own SQLite release. All use WAL mode, `synchronous = normal`,
   foreign keys on and one connection.
+- **The `postgres` (npm) rows use 4.x.** 3.x slows down the longer it runs under constant load.
 - **tsn and scriptc are young.** Neither should be taken as production-ready because it does well here.
 - **The Bun rows use a canary build.** `--aot` is not in a stable release yet. These results used
   `1.5.0-canary.1+aa028373c`; `BUN_IMAGE` picks another, and the default is Docker Hub's current canary.
-
-## Use postgres 4.x, not 3.x
-
-An early run used `postgres` (npm) 3.4.7 and got slower the longer it ran. Its internal queue only shrinks when it is
-completely empty, which never happens under constant load. Same service, same load, on Bun:
-
-| Version | First 5 s | Last 5 s of 30 |
-|---|---|---|
-| 3.4.7 | 39,900 req/s | 14,700 req/s |
-| 3.4.7, queue patched | 62,200 req/s | 64,000 req/s |
-| 4.3.0 | 57,000 req/s | 62,700 req/s |
-
-The queue code is unchanged in 3.4.11, the newest 3.x release when this was written. These figures come from a separate,
-shorter test, so don't compare them with the tables above.
 
 ## Add a version
 
