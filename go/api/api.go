@@ -8,13 +8,9 @@ import (
 	"log"
 	"math"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf16"
-
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -81,31 +77,36 @@ var (
 	invalidReview = Reply{400, []byte(`{"error":"Invalid review"}`)}
 )
 
-type API struct{ pool *pgxpool.Pool }
+var errMissing = errors.New("no such row")
+
+// Store is what each database driver implements: pgx.go by default, zombiezen.go or mattn.go with that build tag.
+type Store interface {
+	Genre(ctx context.Context, code string) (Genre, error)
+	Book(ctx context.Context, isbn string) (Book, error)
+	BooksIn(ctx context.Context, code string) ([]Book, error)
+	Review(ctx context.Context, isbn string) (Review, error)
+	SaveReview(ctx context.Context, r Review, now int64) error
+	RemoveReview(ctx context.Context, isbn string) (bool, error)
+}
+
+type API struct{ store Store }
 
 func Open() *API {
-	cfg, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+	store, err := openStore()
 	if err != nil {
 		log.Fatal(err)
 	}
-	size, err := strconv.Atoi(os.Getenv("POOL"))
-	if err != nil {
-		size = 10
-	}
-	cfg.MaxConns, cfg.MinConns = int32(size), int32(size)
-	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
-	if err != nil {
-		log.Fatal(err)
-	}
-	return &API{pool}
+	return &API{store}
 }
 
-func Addr() string {
-	if port := os.Getenv("PORT"); port != "" {
-		return ":" + port
+func env(name, fallback string) string {
+	if v := os.Getenv(name); v != "" {
+		return v
 	}
-	return ":8080"
+	return fallback
 }
+
+func Addr() string { return ":" + env("PORT", "8080") }
 
 func ok(v any) Reply {
 	var buf bytes.Buffer
@@ -123,7 +124,7 @@ func fault(err error) Reply {
 }
 
 func orMissing(err error, missing Reply) Reply {
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, errMissing) {
 		return missing
 	}
 	return fault(err)
@@ -141,13 +142,9 @@ func validISBN(s string) bool {
 	return true
 }
 
-func (b *Book) fields() []any {
-	return []any{&b.ISBN, &b.Title, &b.Author, &b.Genre, &b.Pages, &b.PriceCents, &b.Published, &b.InStock}
-}
-
 func (a *API) Genre(ctx context.Context, code string) Reply {
-	var g Genre
-	if err := a.pool.QueryRow(ctx, genreSQL, strings.ToUpper(code)).Scan(&g.Code, &g.Name, &g.Section); err != nil {
+	g, err := a.store.Genre(ctx, strings.ToUpper(code))
+	if err != nil {
 		return orMissing(err, noGenre)
 	}
 	floor := "3"
@@ -162,31 +159,19 @@ func (a *API) Genre(ctx context.Context, code string) Reply {
 }
 
 func (a *API) BooksIn(ctx context.Context, code string) Reply {
-	rows, err := a.pool.Query(ctx, booksInSQL, strings.ToUpper(code))
+	books, err := a.store.BooksIn(ctx, strings.ToUpper(code))
 	if err != nil {
 		return fault(err)
 	}
-	defer rows.Close()
-	list := bookList{Books: make([]Book, 0, 20)}
-	for rows.Next() {
-		var b Book
-		if err := rows.Scan(b.fields()...); err != nil {
-			return fault(err)
-		}
-		list.Books = append(list.Books, b)
-	}
-	if err := rows.Err(); err != nil {
-		return fault(err)
-	}
-	return ok(&list)
+	return ok(&bookList{books})
 }
 
 func (a *API) Book(ctx context.Context, isbn string) Reply {
 	if !validISBN(isbn) {
 		return invalidISBN
 	}
-	var b Book
-	if err := a.pool.QueryRow(ctx, bookSQL, isbn).Scan(b.fields()...); err != nil {
+	b, err := a.store.Book(ctx, isbn)
+	if err != nil {
 		return orMissing(err, noBook)
 	}
 	return ok(&b)
@@ -196,8 +181,8 @@ func (a *API) Review(ctx context.Context, isbn string) Reply {
 	if !validISBN(isbn) {
 		return invalidISBN
 	}
-	var r Review
-	if err := a.pool.QueryRow(ctx, reviewSQL, isbn).Scan(&r.ISBN, &r.Rating, &r.Body); err != nil {
+	r, err := a.store.Review(ctx, isbn)
+	if err != nil {
 		return orMissing(err, noReview)
 	}
 	return ok(&r)
@@ -220,26 +205,25 @@ func (a *API) SaveReview(ctx context.Context, isbn string, raw []byte) Reply {
 	if n := len(*in.Body); n < 1 || n > maxBodySize && len(utf16.Encode([]rune(*in.Body))) > maxBodySize {
 		return invalidReview
 	}
-	var b Book
-	if err := a.pool.QueryRow(ctx, bookSQL, isbn).Scan(b.fields()...); err != nil {
+	if _, err := a.store.Book(ctx, isbn); err != nil {
 		return orMissing(err, noBook)
 	}
-	rating := int32(*in.Rating)
-	if _, err := a.pool.Exec(ctx, saveSQL, isbn, rating, *in.Body, time.Now().UnixMilli()); err != nil {
+	r := Review{isbn, int32(*in.Rating), *in.Body}
+	if err := a.store.SaveReview(ctx, r, time.Now().UnixMilli()); err != nil {
 		return fault(err)
 	}
-	return ok(savedReview{Review{isbn, rating, *in.Body}, true})
+	return ok(savedReview{r, true})
 }
 
 func (a *API) RemoveReview(ctx context.Context, isbn string) Reply {
 	if !validISBN(isbn) {
 		return invalidISBN
 	}
-	tag, err := a.pool.Exec(ctx, removeSQL, isbn)
+	removed, err := a.store.RemoveReview(ctx, isbn)
 	if err != nil {
 		return fault(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if !removed {
 		return noReview
 	}
 	return ok(removedReview{isbn, true})

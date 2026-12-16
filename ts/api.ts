@@ -91,3 +91,6 @@ export const deleteReview = async (store: Store, isbn: string): Promise<Reply> =
 	if (!ISBN.test(isbn)) return INVALID_ISBN;
 	return (await store.removeReview(isbn)) ? ok({ isbn, removed: true }) : fail(404, "Review not found");
 };
+
+export const SQLITE_SETUP = "pragma journal_mode = wal; pragma synchronous = normal; pragma foreign_keys = on;";
+export const toSqlite = (sql: string): string => sql.replaceAll("$", "?");

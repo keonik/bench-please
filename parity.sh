@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# ./parity.sh bp:bun bp:go-nethttp   Boots both images on one Postgres and diffs status, type and body for the same requests.
+# ./parity.sh bp:bun bp:go-nethttp   Boots both images on the same data, Postgres or SQLite, and diffs status, type and body for the same requests.
 set -uo pipefail
 cd "$(dirname "$0")"
 A=$1 B=$2 NET=bp-parity OUT=$(mktemp -d)
-clean() { docker rm -f bp-par-a bp-par-b bp-par-db >/dev/null 2>&1; docker network rm $NET >/dev/null 2>&1; }
+clean() { docker rm -f bp-par-a bp-par-b bp-par-db >/dev/null 2>&1; docker network rm $NET >/dev/null 2>&1; docker volume rm bp-par-a bp-par-b >/dev/null 2>&1; }
 trap 'clean; rm -rf "$OUT"' EXIT
 clean
 docker network create $NET >/dev/null
+docker build -q -f docker/sqlite-seed.Dockerfile -t bp:sqlite-seed . >/dev/null
+for v in bp-par-a bp-par-b; do docker run --rm -v "$v:/data" bp:sqlite-seed; done
 docker run -d --name bp-par-db --network $NET --network-alias db -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine >/dev/null
 until docker exec bp-par-db pg_isready -h 127.0.0.1 -q; do sleep 0.5; done
 docker exec -i bp-par-db psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <db/postgres.sql
 for p in "a:18201:$A" "b:18202:$B"; do
 	IFS=: read -r who port image tag <<<"$p"
 	docker rm -f "bp-par-$who" >/dev/null 2>&1
-	docker run -d --name "bp-par-$who" --network "$NET" -p "127.0.0.1:$port:8080" -e DATABASE_URL=postgres://postgres@db:5432/postgres "$image:$tag" >/dev/null
+	docker run -d --name "bp-par-$who" --network "$NET" -p "127.0.0.1:$port:8080" -v "bp-par-$who:/data" -e DATABASE_URL=postgres://postgres@db:5432/postgres "$image:$tag" >/dev/null
 	for _ in $(seq 200); do curl -sf -m1 "localhost:$port/health" >/dev/null && break; sleep 0.05; done
 	curl -sf -m1 "localhost:$port/health" >/dev/null || { echo "parity $image:$tag: never became healthy"; docker logs "bp-par-$who" 2>&1 | tail -5; exit 1; }
 done

@@ -6,8 +6,9 @@ RUN A=$(uname -m | sed 's/aarch64/arm64/;s/x86_64/x64/') && F="scriptc-$SCRIPTC_
 	&& curl -fsSL "https://github.com/vercel-labs/scriptc/releases/download/v$SCRIPTC_VERSION/SHA256SUMS" | grep "$F" | sha256sum -c - \
 	&& mkdir /opt/scriptc && tar -xzf "$F" -C /opt/scriptc && rm "$F" && ln -s "$(find /opt/scriptc -type f -name scriptc -perm -u+x | head -1)" /usr/local/bin/scriptc
 WORKDIR /src
-COPY ts/api.ts ts/node-http.ts ts/pg-wire.ts ts/portable.ts ts/store-wire.ts ts/tsconfig.json ./
-RUN scriptc build portable.ts -o /service
+COPY ts/api.ts ts/node-http.ts ts/pg-wire.ts ts/portable*.ts ts/store-wire.ts ts/store-node-sqlite.ts ts/tsconfig.json ./
+ARG ENTRY=portable.ts
+RUN scriptc build $ENTRY -o /service
 
 FROM debian:trixie-slim
 COPY --from=build /service /service

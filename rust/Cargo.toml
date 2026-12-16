@@ -7,10 +7,16 @@ edition = "2024"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 mimalloc = { version = "0.1", default-features = false }
 ntex = { version = "4.13", features = ["tokio"] }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "net", "macros"] }
-tokio-postgres = "0.7"
+tokio-postgres = { version = "0.7", optional = true }
+
+[features]
+default = ["postgres"]
+postgres = ["dep:tokio-postgres"]
+sqlite = ["dep:rusqlite"]
 
 [profile.release]
 lto = "fat"

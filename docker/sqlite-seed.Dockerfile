@@ -1,0 +1,6 @@
+FROM alpine:3.23
+RUN apk add --no-cache sqlite && mkdir /data
+COPY db/sqlite.sql /
+RUN sqlite3 /data/shop.db </sqlite.sql && chown -R 65532 /data
+USER 65532
+CMD ["true"]
