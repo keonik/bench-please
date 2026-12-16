@@ -8,7 +8,8 @@ RUN A=$(uname -m | sed 's/aarch64/arm64/;s/x86_64/x64/') && F="scriptc-$SCRIPTC_
 WORKDIR /src
 COPY ts/api.ts ts/node-http.ts ts/pg-wire.ts ts/portable*.ts ts/store-wire.ts ts/store-node-sqlite.ts ts/tsconfig.json ./
 ARG ENTRY=portable.ts
-RUN scriptc build $ENTRY -o /service
+ARG FLAGS=
+RUN scriptc build $FLAGS $ENTRY -o /service
 
 FROM debian:trixie-slim
 COPY --from=build /service /service

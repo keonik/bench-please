@@ -15,7 +15,8 @@ WORKDIR /src
 COPY --from=deps /src/node_modules ./node_modules
 COPY ts/*.ts ts/package.json ./
 ARG ENTRY=portable.ts
-RUN /opt/tsn/bin/tsn build --release --strip $ENTRY -o /service
+ARG CC_FLAGS=
+RUN /opt/tsn/bin/tsn build --release --strip $(for f in $CC_FLAGS; do echo "--cc-flag $f"; done) $ENTRY -o /service
 
 FROM debian:trixie-slim
 COPY --from=build /service /service

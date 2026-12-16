@@ -3,7 +3,9 @@ WORKDIR /src
 COPY rust/ ./
 ARG SERVER=axum
 ARG DB=postgres
-RUN cargo build --release --locked --no-default-features --features $DB --bin $SERVER && cp target/release/$SERVER /service
+ARG ALLOCATOR=mimalloc
+ARG RUSTFLAGS=
+RUN cargo build --release --locked --no-default-features --features "$DB $ALLOCATOR" --bin $SERVER && cp target/release/$SERVER /service
 
 FROM debian:trixie-slim
 COPY --from=build /service /service
