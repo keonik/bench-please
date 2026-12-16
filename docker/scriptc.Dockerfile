@@ -1,0 +1,15 @@
+FROM debian:trixie-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl clang lld libc6-dev && rm -rf /var/lib/apt/lists/*
+ARG SCRIPTC_VERSION=0.6.0
+RUN A=$(uname -m | sed 's/aarch64/arm64/;s/x86_64/x64/') && F="scriptc-$SCRIPTC_VERSION-linux-$A-gnu.tar.gz" \
+	&& curl -fsSLO "https://github.com/vercel-labs/scriptc/releases/download/v$SCRIPTC_VERSION/$F" \
+	&& curl -fsSL "https://github.com/vercel-labs/scriptc/releases/download/v$SCRIPTC_VERSION/SHA256SUMS" | grep "$F" | sha256sum -c - \
+	&& mkdir /opt/scriptc && tar -xzf "$F" -C /opt/scriptc && rm "$F" && ln -s "$(find /opt/scriptc -type f -name scriptc -perm -u+x | head -1)" /usr/local/bin/scriptc
+WORKDIR /src
+COPY ts/api.ts ts/node-http.ts ts/pg-wire.ts ts/portable.ts ts/store-wire.ts ts/tsconfig.json ./
+RUN scriptc build portable.ts -o /service
+
+FROM debian:trixie-slim
+COPY --from=build /service /service
+USER 65532
+CMD ["/service"]

@@ -1,0 +1,23 @@
+FROM oven/bun:1.4.5-slim AS deps
+WORKDIR /src
+COPY ts/package.json ts/bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+FROM debian:trixie-slim AS build
+ENV TSN_NO_TELEMETRY=1 DO_NOT_TRACK=1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc libc6-dev && rm -rf /var/lib/apt/lists/*
+ARG TSN_VERSION=v0.5.2
+RUN A=$(uname -m) && curl -fsSLO "https://github.com/typenoon/tsn/releases/download/$TSN_VERSION/tsn-linux-$A.tar.gz" \
+	&& curl -fsSL "https://github.com/typenoon/tsn/releases/download/$TSN_VERSION/SHA256SUMS.txt" | grep "tsn-linux-$A.tar.gz" | sha256sum -c - \
+	&& mkdir /opt/tsn && tar -xzf "tsn-linux-$A.tar.gz" -C /opt/tsn --strip-components=1 && rm "tsn-linux-$A.tar.gz"
+ENV TSN_HOME=/opt/tsn TSN_LIB=/opt/tsn/lib
+WORKDIR /src
+COPY --from=deps /src/node_modules ./node_modules
+COPY ts/*.ts ts/package.json ./
+ARG ENTRY=portable.ts
+RUN /opt/tsn/bin/tsn build --release --strip $ENTRY -o /service
+
+FROM debian:trixie-slim
+COPY --from=build /service /service
+USER 65532
+CMD ["/service"]
