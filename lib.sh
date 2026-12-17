@@ -14,8 +14,8 @@ if [ -n "$APP_HOST$DB_HOST$LOAD_HOST" ]; then
 	DB=postgres://postgres@${DB_IP:-none}:$DB_PORT/postgres
 	db_net=(--network host) load_net=(--network host) db_listen=(-c "listen_addresses=127.0.0.1,${DB_IP:-}" -c "port=$DB_PORT")
 	host_load() { ssh "$APP_HOST" uptime; }
-	use() { # slot a or b: two services can be up at once
-		APP=bp-app-$1 PORT=$APP_PORT; [ "$1" = a ] || PORT=$((APP_PORT + 1))
+	use() { # slot number: several services can be up at once
+		APP=bp-app-$1 PORT=$((APP_PORT + $1))
 		URL=http://$APP_IP:$PORT app_net=(--network host)
 	}
 	ask() { ssh "$LOAD_HOST" curl -sf -m2 "$URL$1"; }
@@ -24,8 +24,8 @@ else
 	DB_PORT=5432 DB=postgres://postgres@db:5432/postgres
 	db_net=(--network $NET --network-alias db) load_net=(--network $NET) db_listen=()
 	host_load() { uptime; }
-	use() { # slot a or b: two services can be up at once
-		APP=bp-app-$1 PORT=8080 HOST_PORT=18210; [ "$1" = a ] || HOST_PORT=18211
+	use() { # slot number: several services can be up at once
+		APP=bp-app-$1 PORT=8080 HOST_PORT=$((18210 + $1))
 		URL=http://$APP:8080 app_net=(--network $NET -p "127.0.0.1:$HOST_PORT:8080")
 	}
 	ask() { curl -sf -m2 "localhost:$HOST_PORT$1"; }
@@ -46,7 +46,8 @@ build() { # image name, dockerfile, build args
 
 cleanup() {
 	local slot
-	for slot in a b; do on_app rm -f "bp-app-$slot" >/dev/null 2>&1 || true; on_app volume rm "bp-data-$slot" >/dev/null 2>&1 || true; done
+	for slot in $(on_app ps -aq --filter name=^bp-app-); do on_app rm -f "$slot" >/dev/null; done
+	for slot in $(on_app volume ls -q --filter name=^bp-data-); do on_app volume rm "$slot" >/dev/null; done
 	if [ "$db" = postgres ]; then on_db rm -f bp-db >/dev/null 2>&1 || true; fi
 	if [ -z "$APP_HOST" ]; then docker network rm $NET >/dev/null 2>&1 || true; fi
 }
@@ -56,7 +57,7 @@ start_database() {
 	if [ -z "$APP_HOST" ]; then docker network create $NET >/dev/null; fi
 	if [ "$db" = postgres ]; then
 		on_db run -d --name bp-db "${db_net[@]}" ${DB_CPUS:+--cpuset-cpus "$DB_CPUS"} -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine \
-			-c shared_buffers=256MB -c max_connections=100 ${db_listen[@]+"${db_listen[@]}"} >/dev/null
+			-c shared_buffers=256MB -c max_connections=500 ${db_listen[@]+"${db_listen[@]}"} >/dev/null
 		for _ in $(seq 60); do on_db exec bp-db pg_isready -h 127.0.0.1 -p "$DB_PORT" -q 2>/dev/null && break; sleep 0.5; done
 		[ "$(on_db inspect -f '{{.State.Running}}' bp-db)" = true ] || { echo "Postgres did not start"; on_db logs bp-db 2>&1 | tail -5; exit 1; }
 		sql -v ON_ERROR_STOP=1 <db/postgres.sql

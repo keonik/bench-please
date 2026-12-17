@@ -31,7 +31,7 @@ OUT=results/$(date +%Y-%m-%d-%H%M)-$db-tries-$(arch).tsv
 row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$base" "$id" "$1" "$2" "$3" "$4" >>"$OUT"; }
 slice() { # side, route, args...
 	local side=$1 route=$2 before n URL; shift 2
-	if [ "$side" = base ]; then use a; else use b; fi
+	if [ "$side" = base ]; then use 0; else use 1; fi
 	before=$(app_cpu)
 	n=$(send_load -z "${seconds}s" "${@/\/\/SLOT/$URL}" | python3 -c 'import json, sys; print(sum(json.load(sys.stdin)["statusCodeDistribution"].values()))')
 	row "$route" "$pair" "$side" "$(($(app_cpu) - before)) $n"
@@ -46,11 +46,11 @@ for p in "${plan[@]}"; do
 	IFS='|' read -r base id benv env <<<"$p"
 	echo "$(date +%H:%M) $base.$id"
 	if [ "$db" = postgres ]; then sql -c 'truncate reviews' -c checkpoint; fi
-	use a; start "$base" "$benv"; every_route warm
-	use b; start "$base.$id" "$env"; every_route warm
+	use 0; start "$base" "$benv"; every_route warm
+	use 1; start "$base.$id" "$env"; every_route warm
 	URL=//SLOT; every_route take_turns
-	use a; row memory 0 base "$(mem) 1"
-	use b; row memory 0 try "$(mem) 1"
-	on_app rm -f bp-app-a bp-app-b >/dev/null
+	use 0; row memory 0 base "$(mem) 1"
+	use 1; row memory 0 try "$(mem) 1"
+	on_app rm -f bp-app-0 bp-app-1 >/dev/null
 done
 python3 tries_report.py "$OUT"

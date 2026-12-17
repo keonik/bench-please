@@ -14,7 +14,8 @@ As of 2026-12-16 at `keonik/bench-please@5966aba`, on scriptc 0.6.0. Code: `ts/`
 - **Build:** the default release build, LLVM at `-O2`.
 - **Server:** `node:http`, which scriptc provides itself.
 - **Postgres:** `pg-wire.ts`, a small client written for this repo, because scriptc can't compile `pg` or `postgres`. It skips passwords, TLS and
-  most type handling, so **this row looks better than a real client would**.
+  most type handling, so **this row looks better than a real client would**. Bun, Node and tsn run the same
+  client in the README's second table: compare scriptc with those rows only.
 - **SQLite:** `node:sqlite`.
 
 ## What had to change to make it compile
