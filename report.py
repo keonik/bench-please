@@ -1,12 +1,14 @@
 """Medians per version. usage: report.py results/<file>.tsv"""
-import collections, re, statistics, sys
+import collections, statistics, subprocess, sys
 
 path = sys.argv[1]
 data = collections.defaultdict(lambda: collections.defaultdict(list))
 for line in open(path).read().splitlines()[1:]:
     _, version, route, metric, value = line.split("\t")
     data[version][route, metric].append(float(value))
-label = dict(re.findall(r'^\t"([^|]+)\|[^|]*\|[^|]*\|([^"]+)"', open("versions.sh").read(), re.M))
+listing = '. ./versions.sh; printf "%s\\n" "${POSTGRES_VERSIONS[@]}" "${SQLITE_VERSIONS[@]}"'
+rows = subprocess.run(["bash", "-c", listing], capture_output=True, text=True, check=True).stdout.splitlines()
+label = {r.split("|")[0]: r.split("|")[4] for r in rows}
 med = lambda v, r, m: statistics.median(data[v][r, m])
 order = sorted(data, key=lambda v: med(v, "book", "app_cpu_us"))
 

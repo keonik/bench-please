@@ -3,6 +3,7 @@ use ntex::util::Bytes;
 use ntex::web::{self, App, HttpResponse, types::Path};
 use std::sync::OnceLock;
 
+#[cfg(feature = "mimalloc")]
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 

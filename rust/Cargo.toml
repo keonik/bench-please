@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
-mimalloc = { version = "0.1", default-features = false }
+mimalloc = { version = "0.1", default-features = false, optional = true }
 ntex = { version = "4.13", features = ["tokio"] }
 rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 serde = { version = "1", features = ["derive"] }
@@ -14,7 +14,8 @@ tokio = { version = "1", features = ["rt", "net", "macros"] }
 tokio-postgres = { version = "0.7", optional = true }
 
 [features]
-default = ["postgres"]
+default = ["postgres", "mimalloc"]
+mimalloc = ["dep:mimalloc"]
 postgres = ["dep:tokio-postgres"]
 sqlite = ["dep:rusqlite"]
 

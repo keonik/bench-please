@@ -2,3 +2,5 @@ node_modules
 .DS_Store
 *.log
 rust/target
+csharp/bin
+csharp/obj

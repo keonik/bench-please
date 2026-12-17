@@ -8,6 +8,7 @@ use axum::{
 use benchplease::{Api, Reply, health, not_found, port};
 use std::sync::Arc;
 
+#[cfg(feature = "mimalloc")]
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
