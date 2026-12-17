@@ -1,0 +1,24 @@
+FROM oven/bun:1.4.5-slim AS bundle
+WORKDIR /src
+COPY ts/package.json ts/bun.lock ./
+RUN bun install --frozen-lockfile --production
+COPY ts/*.ts ts/tsconfig.json ./
+ARG ENTRY=postgresjs.ts
+RUN bun build --target=node --format=esm --minify --external uWebSockets.js --external better-sqlite3 $ENTRY --outfile /app.mjs
+
+FROM node:26.15.0-trixie AS build
+WORKDIR /service
+RUN cp "$(command -v node)" node
+COPY --from=bundle /app.mjs .
+# Packages with native code can't be bundled. Keep only the files this machine can load, so the size is honest.
+ARG PACKAGES=
+RUN [ -z "$PACKAGES" ] || npm install --no-save --no-audit --no-fund $PACKAGES
+RUN find . -name 'uws_*.node' ! -name "uws_linux_$(node -p process.arch)_$(node -p process.versions.modules).node" -delete; \
+	rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src node_modules/better-sqlite3/build/Release/obj*
+
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 libstdc++6 && rm -rf /var/lib/apt/lists/*
+COPY --from=build /service /service
+ENV NODE_ENV=production
+USER 65532
+CMD ["/service/node", "/service/app.mjs"]

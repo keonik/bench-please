@@ -5,12 +5,13 @@ What each stack is tuned with, what was tried, and what it did, with the data be
 
 ## Start here
 
-- [How we measure](subsystem-measurement.md): How the benchmark measures, and why tuning experiments run side by side instead of in rounds.
+- [How we measure](subsystem-measurement.md): How the benchmark measures, and why every version takes short turns instead of long rounds.
 - [Ten database connections for everyone](decision-connection-pool.md): Database connections: 10 for every version, because fewer favours reads and more favours writes.
 
 ## Stacks
 
-- [Bun](subsystem-bun.md): what is tuned, and why --aot is about size and memory rather than speed.
+- [Bun](subsystem-bun.md): what is tuned, and why --aot is about size rather than speed.
+- [Node](subsystem-node.md): what is tuned, which Postgres client won, and why more heap did nothing.
 - [tsn](subsystem-tsn.md): what is tuned, and why the database client decides how it compares.
 - [scriptc](subsystem-scriptc.md): what is tuned, how the code had to change to compile, and its speed flags.
 - [Go](subsystem-go.md): what is tuned, and what garbage collector and profile-guided settings did.
