@@ -5,8 +5,13 @@ One small bookshop API, written for Bun, Node, Deno, tsn, scriptc, Perry, Go, Ru
 The question it answers: if you compile TypeScript to a single binary, how close does it get to Go, Rust, C# and Java on an ordinary
 "read the database, return JSON" service?
 
-> **The tables under "Results on a laptop" are preliminary.** The service, the database and the load generator share one machine, so treat
-> gaps under about 10% as ties. A first run on separate servers is under "Results on three servers"; it is also not final.
+> **What this measures: CPU per request on one core.** Every service is pinned to a single CPU, and the number to compare is how many
+> microseconds of that CPU one request costs. It is **not a multi-core throughput test.** Go, Rust, C# and Java use several cores well,
+> so they would gain more than the single-threaded runtimes (Bun, Node, Deno, tsn, scriptc, Perry) if given more. A multi-core run is
+> planned if there is interest and the funding to pay for the servers.
+
+> **Server results come first. The laptop tables further down are a local smoke test,** not a benchmark: the service, the database and
+> the load generator share one machine there, so treat gaps under about 10% as ties.
 
 **The [wiki](wiki/index.md) explains how each stack is tuned, what else was tried and what it did.**
 
