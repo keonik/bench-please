@@ -5,12 +5,88 @@ One small bookshop API, written for Bun, Node, Deno, tsn, scriptc, Perry, Go, Ru
 The question it answers: if you compile TypeScript to a single binary, how close does it get to Go, Rust, C# and Java on an ordinary
 "read the database, return JSON" service?
 
-> **These are preliminary laptop numbers.** The service, the database and the load generator share one machine, so treat
-> gaps under about 10% as ties. A run on separate servers is planned.
+> **The tables under "Results on a laptop" are preliminary.** The service, the database and the load generator share one machine, so treat
+> gaps under about 10% as ties. A first run on separate servers is under "Results on three servers"; it is also not final.
 
 **The [wiki](wiki/index.md) explains how each stack is tuned, what else was tried and what it did.**
 
-## Results
+## Results on three servers (Hetzner CCX, 18 December 2026)
+
+> **These are not final numbers. The database server, not the service, was the bottleneck for most versions.** The planned
+> three-server layout did not fit: the Hetzner project allows only 8 dedicated vCPUs, so instead of three 4-CPU servers this run used
+> a 2-CPU service server, a 2-CPU database server and a 4-CPU load generator. Read the checks below before you use any number here.
+
+Run on `main` at `c8fc7c6`, Postgres only, set up as in [the playbook](wiki/playbook-three-servers.md) and run with `./bench.sh --rounds 5`.
+The run was stopped during round 5 to stay inside the time limit, so every number is the **median of 4 turns**, not 15, and the 95% ranges
+(below) are wider for it. SQLite and the `tries.sh` experiments were **not run** on servers; the SQLite and tries results further down are still the laptop's.
+Raw data: [`results/2026-12-18-0327-postgres-x86_64.tsv`](results/2026-12-18-0327-postgres-x86_64.tsv).
+
+| | Service | Database | Load generator |
+|---|---|---|---|
+| Hetzner server | bench-app, CCX13 (2 dedicated vCPU, 8 GB) | bench-db, CCX13 (2 dedicated vCPU, 8 GB) | bench-load, CCX23 (4 dedicated vCPU, 16 GB) |
+| Setup | pinned to CPU 1, CPU 0 left for the system | all CPUs, Postgres 18, `shared_buffers=256MB` | all CPUs |
+
+All three are in Helsinki (hel1) on one private network, AMD EPYC-Milan, Ubuntu 24.04, Docker 29.1.3. Only SSH from the machine that drove the run was open to the internet.
+The columns are the same as the laptop tables: CPU time per request in µs (lower is better), sorted by `book`.
+
+**What the checks show.** The playbook asks for the service at about 100% CPU with the other two servers having room. CPU use below is computed from the run itself (CPU time per request × requests per second, per turn).
+
+| Route | Service CPU, of 1 | Database CPU, of 2 |
+|---|---|---|
+| `health` | 1.00 | 0.02 |
+| `book` | 0.99 (0.65-1.01) | 1.88 (0.91-2.01) |
+| `list of 20` | 0.99 | 1.88 |
+| `write` | 0.57 | 1.55 |
+
+- The service is at about 100% of its CPU, as it should be, on `health`, and on `book` and `list` for every version except the two Java ones (65-78%).
+- **On `book`, `list` and `write` the database is at 1.8-2.0 of its 2 CPUs for most of the fast versions** (Rust, Bun, scriptc, Node uWebSockets, Go Fiber, C# and others). Those versions were held back by Postgres. That is why the top 16 rows
+  sit within about 30% of each other in `book` req/s (about 20,000 to 28,700), and why Rust no longer leads as it does on the laptop. Do not rank those rows against each other from this run.
+- Perry, the Perry `pg`/`postgres` variants and Java are slower for other reasons: the database was at about 1.0 of 2 CPUs for them. Perry's service is at 100% CPU and is the one whose number is the service's own.
+- The load generator was not measured during the turns (the script does not record it). A few `top` samples on it during the run mostly showed it idle, but they were taken at random moments between short turns, so they do not show its load while a turn was running. Treat its headroom as unchecked.
+- With 4 turns each, the lowest and highest turn are the 95% range. Most `book` ranges are 3-10% wide; Node `pg` (55.1-65.5 µs), Hono (37.0-43.2) and Perry on `postgres` (157.7-188.3) are wider, so the ordering of close neighbours is not reliable. `python3 report.py results/2026-12-18-0327-postgres-x86_64.tsv` prints every range.
+- CPU per request is **higher on servers (35-60 µs for `book`) than on the laptop (6-19 µs)**: here every request and every database call cross a real network, and these are 2-CPU virtual machines. Compare columns within this table, not with the laptop tables.
+
+### Postgres, with drivers you would ship (three servers)
+
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
+|---|---|---|---|---|---|---|---|---|---|
+| Deno: Deno.serve + postgres (npm) | 17.0 | 34.8 | 58.8 | 89.6 | 28,666 | 4.43 ms | 50.5 MB | 125.9 MB | 110.3 MB |
+| Rust: axum + tokio-postgres | 15.9 | 35.4 | 52.2 | 57.1 | 25,880 | 8.55 ms | 9.4 MB | 11.4 MB | 1.5 MB |
+| Rust: ntex + tokio-postgres | 14.8 | 36.0 | 55.0 | 61.2 | 25,692 | 8.61 ms | 17.6 MB | 19.4 MB | 3.8 MB |
+| Node: uWebSockets.js + postgres (npm) | 14.5 | 37.9 | 60.5 | 77.5 | 26,126 | 6.62 ms | 63.5 MB | 97.3 MB | 160.4 MB |
+| Bun without --aot: Bun.serve + Bun.SQL | 16.5 | 38.7 | 59.5 | 75.8 | 25,754 | 4.84 ms | 23.1 MB | 41.3 MB | 160.4 MB |
+| Java JIT: Vert.x + its Postgres client | 16.5 | 39.0 | 60.9 | 80.0 | 17,416 | 6.46 ms | 90.3 MB | 119.6 MB | 61.1 MB |
+| Bun AOT: Bun.serve + Bun.SQL | 15.7 | 39.2 | 60.0 | 76.5 | 25,440 | 5.49 ms | 24.3 MB | 25.7 MB | 42.2 MB |
+| Bun AOT: Elysia + Bun.SQL | 16.2 | 40.3 | 62.5 | 78.8 | 24,680 | 7.66 ms | 32.4 MB | 37.0 MB | 64.5 MB |
+| Bun AOT: Hono + Bun.SQL | 17.3 | 40.3 | 59.4 | 78.1 | 24,800 | 4.40 ms | 25.8 MB | 30.0 MB | 42.5 MB |
+| Go: Fiber + pgx | 17.2 | 42.0 | 72.7 | 81.6 | 22,628 | 4.71 ms | 13.7 MB | 21.7 MB | 14.4 MB |
+| Bun AOT: node:http + postgres (npm) | 17.4 | 44.0 | 65.9 | 92.6 | 22,680 | 4.67 ms | 30.6 MB | 51.5 MB | 60.0 MB |
+| C# JIT: ASP.NET Core + Npgsql | 18.4 | 44.1 | 69.5 | 84.0 | 22,292 | 5.30 ms | 72.1 MB | 105.8 MB | 113.0 MB |
+| Node: node:http + postgres (npm) | 21.4 | 44.7 | 64.9 | 97.5 | 22,348 | 6.02 ms | 68.9 MB | 106.5 MB | 153.1 MB |
+| Java native (GraalVM): Vert.x + its Postgres client | 20.7 | 45.4 | 76.4 | 90.7 | 17,266 | 5.97 ms | 46.3 MB | 61.5 MB | 86.8 MB |
+| C# Native AOT: ASP.NET Core + Npgsql | 18.0 | 46.6 | 77.4 | 97.3 | 21,329 | 5.38 ms | 21.3 MB | 40.5 MB | 10.9 MB |
+| tsn: node:http + postgres (npm) | 21.0 | 50.3 | 81.4 | 114.0 | 19,738 | 5.23 ms | 18.2 MB | 20.8 MB | 12.7 MB |
+| Go: net/http + pgx | 23.4 | 50.6 | 82.0 | 94.0 | 19,604 | 4.90 ms | 11.4 MB | 17.6 MB | 11.1 MB |
+| Node: node:http + pg | 22.5 | 58.4 | 112.6 | 116.7 | 17,216 | 11.27 ms | 68.0 MB | 102.5 MB | 153.1 MB |
+| Perry: node:http + pg | 41.3 | 162.5 | 320.9 | 295.8 | 6,211 | 15.52 ms | 24.7 MB | 56.4 MB | 34.3 MB |
+| Perry: node:http + postgres (npm) | 41.9 | 175.4 | 744.1 | 301.9 | 5,756 | 16.95 ms | 24.8 MB | 53.8 MB | 33.6 MB |
+
+### Postgres, same code and same hand-written driver (three servers)
+
+Compare these rows only with each other, not with the table above.
+
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
+|---|---|---|---|---|---|---|---|---|---|
+| scriptc: node:http + pg-wire.ts | 17.2 | 35.9 | 58.7 | 66.9 | 27,298 | 10.33 ms | 3.3 MB | 5.4 MB | 1.4 MB |
+| Bun AOT: node:http + pg-wire.ts | 18.0 | 37.9 | 58.2 | 74.7 | 26,231 | 5.66 ms | 26.5 MB | 43.6 MB | 41.9 MB |
+| tsn: node:http + pg-wire.ts | 20.4 | 40.6 | 65.2 | 82.7 | 24,586 | 4.31 ms | 13.0 MB | 13.9 MB | 6.5 MB |
+| Node: node:http + pg-wire.ts | 21.3 | 41.8 | 68.4 | 87.9 | 23,817 | 5.57 ms | 66.8 MB | 104.9 MB | 153.0 MB |
+| Deno: node:http + pg-wire.ts | 29.6 | 51.7 | 75.8 | 112.4 | 19,373 | 8.98 ms | 47.0 MB | 145.2 MB | 110.2 MB |
+| Perry: node:http + pg-wire.ts | 40.4 | 73.8 | 142.0 | 141.7 | 13,602 | 7.70 ms | 16.8 MB | 46.7 MB | 22.3 MB |
+
+A rerun with three 4-CPU servers (after raising the dedicated-core limit in the Hetzner project), more turns, and the SQLite and `tries.sh` runs is still to do.
+
+## Results on a laptop (17 December 2026)
 
 Apple silicon laptop (arm64), Docker in a Linux VM, 17 December 2026. Median of 15 turns. The four middle columns are the
 service's CPU time per request in µs, lower is better. Sorted by `book`.
