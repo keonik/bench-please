@@ -14,7 +14,7 @@ As of 2026-12-16 at `keonik/bench-please@5966aba`, on scriptc 0.6.0. Code: `ts/`
 - **Build:** the default release build, LLVM at `-O2`.
 - **Server:** `node:http`, which scriptc provides itself.
 - **Postgres:** `pg-wire.ts`, a small client written for this repo, because scriptc can't compile `pg` or `postgres`. It skips passwords, TLS and
-  most type handling, so **this row looks better than a real client would**. Bun, Node and tsn run the same
+  most type handling, so **this row looks better than a real client would**. Every other TypeScript runtime runs the same
   client in the README's second table: compare scriptc with those rows only.
 - **SQLite:** `node:sqlite`.
 
@@ -23,7 +23,7 @@ As of 2026-12-16 at `keonik/bench-please@5966aba`, on scriptc 0.6.0. Code: `ts/`
 - Database statements are created once, up front, and held by closures. A statement kept in a variable that starts as `null`, or fetched from a `Map`
   and cast, compiled but crashed on the first query.
 
-The same files run on Bun and tsn, so those rows use this style too.
+The same files run on every other TypeScript runtime, so those rows use this style too.
 
 ## What was tried
 
