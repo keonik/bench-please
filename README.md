@@ -1,8 +1,8 @@
 # bench-please
 
-One small bookshop API, written for Bun, Node, tsn, scriptc, Go, Rust and C#, and measured the same way on Postgres and SQLite.
+One small bookshop API, written for Bun, Node, Deno, tsn, scriptc, Perry, Go, Rust, C# and Java, and measured the same way on Postgres and SQLite.
 
-The question it answers: if you compile TypeScript to a single binary, how close does it get to Go, Rust and C# on an ordinary
+The question it answers: if you compile TypeScript to a single binary, how close does it get to Go, Rust, C# and Java on an ordinary
 "read the database, return JSON" service?
 
 > **These are preliminary laptop numbers.** The service, the database and the load generator share one machine, so treat
@@ -19,74 +19,97 @@ service's CPU time per request in µs, lower is better. Sorted by `book`.
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| Rust: ntex + tokio-postgres | 3.2 | 6.5 | 15.0 | 23.4 | 153,601 | 0.87 ms | 6.1 MB | 8.7 MB | 3.6 MB |
-| Rust: axum + tokio-postgres | 3.2 | 6.5 | 15.1 | 22.3 | 151,982 | 0.90 ms | 3.4 MB | 6.0 MB | 1.5 MB |
-| Bun without --aot: Bun.serve + Bun.SQL | 3.3 | 9.8 | 16.9 | 26.7 | 102,151 | 1.25 ms | 22.1 MB | 47.3 MB | 143.6 MB |
-| Bun AOT: Bun.serve + Bun.SQL | 3.3 | 10.1 | 17.1 | 27.7 | 98,598 | 1.09 ms | 24.9 MB | 43.9 MB | 67.0 MB |
-| Node: uWebSockets.js + postgres (npm) | 3.1 | 10.5 | 20.2 | 29.7 | 94,377 | 1.40 ms | 63.0 MB | 145.9 MB | 160.4 MB |
-| Go: Fiber + pgx | 3.3 | 12.8 | 28.7 | 29.1 | 77,715 | 1.67 ms | 13.2 MB | 20.6 MB | 13.5 MB |
-| C# JIT: ASP.NET Core + Npgsql | 4.1 | 13.3 | 22.6 | 32.8 | 74,820 | 1.44 ms | 75.0 MB | 101.3 MB | 122.3 MB |
-| Bun AOT: node:http + postgres (npm) | 3.9 | 13.4 | 26.6 | 31.8 | 74,089 | 1.43 ms | 31.5 MB | 55.4 MB | 75.6 MB |
-| C# Native AOT: ASP.NET Core + Npgsql | 4.2 | 14.2 | 28.6 | 34.7 | 69,794 | 1.59 ms | 21.1 MB | 33.9 MB | 11.0 MB |
-| Node: node:http + postgres (npm) | 7.4 | 14.3 | 23.5 | 33.2 | 69,817 | 2.09 ms | 67.7 MB | 105.1 MB | 153.3 MB |
-| Go: net/http + pgx | 6.7 | 17.0 | 31.4 | 35.9 | 58,343 | 1.85 ms | 11.2 MB | 18.2 MB | 10.4 MB |
-| tsn: node:http + postgres (npm) | 6.5 | 17.2 | 32.2 | 34.2 | 57,964 | 1.60 ms | 17.4 MB | 49.2 MB | 12.4 MB |
-| Node: node:http + pg | 7.6 | 19.8 | 43.1 | 38.9 | 50,276 | 4.07 ms | 66.7 MB | 101.7 MB | 153.3 MB |
+| Rust: axum + tokio-postgres | 3.2 | 6.4 | 15.2 | 22.7 | 153,726 | 0.86 ms | 9.3 MB | 11.3 MB | 1.5 MB |
+| Rust: ntex + tokio-postgres | 3.2 | 6.4 | 14.3 | 22.9 | 153,582 | 0.82 ms | 17.5 MB | 18.0 MB | 3.6 MB |
+| Bun without --aot: Bun.serve + Bun.SQL | 3.2 | 9.7 | 16.6 | 26.9 | 102,551 | 1.27 ms | 22.3 MB | 48.0 MB | 144.3 MB |
+| Bun AOT: Bun.serve + Bun.SQL | 3.2 | 9.8 | 16.8 | 27.5 | 100,985 | 1.08 ms | 24.2 MB | 42.2 MB | 42.9 MB |
+| Deno: Deno.serve + postgres (npm) | 3.6 | 9.9 | 18.6 | 31.6 | 100,235 | 0.97 ms | 49.0 MB | 126.2 MB | 110.4 MB |
+| Java JIT: Vert.x + its Postgres client | 3.2 | 10.3 | 22.4 | 38.6 | 95,071 | 0.90 ms | 84.9 MB | 112.5 MB | 59.1 MB |
+| Node: uWebSockets.js + postgres (npm) | 3.1 | 10.3 | 21.1 | 29.4 | 95,806 | 1.69 ms | 63.2 MB | 128.7 MB | 160.4 MB |
+| Bun AOT: Hono + Bun.SQL | 3.4 | 10.7 | 17.9 | 28.7 | 92,648 | 1.18 ms | 26.0 MB | 42.2 MB | 43.2 MB |
+| Bun AOT: Elysia + Bun.SQL | 3.3 | 10.7 | 17.7 | 28.6 | 92,990 | 1.20 ms | 33.1 MB | 46.5 MB | 63.2 MB |
+| Java native (GraalVM): Vert.x + its Postgres client | 5.9 | 12.3 | 25.6 | 43.8 | 80,918 | 1.41 ms | 45.9 MB | 60.3 MB | 85.0 MB |
+| Go: Fiber + pgx | 3.2 | 13.0 | 28.8 | 30.2 | 76,380 | 1.70 ms | 13.5 MB | 20.7 MB | 13.5 MB |
+| Bun AOT: node:http + postgres (npm) | 3.8 | 13.1 | 22.9 | 32.5 | 75,579 | 1.42 ms | 30.9 MB | 52.7 MB | 58.9 MB |
+| C# JIT: ASP.NET Core + Npgsql | 4.0 | 13.3 | 22.9 | 33.6 | 74,545 | 1.51 ms | 101.4 MB | 134.4 MB | 122.3 MB |
+| Node: node:http + postgres (npm) | 7.1 | 13.9 | 23.4 | 33.7 | 71,327 | 2.38 ms | 67.7 MB | 104.6 MB | 153.3 MB |
+| C# Native AOT: ASP.NET Core + Npgsql | 4.2 | 14.6 | 28.8 | 35.4 | 67,812 | 1.62 ms | 39.5 MB | 56.8 MB | 11.0 MB |
+| Go: net/http + pgx | 6.7 | 17.2 | 31.7 | 36.1 | 57,820 | 1.89 ms | 11.2 MB | 18.1 MB | 10.4 MB |
+| tsn: node:http + postgres (npm) | 6.5 | 17.5 | 32.3 | 34.8 | 57,143 | 1.68 ms | 17.4 MB | 50.0 MB | 12.4 MB |
+| Node: node:http + pg | 7.2 | 19.1 | 43.2 | 38.3 | 52,212 | 4.00 ms | 66.6 MB | 100.4 MB | 153.3 MB |
+| Perry: node:http + postgres (npm) | 16.6 | 60.2 | 315.6 | 112.1 | 16,648 | 6.36 ms | 24.8 MB | 58.4 MB | 31.0 MB |
+| Perry: node:http + pg | 16.8 | 61.3 | 124.8 | 112.4 | 16,371 | 6.58 ms | 24.9 MB | 53.4 MB | 31.7 MB |
 
 scriptc is missing here because it can't compile a published Postgres package yet.
 
 ### Postgres, same code and same hand-written driver
 
-These four run identical TypeScript on `pg-wire.ts`, a small Postgres client written for this repo so that scriptc could take part. It skips
+These six run identical TypeScript on `pg-wire.ts`, a small Postgres client written for this repo so that scriptc could take part. It skips
 work a real driver has to do, so **compare these rows only with each other**, not with the table above.
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| scriptc: node:http + pg-wire.ts | 3.5 | 8.8 | 18.8 | 24.8 | 113,694 | 0.88 ms | 3.3 MB | 5.5 MB | 1.5 MB |
-| Bun AOT: node:http + pg-wire.ts | 3.9 | 9.7 | 17.7 | 27.8 | 103,210 | 1.06 ms | 27.2 MB | 41.5 MB | 68.9 MB |
-| tsn: node:http + pg-wire.ts | 6.3 | 11.7 | 25.6 | 29.9 | 84,530 | 1.26 ms | 12.5 MB | 47.3 MB | 6.6 MB |
-| Node: node:http + pg-wire.ts | 7.4 | 12.1 | 23.9 | 31.8 | 81,938 | 1.44 ms | 65.6 MB | 107.9 MB | 153.2 MB |
+| scriptc: node:http + pg-wire.ts | 3.5 | 8.6 | 18.7 | 24.9 | 115,389 | 0.86 ms | 3.3 MB | 5.5 MB | 1.5 MB |
+| Bun AOT: node:http + pg-wire.ts | 3.8 | 9.3 | 16.9 | 27.5 | 106,070 | 1.05 ms | 27.0 MB | 53.8 MB | 42.9 MB |
+| tsn: node:http + pg-wire.ts | 6.4 | 12.0 | 25.6 | 30.1 | 83,234 | 1.28 ms | 12.5 MB | 49.2 MB | 6.6 MB |
+| Node: node:http + pg-wire.ts | 7.1 | 12.0 | 23.7 | 31.8 | 82,847 | 1.42 ms | 65.6 MB | 103.9 MB | 153.2 MB |
+| Deno: node:http + pg-wire.ts | 9.2 | 16.3 | 29.5 | 35.9 | 60,965 | 3.96 ms | 48.0 MB | 143.3 MB | 110.3 MB |
+| Perry: node:http + pg-wire.ts | 16.4 | 26.3 | 59.0 | 52.2 | 38,030 | 2.84 ms | 16.9 MB | 40.5 MB | 20.6 MB |
 
 ### SQLite
 
-scriptc, tsn and Node all use `node:sqlite` here, so one table is fair.
+scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is fair.
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| Rust: ntex + rusqlite | 3.1 | 4.5 | 13.1 | 9.6 | 223,585 | 0.36 ms | 7.3 MB | 12.0 MB | 5.0 MB |
-| Rust: axum + rusqlite | 3.2 | 5.0 | 17.0 | 12.8 | 198,936 | 0.39 ms | 8.4 MB | 11.3 MB | 2.9 MB |
-| Bun without --aot: Bun.serve + bun:sqlite | 3.2 | 5.6 | 20.8 | 14.5 | 180,005 | 0.68 ms | 19.4 MB | 34.1 MB | 143.6 MB |
-| Bun AOT: Bun.serve + bun:sqlite | 3.2 | 5.9 | 21.1 | 14.8 | 168,628 | 0.73 ms | 22.4 MB | 30.7 MB | 66.5 MB |
-| scriptc: node:http + node:sqlite | 3.4 | 6.5 | 27.1 | 11.7 | 153,942 | 0.58 ms | 4.9 MB | 8.6 MB | 3.7 MB |
-| Node: uWebSockets.js + node:sqlite | 3.1 | 6.7 | 28.1 | 16.2 | 148,489 | 0.82 ms | 54.3 MB | 72.5 MB | 160.3 MB |
-| Bun AOT: node:http + node:sqlite | 3.8 | 7.3 | 22.8 | 16.9 | 136,941 | 0.89 ms | 28.1 MB | 44.1 MB | 68.9 MB |
-| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 4.0 | 7.4 | 25.4 | 14.4 | 135,259 | 0.80 ms | 68.9 MB | 92.0 MB | 122.6 MB |
-| Go: Fiber + zombiezen | 3.2 | 7.6 | 27.2 | 17.2 | 131,365 | 1.00 ms | 12.1 MB | 23.1 MB | 13.8 MB |
-| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 4.1 | 8.0 | 27.9 | 15.4 | 124,738 | 0.88 ms | 18.8 MB | 27.9 MB | 10.8 MB |
-| Go: Fiber + mattn (cgo) | 3.2 | 8.2 | 31.5 | 16.4 | 122,255 | 1.11 ms | 12.0 MB | 20.2 MB | 11.6 MB |
-| tsn: node:http + node:sqlite | 6.2 | 10.5 | 22.8 | 19.3 | 95,159 | 1.30 ms | 13.5 MB | 41.8 MB | 7.6 MB |
-| Go: net/http + zombiezen | 6.0 | 11.1 | 30.6 | 20.4 | 90,126 | 1.49 ms | 9.2 MB | 20.3 MB | 10.2 MB |
-| Node: node:http + node:sqlite | 6.7 | 11.6 | 32.1 | 20.9 | 86,108 | 1.45 ms | 66.2 MB | 93.3 MB | 153.2 MB |
+| Rust: ntex + rusqlite | 3.4 | 4.8 | 14.2 | 11.1 | 209,629 | 0.47 ms | 16.8 MB | 19.9 MB | 5.0 MB |
+| Rust: axum + rusqlite | 3.4 | 5.5 | 17.4 | 14.5 | 180,994 | 0.57 ms | 8.4 MB | 11.8 MB | 2.9 MB |
+| Bun without --aot: Bun.serve + bun:sqlite | 3.4 | 6.0 | 21.2 | 16.0 | 165,350 | 0.78 ms | 19.5 MB | 39.7 MB | 144.3 MB |
+| Bun AOT: Bun.serve + bun:sqlite | 3.5 | 6.3 | 21.7 | 17.1 | 159,435 | 0.81 ms | 21.9 MB | 35.5 MB | 42.2 MB |
+| Node: uWebSockets.js + node:sqlite | 3.1 | 6.8 | 27.4 | 18.0 | 146,052 | 0.85 ms | 54.4 MB | 72.3 MB | 160.3 MB |
+| scriptc: node:http + node:sqlite | 3.9 | 7.3 | 28.8 | 13.7 | 136,189 | 0.97 ms | 4.9 MB | 8.6 MB | 3.7 MB |
+| Bun AOT: Elysia + bun:sqlite | 3.4 | 7.6 | 22.7 | 17.1 | 131,956 | 0.96 ms | 32.6 MB | 42.3 MB | 63.2 MB |
+| Bun AOT: node:http + node:sqlite | 4.0 | 7.7 | 23.8 | 18.4 | 129,857 | 0.98 ms | 27.7 MB | 46.2 MB | 44.9 MB |
+| Bun AOT: Hono + bun:sqlite | 3.5 | 7.7 | 23.3 | 17.8 | 128,718 | 0.98 ms | 24.2 MB | 37.2 MB | 42.5 MB |
+| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 4.1 | 8.0 | 32.0 | 15.9 | 125,148 | 0.98 ms | 93.1 MB | 113.8 MB | 122.6 MB |
+| Java JIT: Vert.x + sqlite-jdbc | 3.2 | 8.1 | 31.8 | 18.9 | 123,955 | 1.00 ms | 82.9 MB | 115.9 MB | 71.0 MB |
+| Go: Fiber + zombiezen | 3.3 | 8.2 | 27.9 | 19.2 | 121,224 | 1.21 ms | 12.2 MB | 23.2 MB | 13.8 MB |
+| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 4.4 | 8.6 | 30.0 | 17.0 | 116,231 | 1.13 ms | 37.3 MB | 46.6 MB | 10.8 MB |
+| Go: Fiber + mattn (cgo) | 3.5 | 8.7 | 32.8 | 18.4 | 114,082 | 1.32 ms | 12.1 MB | 20.4 MB | 11.6 MB |
+| tsn: node:http + node:sqlite | 6.6 | 10.6 | 23.1 | 20.3 | 94,065 | 1.31 ms | 13.5 MB | 44.2 MB | 7.6 MB |
+| Deno: Deno.serve + node:sqlite | 3.8 | 11.1 | 41.9 | 22.1 | 89,857 | 1.00 ms | 44.5 MB | 82.5 MB | 110.3 MB |
+| Node: node:http + node:sqlite | 7.0 | 11.7 | 31.9 | 23.6 | 85,223 | 1.43 ms | 66.2 MB | 89.7 MB | 153.2 MB |
+| Java native (GraalVM): Vert.x + sqlite-jdbc | 6.0 | 11.8 | 31.8 | 23.7 | 85,206 | 1.49 ms | 48.0 MB | 55.0 MB | 83.8 MB |
+| Go: net/http + zombiezen | 6.4 | 12.1 | 31.3 | 22.4 | 82,626 | 1.69 ms | 9.4 MB | 20.6 MB | 10.2 MB |
+| Perry: node:http + node:sqlite | 17.0 | 22.3 | 50.8 | 39.2 | 44,959 | 3.08 ms | 17.6 MB | 43.0 MB | 22.2 MB |
 
 ### What stands out
 
 - **A Rust version has the lowest CPU on every database route.**
-- **Bun with its built-in drivers beats Go on reads:** 20% to 40% less CPU than Go Fiber and 30% to 47% less than `net/http`. On Postgres
-  writes, Bun and Fiber are within 5%. Bun uses about twice Fiber's memory on Postgres.
+- **Bun with its built-in drivers beats Go on reads:** 22% to 42% less CPU than Go Fiber and 43% to 48% less than `net/http`. On writes it
+  uses 9% to 11% less than Fiber. Bun uses about twice Fiber's memory.
+- **Deno ties Bun on Postgres and falls well behind on SQLite,** where it uses 76% more CPU on a lookup and twice as much on a list. It needs
+  about three times Bun's memory on Postgres.
+- **A framework costs Bun about 9% on a Postgres lookup and about 21% on SQLite,** where the database does less of the work. Hono and Elysia cost
+  the same, and neither adds memory.
+- **Java on the JVM is close to Bun on Postgres lookups** (10.3 µs against 9.8) but costs the most of the leading group on writes. GraalVM's
+  native build halves memory and costs 19% more on a Postgres lookup and 46% more on SQLite, the same trade C# makes.
 - **Node's HTTP server matters more than anything else about it.** On uWebSockets.js, Node uses less CPU than Go Fiber on lookups with both databases and is close
-  to Bun. On plain `node:http` it falls behind Fiber on lookups and is last on SQLite lookups.
-- **Node needs the most memory,** 100 to 150 MB after load on Postgres, with C#'s JIT build close behind.
-- **With the same code and driver, scriptc uses about 10% less CPU than Bun on lookups and writes,** and Bun about 6% less on lists. scriptc does it in 5.5 MB
-  of memory against Bun's 42 MB.
-- **C# ties Go Fiber on Postgres lookups with its normal JIT build,** at 101 MB against 21 MB. It needs about a minute of traffic to get there.
-  Native AOT costs about 7% more CPU on a lookup, in a third of the memory.
-- **`--aot` did not make Bun faster under load.** It halved the binary, but CPU was level or slightly worse and memory was nearly the same.
+  to Bun. On plain `node:http` it falls behind Fiber.
+- **Node, Deno and the JIT builds of C# and Java need the most memory,** 100 to 145 MB after load on Postgres.
+- **With the same code and driver, scriptc uses about 8% less CPU than Bun on lookups and writes,** and Bun about 10% less on lists. scriptc does it in 5.5 MB
+  of memory against Bun's 54 MB. On SQLite, scriptc's writes cost the least of anything but Rust.
+- **Perry is far behind for now:** about 2.8 times Bun's CPU on a lookup with the same code on either database. Its main branch is much faster
+  than its November release, so it is moving quickly. See [its page](wiki/subsystem-perry.md).
+- **C# ties Go Fiber on Postgres lookups with its normal JIT build,** at 134 MB against 21 MB. It needs about a minute of traffic to get there.
+  Native AOT costs about 10% more CPU on a lookup, in less than half the memory.
+- **`--aot` did not make Bun faster under load.** It cuts the binary from 144 to 43 MB; CPU and memory stay level.
 - **On Postgres, tsn with a real driver ties Go's `net/http` on lookups.**
 - **The number of database connections mattered more than most compiler and runtime flags** we tried. See [the wiki](wiki/decision-connection-pool.md).
 
-Raw data: [Postgres](results/2026-12-17-0427-postgres-arm64.tsv), [SQLite](results/2026-12-17-0605-sqlite-arm64.tsv). `python3 report.py <file>` also
-prints the 95% range of each number; most are within 5%. Memory was measured in a second run. It repeats well within a run, but small versions moved a lot between days: C# Native AOT idled at
-21 MB in this run and 39 MB the day before.
+Raw data: [Postgres](results/2026-12-17-1554-postgres-arm64.tsv), [SQLite](results/2026-12-17-1855-sqlite-arm64.tsv). `python3 report.py <file>` also
+prints the 95% range of each number; most are within 5%. Memory repeats well within a run, but small versions moved a lot between days:
+Rust ntex used 9 MB after load in one run and 18 MB in this one.
 
 ## How to run it
 
@@ -101,7 +124,8 @@ You need Docker with at least 4 CPUs, Bash, curl and Python 3.
 python3 report.py results/<file>.tsv    # print a results table again
 ```
 
-`bench.sh` builds everything first. tsn takes about a minute and a half per build.
+`bench.sh` builds everything first. tsn takes about a minute and a half per build, GraalVM about a minute, and the first Perry build
+about 20 minutes, because it compiles Perry itself from source. That one needs 8 GB of memory free for Docker, or swap.
 
 To run the service, the database and the load generator on separate machines, see
 [three servers](wiki/playbook-three-servers.md).
@@ -128,18 +152,19 @@ To run the service, the database and the load generator on separate machines, se
 ## Keeping it fair
 
 - **Each language uses the fast, normal choice.** Go uses pgx's own pool, Rust uses tokio-postgres, Bun uses its built-in
-  `Bun.SQL` and `bun:sqlite`, Node uses `postgres` (npm) and `node:sqlite`, C# uses Npgsql. All use prepared statements, and a
+  `Bun.SQL` and `bun:sqlite`, Node and Deno use `postgres` (npm) and `node:sqlite`, C# uses Npgsql, Java uses Vert.x's own client. All use prepared statements, and a
   pool of 10 connections on Postgres.
-- **"Same code" rows** run identical TypeScript on Bun, Node, tsn and scriptc, so those rows compare compilers, not libraries.
+- **"Same code" rows** run identical TypeScript on Bun, Node, Deno, tsn, scriptc and Perry, so those rows compare compilers, not libraries.
 - **`pg-wire.ts` has an unfair advantage.** It is a small Postgres client written for this repo because scriptc can't
   compile the npm ones. It skips passwords, TLS and most type handling, so every row that uses it looks better than a real
-  client would. That is why those rows have their own table, and why Bun, Node and tsn run it too.
+  client would. That is why those rows have their own table, and why every other TypeScript runtime runs it too.
 - **SQLite versions differ slightly:** each library bundles its own SQLite release. All use WAL mode, `synchronous = normal`,
   foreign keys on and one connection.
 - **The `postgres` (npm) rows use 4.x.** 3.x slows down the longer it runs under constant load.
-- **tsn and scriptc are young.** Neither should be taken as production-ready because it does well here.
+- **tsn, scriptc and Perry are young.** None should be taken as production-ready because it does well here. Perry is built from its
+  main branch (commit `713eac5`), which is newer than its last release; the release is measured against it on [its page](wiki/subsystem-perry.md).
 - **The Bun rows use a canary build.** `--aot` is not in a stable release yet. These results used
-  `1.5.0-canary.1+aa028373c`; `BUN_IMAGE` picks another, and the default is Docker Hub's current canary.
+  `1.5.0-canary.1+9ffa33620`; `BUN_IMAGE` picks another, and the default is Docker Hub's current canary.
 
 ## Add a version
 

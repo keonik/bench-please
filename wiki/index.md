@@ -10,13 +10,16 @@ What each stack is tuned with, what was tried, and what it did, with the data be
 
 ## Stacks
 
-- [Bun](subsystem-bun.md): what is tuned, and why --aot is about size rather than speed.
+- [Bun](subsystem-bun.md): what is tuned, why --aot is about size rather than speed, and what Hono and Elysia cost.
 - [Node](subsystem-node.md): what is tuned, which Postgres client won, and why more heap did nothing.
+- [Deno](subsystem-deno.md): what is tuned, why its own server beats node:http, and why it lags on SQLite.
 - [tsn](subsystem-tsn.md): what is tuned, and why the database client decides how it compares.
 - [scriptc](subsystem-scriptc.md): what is tuned, how the code had to change to compile, and its speed flags.
+- [Perry](subsystem-perry.md): built from its main branch, how far that moved from the release, and where its CPU goes.
 - [Go](subsystem-go.md): what is tuned, and what garbage collector and profile-guided settings did.
 - [Rust](subsystem-rust.md): what is tuned, and how little the allocator and CPU flags change.
 - [C#](subsystem-csharp.md): what is tuned, why the JIT needs a minute to warm up, and a setting that can freeze the service.
+- [Java](subsystem-java.md): Vert.x on the JVM and as a GraalVM native binary, what is tuned, and what a recorded profile does.
 
 ## Playbooks
 

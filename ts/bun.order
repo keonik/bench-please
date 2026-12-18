@@ -1,0 +1,133 @@
+aot-order v1
+E bun.ts
+M 0 api.ts
+F 0 0 b0 443769869 1:1 
+M 1 bun-http.ts
+F 1 0 b0 787149919 1:1 
+M 2 store-bun.ts
+F 2 0 b0 601394531 1:1 
+M 3 bun:sql
+F 3 0 b0 952808314 1:1 
+M 4 internal:sql/query
+F 4 0 b0 877550385 1:1 
+M 5 internal:sql/postgres
+F 5 0 b0 78454253 1:1 
+M 6 internal:sql/shared
+F 6 0 b0 535972487 1:1 
+M 7 internal:sql/pool
+F 7 0 b0 591734841 1:1 
+M 8 internal:sql/options
+F 8 0 b0 630305003 1:1 
+M 9 internal:async_context_frame
+F 9 0 b0 628487165 1:1 
+M 10 internal:shared
+F 10 0 b0 760346833 1:1 
+M 11 internal:sql/errors
+F 11 0 b0 807026870 1:1 
+M 12 internal:sql/mysql
+F 12 0 b0 509165880 1:1 
+M 13 internal:sql/sqlite
+F 13 0 b0 468826657 1:1 
+M 14 internal:validators
+F 14 0 b0 563709132 1:1 
+F 10 2 e0 - 30:1 hideFromStack
+F 10 2 b0 - 30:1 hideFromStack
+M 15 bun.ts
+F 15 0 b0 - 1:1 
+F 2 1 b0 - 6:26 _7
+F 3 70 e1 - 1043:1 SQL
+F 3 70 b0 - 1043:1 SQL
+F 8 28 b0 - 671:1 parseOptions
+F 8 14 b0 - 280:1 resolveTarget
+F 8 12 b0 - 266:1 readInherited
+F 8 11 b0 - 259:1 isFromObjectPrototype
+F 8 13 b0 - 275:1 textOfForeignURL
+F 8 8 b0 - 135:1 schemeOf
+F 8 7 b0 - 127:1 sqlitePrefix
+F 8 18 b0 - 446:1 parseServerUrl
+F 8 21 b0 - 567:1 readUrlQuery
+F 8 22 b0 - 602:1 envOf
+F 8 25 b0 - 619:1 secondsToMilliseconds
+F 8 3 b0 - 58:1 normalizeSSLMode
+F 3 2 b0 - 47:1 adapterFromOptions
+F 7 29 b0 - 569:14 BaseSQLAdapter
+F 7 63 b0 - 485:16 
+F 3 75 b0 - 79:14 Client
+F 3 69 b0 - 996:1 makeHandle
+F 1 2 b0 - 6:22 kia
+F 1 3 b0 - 10:22 GET
+F 1 4 e0 - 11:27 GET
+F 1 4 b0 - 11:27 GET
+F 1 4 o0 - 11:27 GET
+F 0 6 o0 - 45:15 o6e
+F 2 3 o0 - 6:26 book
+F 3 4 e0 - 147:1 tag
+F 3 4 b0 - 147:1 tag
+F 3 3 b0 - 133:1 isTemplateObject
+F 4 2 b0 - 82:14 Query
+F - 0 e0 - 0:0 Promise
+F - 0 b0 - 0:0 Promise
+F 4 27 b0 - 91:11 
+F 4 24 e0 - 293:3 then
+F 4 24 b0 - 293:3 then
+F 4 5 b0 - 120:3 #run
+F 4 3 b0 - 56:3 #createHandle
+F 6 34 b0 - 335:3 normalizeQuery
+F 6 7 b0 - 577:1 normalizeQuery
+F 6 36 b0 - 353:14 QueryBuilder
+F 6 37 o1 - 357:3 template
+F 6 37 b0 - 357:3 template
+F 6 38 b0 - 370:3 value
+F 5 24 o1 - 264:3 placeholder
+F 5 24 b0 - 264:3 placeholder
+F 7 47 b0 - 596:3 createQueryHandle
+F 6 19 b0 - 96:14 SQLResultArray
+F 3 13 b0 - 223:1 dispatchToPool
+F 7 62 b0 - 982:3 connect
+F 7 35 b0 - 766:3 #serveNext
+F 7 31 b0 - 678:3 #dialForQueued
+F 7 32 b0 - 684:3 #dial
+F 7 33 b0 - 709:3 #adopt
+F 7 22 o0 - 129:3 dial
+F 7 41 b0 - 535:3 runAsOwner
+F 7 13 b0 - 105:3 #startConnection
+F 7 13 o0 - 105:3 #startConnection
+F 7 42 b0 - 545:3 ownerCallback
+F 7 8 o0 - 391:1 createPooledConnectionHandle
+F 10 16 b0 - 362:1 isStoppedModuleGraphRunning
+F 9 1 b0 - 18:3 current
+F 7 6 b0 - 362:1 saslprep
+F 7 34 b0 - 751:3 #leastBusy
+F 7 15 o1 - 142:3 #handleConnected
+F 7 15 o0 - 142:3 #handleConnected
+F 7 56 o1 - 844:3 connectionOpened
+F 7 56 b0 - 844:3 connectionOpened
+F 7 30 b0 - 663:3 #connecting
+F 3 12 b0 - 204:1 onQueryConnected
+F 7 26 b0 - 235:3 bindQuery
+F 4 1 b0 - 318:1 onQuerySettled
+F 7 49 o1 - 633:3 getConnectionForQuery
+F 7 49 b0 - 633:3 getConnectionForQuery
+F 4 12 b0 - 168:3 active
+F 5 19 b0 - 194:3 onResolvePostgresQuery
+F 7 9 b0 - 470:1 addResult
+F 4 14 b0 - 194:3 resolve
+F 4 6 b0 - 185:3 #settling
+F - 20 b0 - 0:0 
+F 7 55 b0 - 808:3 release
+F 7 38 o1 - 927:3 #closeIfDrained
+F 7 38 b0 - 927:3 #closeIfDrained
+F 0 1 b0 - 36:12 ied
+F 1 1 b0 - 4:14 C2
+F 0 2 b0 - 37:14 God
+F 1 6 e0 - 13:33 GET
+F 1 6 b0 - 13:33 GET
+F 1 6 o0 - 13:33 GET
+F 0 5 o0 - 45:15 uNe
+F 2 4 o0 - 6:26 booksIn
+F 1 8 e0 - 16:10 PUT
+F 1 8 b0 - 16:10 PUT
+F 1 8 o0 - 16:10 PUT
+F 0 9 o0 - 70:19 Y4f
+F 0 8 b0 - 70:19 oRf
+F 2 6 o0 - 6:26 saveReview

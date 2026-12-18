@@ -46,11 +46,22 @@ PY
 }
 
 printf 'round\tversion\troute\tmetric\tvalue\n' >"$OUT"
+# MAX_LOAD=14 waits before a turn while the machine's one-minute load average is above 14. Off by default.
+wait_for_quiet() {
+	local now
+	while [ -n "${MAX_LOAD:-}" ]; do
+		now=$(host_load | sed 's/.*averages*: *//; s/[ ,].*//')
+		if awk "BEGIN { exit !($now <= $MAX_LOAD) }"; then break; fi
+		echo "$(date +%H:%M) waiting: load is $now, limit $MAX_LOAD"
+		sleep 30
+	done
+}
 warm_up() { warm "$@"; row "$1" warm_rss_bytes "$(mem)"; } # memory after steady load, which short turns don't show
 for i in "${!names[@]}"; do
 	name=${names[$i]}
 	use "$i"
 	for round in 1 2 3; do # some versions settle at a different size each time they start
+		wait_for_quiet
 		echo "$(date +%H:%M) starting and warming up $name, $round of 3"
 		start "$name" "${envs[$i]}"
 		sleep 3
@@ -66,6 +77,7 @@ for ((round = 1; round <= rounds; round++)); do
 	if [ "$db" = postgres ]; then sql -c 'truncate reviews' -c checkpoint; fi
 	for i in $(seq 0 $((${#names[@]} - 1)) | sort -R); do
 		name=${names[$i]}
+		wait_for_quiet
 		use "$i"; every_route load
 	done
 done

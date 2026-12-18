@@ -3,9 +3,9 @@ FROM ${BUN_IMAGE} AS build
 WORKDIR /src
 COPY ts/package.json ts/bun.lock ./
 RUN bun install --frozen-lockfile --production
-COPY ts/*.ts ts/tsconfig.json ./
+COPY ts/*.ts ts/tsconfig.json ts/bun.order ./
 ARG ENTRY=bun.ts
-ARG FLAGS="--aot"
+ARG FLAGS="--aot --trim --trim-locales=en --disallow-code-generation-from-strings --no-compile-function-source"
 RUN bun build --compile --production --minify $FLAGS $ENTRY --outfile /service
 
 FROM debian:trixie-slim
