@@ -31,16 +31,16 @@ OUT=results/$(date +%Y-%m-%d-%H%M)-$db-$(arch).tsv
 row() { printf '%s\t%s\t%s\t%s\t%s\n' "$round" "$name" "$1" "$2" "$3" >>"$OUT"; }
 load() { # route args...
 	local route=$1; shift
-	local b0 a0 b1 a1 json
-	a0=$(app_cpu) b0=$(db_cpu)
+	local b0 a0 b1 a1 l0 l1 json
+	a0=$(app_cpu) b0=$(db_cpu) l0=$(load_cpu)
 	json=$(send_load -z "${seconds}s" "$@")
-	a1=$(app_cpu) b1=$(db_cpu)
-	python3 - "$json" "$((a1 - a0))" "$((b1 - b0))" <<'PY' | while IFS=$'\t' read -r m v; do row "$route" "$m" "$v"; done
+	l1=$(load_cpu) a1=$(app_cpu) b1=$(db_cpu)
+	python3 - "$json" "$((a1 - a0))" "$((b1 - b0))" "$((l1 - l0))" <<'PY' | while IFS=$'\t' read -r m v; do row "$route" "$m" "$v"; done
 import json, sys
 d = json.loads(sys.argv[1]); codes = d["statusCodeDistribution"]; n = sum(codes.values()); p = d["latencyPercentiles"]
 good = codes.get("200", 0)
 for k, v in (("rps", round(d["summary"]["requestsPerSec"])), ("p50_ms", round(p["p50"] * 1000, 3)), ("p99_ms", round(p["p99"] * 1000, 3)),
-             ("app_cpu_us", round(int(sys.argv[2]) / n, 2)), ("db_cpu_us", round(int(sys.argv[3]) / n, 2)), ("ok_share", round(good / n, 5))):
+             ("app_cpu_us", round(int(sys.argv[2]) / n, 2)), ("db_cpu_us", round(int(sys.argv[3]) / n, 2)), ("load_cpu_us", round(int(sys.argv[4]) / n, 2)), ("ok_share", round(good / n, 5))):
     print(k, v, sep="\t")
 PY
 }

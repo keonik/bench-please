@@ -5,7 +5,7 @@ set -euo pipefail
 APP_HOST=${APP_HOST:-} DB_HOST=${DB_HOST:-} LOAD_HOST=${LOAD_HOST:-}
 MEM=${MEM:-512m} CONNS=${CONNS:-64} POOL=${POOL:-10} WARMUP=${WARMUP:-15}
 APP_PORT=${APP_PORT:-8080} DB_PORT=${DB_PORT:-5432}
-NET=bp-bench OHA=ghcr.io/hatoo/oha:latest
+NET=bp-bench OHA=ghcr.io/hatoo/oha:1.17.0
 if [ -n "$APP_HOST$DB_HOST$LOAD_HOST" ]; then
 	: "${APP_HOST:?set it to the SSH destination of the server that runs the service}" "${LOAD_HOST:?set it to the SSH destination of the load generator}"
 	: "${APP_IP:?set it to the private address of APP_HOST}"
@@ -56,7 +56,7 @@ start_database() {
 	cleanup
 	if [ -z "$APP_HOST" ]; then docker network create $NET >/dev/null; fi
 	if [ "$db" = postgres ]; then
-		on_db run -d --name bp-db "${db_net[@]}" ${DB_CPUS:+--cpuset-cpus "$DB_CPUS"} -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine \
+		on_db run -d --name bp-db "${db_net[@]}" ${DB_CPUS:+--cpuset-cpus "$DB_CPUS"} -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19-alpine \
 			-c shared_buffers=256MB -c max_connections=500 ${db_listen[@]+"${db_listen[@]}"} >/dev/null
 		for _ in $(seq 60); do on_db exec bp-db pg_isready -h 127.0.0.1 -p "$DB_PORT" -q 2>/dev/null && break; sleep 0.5; done
 		[ "$(on_db inspect -f '{{.State.Running}}' bp-db)" = true ] || { echo "Postgres did not start"; on_db logs bp-db 2>&1 | tail -5; exit 1; }
@@ -80,6 +80,9 @@ start() { # image name, env, in the slot chosen by use
 usage() { awk '/^usage_usec/ {print $2}'; }
 app_cpu() { on_app exec "$APP" cat /sys/fs/cgroup/cpu.stat | usage; }
 db_cpu() { if [ "$db" = postgres ]; then on_db exec bp-db cat /sys/fs/cgroup/cpu.stat | usage; else echo 0; fi; }
+# Busy time of the whole load-generator machine, in µs, from /proc/stat (user, nice, system, irq, softirq; steal left out). Only the load
+# generator runs there, so this is its CPU plus a little for Docker. It is 0 when everything runs on one machine.
+load_cpu() { if [ -n "$LOAD_HOST" ]; then ssh "$LOAD_HOST" "awk '/^cpu / {print (\$2 + \$3 + \$4 + \$7 + \$8) * 10000}' /proc/stat"; else echo 0; fi; }
 mem() { on_app exec "$APP" cat /proc/1/status | awk '/^VmRSS/ {print $2 * 1024}'; }
 
 ISBN='978000000[0-9]{4}'

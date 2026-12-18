@@ -9,7 +9,7 @@ clean
 docker network create $NET >/dev/null
 docker build -q -f docker/sqlite-seed.Dockerfile -t bp:sqlite-seed . >/dev/null
 for v in bp-par-a bp-par-b; do docker run --rm -v "$v:/data" bp:sqlite-seed; done
-docker run -d --name bp-par-db --network $NET --network-alias db -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine >/dev/null
+docker run -d --name bp-par-db --network $NET --network-alias db -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19-alpine >/dev/null
 until docker exec bp-par-db pg_isready -h 127.0.0.1 -q; do sleep 0.5; done
 docker exec -i bp-par-db psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <db/postgres.sql
 for p in "a:18201:$A" "b:18202:$B"; do

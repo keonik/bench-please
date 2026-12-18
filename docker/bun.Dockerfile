@@ -1,4 +1,4 @@
-ARG BUN_IMAGE=oven/bun:canary-slim
+ARG BUN_IMAGE=oven/bun:canary-slim@sha256:457fad5be94f5ce2b5a36be1b60434f3df754cba43669b82f460478e73b013d2
 FROM ${BUN_IMAGE} AS build
 WORKDIR /src
 COPY ts/package.json ts/bun.lock ./

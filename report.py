@@ -40,3 +40,24 @@ print("| Version | book | list of 20 | write | 200s |\n|---|---|---|---|---|")
 for v in order:
     cells = " | ".join(middle(data[v][r, "app_cpu_us"]) for r in ("book", "list", "write"))
     print(f"| {label.get(v, v)} | {cells} | {min(med(v, r, 'ok_share') for r in ('health', 'book', 'list', 'write')):.2%} |")
+
+# Sanity check: CPUs in use while a turn ran, computed as CPU µs per request × requests per second. The service should be near 1.0,
+# and the database and load generator should have room. Needs a run that recorded load_cpu_us (a load generator on its own server).
+def cores(v, route, metric):
+    xs = [c * r / 1e6 for c, r in zip(data[v][route, metric], data[v][route, "rps"])]
+    return statistics.median(xs) if xs else None
+
+if any("load_cpu_us" in m for v in data for _, m in data[v]):
+    print("\nSanity check: CPUs in use during a turn. Median over versions, with the lowest and highest version in brackets:\n")
+    print("| Route | Service | Database | Load generator |\n|---|---|---|---|")
+    for route in ("health", "book", "list", "write"):
+        cells = []
+        for metric in ("app_cpu_us", "db_cpu_us", "load_cpu_us"):
+            xs = [x for x in (cores(v, route, metric) for v in order) if x is not None]
+            cells.append(f"{statistics.median(xs):.2f} ({min(xs):.2f}-{max(xs):.2f})" if xs else "-")
+        print(f"| {route} | " + " | ".join(cells) + " |")
+    print("\nPer version, highest CPUs in use on any route:\n")
+    print("| Version | Service | Database | Load generator |\n|---|---|---|---|")
+    for v in order:
+        cells = [f"{max(c for c in (cores(v, r, m) for r in ('health', 'book', 'list', 'write')) if c is not None):.2f}" for m in ("app_cpu_us", "db_cpu_us", "load_cpu_us")]
+        print(f"| {label.get(v, v)} | " + " | ".join(cells) + " |")
