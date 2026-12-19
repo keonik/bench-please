@@ -1,0 +1,41 @@
+name: images
+# Builds every version for x86-64, checks each one with parity.sh, and keeps the images as artifacts so that rented servers only measure.
+on:
+  pull_request:
+    paths: [docker/**, go/**, rust/**, ts/**, java/**, csharp/**, db/**, versions.sh, lib.sh, smoke.sh, parity.sh, .github/workflows/images.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        dockerfile: [bun, deno, tsn, perry, scriptc, node, go, rust, csharp, java, java-native]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tool versions
+        run: |
+          docker version -f '{{.Server.Version}}'
+          docker run --rm oven/bun:1.4.5-slim bun --version
+          docker run --rm "$(grep -oP "BUN_IMAGE=\K\S+" docker/bun.Dockerfile)" bun --revision
+          docker run --rm mcr.microsoft.com/dotnet/sdk:11.0-aot dotnet --version
+          docker run --rm eclipse-temurin:25-jdk-noble java -version
+          docker run --rm "postgres:19-alpine" postgres --version
+        shell: bash
+      - name: Build and check
+        run: ./smoke.sh --dockerfile ${{ matrix.dockerfile }}
+      - name: Save images
+        run: |
+          images=$(docker image ls --format '{{.Repository}}:{{.Tag}}' 'bp' | grep -v sqlite-seed | tr '\n' ' ')
+          echo "$images"
+          docker save $images | zstd -T0 -3 -o images-${{ matrix.dockerfile }}.tar.zst
+          ls -l images-*.tar.zst
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images-${{ matrix.dockerfile }}
+          path: images-*.tar.zst
+          compression-level: 0
+          retention-days: 3

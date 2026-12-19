@@ -1,4 +1,4 @@
-FROM rust:1-trixie AS build
+FROM rust:1.100.1-trixie AS build
 WORKDIR /src
 COPY rust/ ./
 ARG SERVER=axum

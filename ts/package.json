@@ -11,7 +11,7 @@
   "devDependencies": {
     "@types/bun": "1.3.3",
     "@types/node": "24.10.1",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "@types/pg": "8.23.1",
     "@types/better-sqlite3": "9.6.0",
     "uWebSockets.js": "https://github.com/uNetworking/uWebSockets.js/archive/refs/tags/v20.72.0.tar.gz"

@@ -1,4 +1,5 @@
-ARG BUN_IMAGE=oven/bun:canary-slim
+# The server results were built from oven/bun:canary-slim@sha256:457fad5b... (1.5.0-canary.1+9749a871a), the same commit as the 1.5.0 release below.
+ARG BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
 FROM ${BUN_IMAGE} AS build
 WORKDIR /src
 COPY ts/package.json ts/bun.lock ./

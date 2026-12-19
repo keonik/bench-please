@@ -16,7 +16,7 @@ RUN A=$(uname -m | sed s/arm64/aarch64/) && F="perry-linux-$A.tar.gz" && U="http
 FROM debian:trixie AS perry-main
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg git build-essential cmake perl pkg-config \
 	libssl-dev libzstd-dev zlib1g-dev xz-utils && rm -rf /var/lib/apt/lists/*
-ARG PERRY_COMMIT=713eac5c0f3492d75d4c1a1dfc11a64dfc03fc8a
+ARG PERRY_COMMIT=0e1107dfa86abb7ee6ec8c0d4b6ea787445abcca
 RUN git init -q /perry && cd /perry && git fetch -q --depth 1 https://github.com/PerryTS/perry.git "$PERRY_COMMIT" && git checkout -q FETCH_HEAD
 RUN gpg --dearmor -o /usr/share/keyrings/llvm.gpg /perry/.github/actions/setup-llvm22/apt.llvm.org.gpg.key \
 	&& echo 'deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/trixie/ llvm-toolchain-trixie-22 main' >/etc/apt/sources.list.d/llvm.list \

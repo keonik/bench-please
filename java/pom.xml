@@ -18,7 +18,7 @@
   <dependencies>
     <dependency><groupId>io.vertx</groupId><artifactId>vertx-core</artifactId></dependency>
     <dependency><groupId>io.vertx</groupId><artifactId>vertx-pg-client</artifactId></dependency>
-    <dependency><groupId>com.ongres.scram</groupId><artifactId>scram-client</artifactId><version>3.2</version></dependency>
+    <dependency><groupId>com.ongres.scram</groupId><artifactId>scram-client</artifactId><version>3.4</version></dependency>
     <dependency><groupId>io.netty</groupId><artifactId>netty-transport-native-epoll</artifactId><classifier>${native}</classifier></dependency>
     <dependency><groupId>io.avaje</groupId><artifactId>avaje-jsonb</artifactId><version>${jsonb.version}</version></dependency>
     <dependency><groupId>io.avaje</groupId><artifactId>avaje-jsonb-generator</artifactId><version>${jsonb.version}</version><scope>provided</scope></dependency>

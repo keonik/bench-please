@@ -6,7 +6,7 @@ COPY ts/*.ts ts/tsconfig.json ./
 ARG ENTRY=postgresjs.ts
 RUN bun build --target=node --format=esm --minify --external uWebSockets.js --external better-sqlite3 $ENTRY --outfile /app.mjs
 
-FROM node:26.15.0-trixie AS build
+FROM node:26.15.1-trixie AS build
 WORKDIR /service
 RUN cp "$(command -v node)" node
 COPY --from=bundle /app.mjs .
