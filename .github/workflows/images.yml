@@ -19,7 +19,7 @@ jobs:
       - name: Tool versions
         run: |
           docker version -f '{{.Server.Version}}'
-          docker run --rm oven/bun:1.4.5-slim bun --version
+          docker run --rm "$(grep -oP "BUN_IMAGE=\K\S+" docker/bun.Dockerfile)" bun --version
           docker run --rm "$(grep -oP "BUN_IMAGE=\K\S+" docker/bun.Dockerfile)" bun --revision
           docker run --rm mcr.microsoft.com/dotnet/sdk:11.0-aot dotnet --version
           docker run --rm eclipse-temurin:25-jdk-noble java -version
