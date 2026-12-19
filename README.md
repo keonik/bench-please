@@ -65,7 +65,7 @@ and the database and load generator should have room. Median over the versions, 
 
 | Runtime | Version | Libraries | Version |
 |---|---|---|---|
-| Bun | 1.5.0-canary.1+9749a871a for `--aot` builds (stable 1.4.5 has no `--aot`, and builds the bundles for Node, Deno, tsn and Perry) | Bun.SQL, bun:sqlite | built in |
+| Bun | 1.5.0 (revision `9749a871a`) for the Bun rows. They were built with `1.5.0-canary.1+9749a871a`, the same commit that was released as stable 1.5.0 on the day of the run, so the binaries are the same. Stable 1.4.5 builds the bundles for Node, Deno, tsn and Perry | Bun.SQL, bun:sqlite | built in |
 | Node | 26.15.1 | postgres (npm) / pg / uWebSockets.js | 4.3.0 / 8.23.1 / 20.72.0 |
 | Deno | 2.9.9 | Hono / Elysia | 5.0.3 / 1.4.32 |
 | Go | 1.27.5 | Fiber / pgx / zombiezen / mattn | 3.8.0 / 5.13.0 / 1.4.2 / 1.14.55 |
@@ -77,7 +77,7 @@ and the database and load generator should have room. Median over the versions, 
 | Perry | main at `0e1107d` (the latest release, v0.5.1665, is much slower, see [its page](wiki/subsystem-perry.md)) | | |
 | Postgres | 19.0 (`postgres:19-alpine`) | SQLite | whatever each library bundles |
 
-Everything is the latest stable release on 18 December 2026, except Bun's canary (needed for `--aot`) and Perry's main branch. Java and GraalVM stay on 25 because no newer GraalVM is out and both Java rows should share a JDK.
+Everything is the latest stable release on 18 December 2026, except Perry's main branch. Java and GraalVM stay on 25 because no newer GraalVM is out and both Java rows should share a JDK.
 
 ### Postgres, with drivers you would ship (one core, servers)
 
@@ -319,8 +319,7 @@ To run the service, the database and the load generator on separate machines, se
 - **The `postgres` (npm) rows use 4.x.** 3.x slows down the longer it runs under constant load.
 - **tsn, scriptc and Perry are young.** None should be taken as production-ready because it does well here. Perry is built from its
   main branch (commit `0e1107d` for the server results, `713eac5` for the laptop's), which is newer than its last release; the release is measured against it on [its page](wiki/subsystem-perry.md).
-- **The Bun rows use a canary build.** `--aot` is not in a stable release yet. The server results used
-  `1.5.0-canary.1+9749a871a`, pinned by digest in `docker/bun.Dockerfile` (the laptop results used `1.5.0-canary.1+9ffa33620`); `BUN_IMAGE` picks another.
+- **The Bun rows use `--aot`,** which is in Bun 1.5.0. The server results were built with `1.5.0-canary.1+9749a871a`, the commit released as 1.5.0 that day, and `docker/bun.Dockerfile` now pins the release by digest (the laptop results used `1.5.0-canary.1+9ffa33620`); `BUN_IMAGE` picks another.
 
 ## Add a version
 
