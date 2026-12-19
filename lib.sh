@@ -87,7 +87,7 @@ mem() { on_app exec "$APP" cat /proc/1/status | awk '/^VmRSS/ {print $2 * 1024}'
 
 ISBN='978000000[0-9]{4}'
 send_load() { on_load run --rm "${load_net[@]}" ${LOAD_CPUS:+--cpuset-cpus "$LOAD_CPUS"} $OHA --no-tui --output-format json -c "$CONNS" "$@"; }
-every_route() { # run $1 for each route
+every_route() {
 	"$1" health "$URL/health"
 	"$1" book --rand-regex-url "$URL/books/$ISBN"
 	"$1" list --rand-regex-url "$URL/genre/(SCI|MYS|ROM|FAN|HIS|BIO|COK|TRV|POE|ART)/books"
