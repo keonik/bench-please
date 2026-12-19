@@ -3,7 +3,6 @@ using Microsoft.Data.Sqlite;
 
 namespace BenchPlease;
 
-// One connection behind a lock: the benchmark gives each service one CPU, so a pool would only add hand-offs.
 public sealed class SqliteStore : IStore
 {
     private readonly Lock gate = new();

@@ -1,4 +1,3 @@
-# Shared by bench.sh and tries.sh: where things run, building, starting and loading a service.
 set -euo pipefail
 . ./versions.sh
 
@@ -14,7 +13,7 @@ if [ -n "$APP_HOST$DB_HOST$LOAD_HOST" ]; then
 	DB=postgres://postgres@${DB_IP:-none}:$DB_PORT/postgres
 	db_net=(--network host) load_net=(--network host) db_listen=(-c "listen_addresses=127.0.0.1,${DB_IP:-}" -c "port=$DB_PORT")
 	host_load() { ssh "$APP_HOST" uptime; }
-	use() { # slot number: several services can be up at once
+	use() {
 		APP=bp-app-$1 PORT=$((APP_PORT + $1))
 		URL=http://$APP_IP:$PORT app_net=(--network host)
 	}
@@ -24,7 +23,7 @@ else
 	DB_PORT=5432 DB=postgres://postgres@db:5432/postgres
 	db_net=(--network $NET --network-alias db) load_net=(--network $NET) db_listen=()
 	host_load() { uptime; }
-	use() { # slot number: several services can be up at once
+	use() {
 		APP=bp-app-$1 PORT=8080 HOST_PORT=$((18210 + $1))
 		URL=http://$APP:8080 app_net=(--network $NET -p "127.0.0.1:$HOST_PORT:8080")
 	}
@@ -34,10 +33,10 @@ on_app() { docker ${APP_HOST:+-H "ssh://$APP_HOST"} "$@"; }
 on_db() { docker ${DB_HOST:+-H "ssh://$DB_HOST"} "$@"; }
 on_load() { docker ${LOAD_HOST:+-H "ssh://$LOAD_HOST"} "$@"; }
 
-sql() { on_db exec -i bp-db psql -q -p "$DB_PORT" -U postgres "$@"; } # over the container's own socket, so it can't reach another Postgres
+sql() { on_db exec -i bp-db psql -q -p "$DB_PORT" -U postgres "$@"; }
 arch() { on_app info -f '{{.Architecture}}' | sed s/aarch64/arm64/; }
 
-build() { # image name, dockerfile, build args
+build() {
 	local x a=()
 	for x in $3; do a+=(--build-arg "${x//+/ }"); done
 	echo "building $1"
@@ -66,7 +65,7 @@ start_database() {
 	fi
 }
 
-start() { # image name, env, in the slot chosen by use
+start() {
 	local x e=() data=bp-data-${APP#bp-app-}
 	on_app rm -f "$APP" >/dev/null 2>&1 || true
 	if [ "$db" = sqlite ]; then on_app volume rm "$data" >/dev/null 2>&1 || true; on_app run --rm -v "$data:/data" bp:sqlite-seed; fi
@@ -80,8 +79,6 @@ start() { # image name, env, in the slot chosen by use
 usage() { awk '/^usage_usec/ {print $2}'; }
 app_cpu() { on_app exec "$APP" cat /sys/fs/cgroup/cpu.stat | usage; }
 db_cpu() { if [ "$db" = postgres ]; then on_db exec bp-db cat /sys/fs/cgroup/cpu.stat | usage; else echo 0; fi; }
-# Busy time of the whole load-generator machine, in µs, from /proc/stat (user, nice, system, irq, softirq; steal left out). Only the load
-# generator runs there, so this is its CPU plus a little for Docker. It is 0 when everything runs on one machine.
 load_cpu() { if [ -n "$LOAD_HOST" ]; then ssh "$LOAD_HOST" "awk '/^cpu / {print (\$2 + \$3 + \$4 + \$7 + \$8) * 10000}' /proc/stat"; else echo 0; fi; }
 mem() { on_app exec "$APP" cat /proc/1/status | awk '/^VmRSS/ {print $2 * 1024}'; }
 

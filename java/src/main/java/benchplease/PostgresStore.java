@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/** PgBuilder.client() rather than pool(): it sends queries on a busy connection instead of waiting for a free one. */
 final class PostgresStore implements Store {
 	private final PreparedQuery<RowSet<Row>> genre, book, booksIn, review, save, remove;
 

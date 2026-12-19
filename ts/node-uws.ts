@@ -10,7 +10,6 @@ const send = (res: uWS.HttpResponse, r: Reply): void => {
 	});
 };
 
-// uWebSockets.js frees the response when the client leaves, so every async answer has to check first.
 const answer = (res: uWS.HttpResponse, work: Promise<Reply>): void => {
 	work
 		.catch((e: unknown): Reply => {

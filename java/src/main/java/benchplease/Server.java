@@ -20,7 +20,6 @@ final class Server {
 		return value == null || value.isEmpty() ? fallback : value;
 	}
 
-	/** One event loop, because the service gets one CPU. */
 	static Vertx vertx() {
 		return Vertx.vertx(new VertxOptions().setEventLoopPoolSize(1).setPreferNativeTransport(true));
 	}

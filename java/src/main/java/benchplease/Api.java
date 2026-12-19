@@ -75,7 +75,6 @@ final class Api {
 		return store.review(isbn).map(r -> r == null ? NO_REVIEW : ok(REVIEW, r));
 	}
 
-	/** Null when it is not a valid review. Reads token types itself, because the library also accepts "3" as a number. */
 	private static Input parse(byte[] raw) {
 		double rating = 0;
 		String body = null;

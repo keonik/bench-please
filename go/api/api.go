@@ -79,7 +79,6 @@ var (
 
 var errMissing = errors.New("no such row")
 
-// Store is what each database driver implements: pgx.go by default, zombiezen.go or mattn.go with that build tag.
 type Store interface {
 	Genre(ctx context.Context, code string) (Genre, error)
 	Book(ctx context.Context, isbn string) (Book, error)
