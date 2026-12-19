@@ -161,6 +161,25 @@ scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is f
 
 Raw data: [Postgres](results/2026-12-18-1214-postgres-x86_64.tsv), [SQLite](results/2026-12-18-1748-sqlite-x86_64.tsv). Each file holds one row per turn, including the CPU of the service, the database and the load generator.
 
+### SQLite tuning experiments on the servers
+
+`./tries.sh --db sqlite` on the same one-core servers (10 paired turns of 2 s, each experiment next to the version it changes). Change in CPU per request, minus is better; the range is the 95% range of the median.
+
+| Version | Experiment | health | book | list of 20 | write | memory after load |
+|---|---|---|---|---|---|---|
+| sqlite-node | `better`: better-sqlite3 instead of node:sqlite | no clear change (-3% to +1%) | -5% (-7% to -4%) | +23% (+22% to +27%) | no clear change (-1% to +2%) | 96 → 98 MB |
+| sqlite-node | `semi64`: more room for short-lived objects | no clear change (-5% to +5%) | +2% (+0% to +3%) | +3% (+1% to +4%) | +1% (+0% to +3%) | 96 → 94 MB |
+| sqlite-perry | `release`: the November release instead of a build of main | -35% (-39% to -33%) | -40% (-40% to -38%) | -38% (-39% to -36%) | -39% (-40% to -39%) | 41 → 56 MB |
+| sqlite-go-fiber | `gogc400`: garbage collector runs a quarter as often | no clear change (-0% to +1%) | no clear change (-1% to +1%) | no clear change (-2% to +1%) | no clear change (-1% to +2%) | 23 → 36 MB |
+| sqlite-rust-axum | `malloc`: system allocator instead of mimalloc | no clear change (-1% to +0%) | +1% (+0% to +2%) | +9% (+6% to +11%) | no clear change (-2% to +0%) | 13 → 9 MB |
+| sqlite-scriptc | `speed`: --optimization speed | no clear change (-4% to +1%) | no clear change (-6% to +19%) | -6% (-9% to -4%) | no clear change (-8% to +0%) | 9 → 9 MB |
+
+- **Perry's main branch uses 35% to 40% less CPU than its November release** on every route, so main is the fair one to measure.
+- **`better-sqlite3` is 5% cheaper on lookups and 23% dearer on lists** than `node:sqlite`; the other Node, Go and scriptc settings changed nothing outside their ranges.
+- **Rust's system allocator costs 9% on lists** and nothing elsewhere, so mimalloc stays.
+
+Raw data: [`results/2026-12-18-2145-sqlite-tries-x86_64.tsv`](results/2026-12-18-2145-sqlite-tries-x86_64.tsv). The Postgres experiments in the wiki are from the laptop and were not rerun.
+
 > The first server run, with a 2-CPU database that held most versions back and only 4 turns, is superseded by this one. Its data is still in [`results/2026-12-18-0327-postgres-x86_64.tsv`](results/2026-12-18-0327-postgres-x86_64.tsv).
 
 A **multi-core run** (the same servers with more cores for the service) is planned if there is interest and funding. It is where Go, Rust, C# and Java should pull ahead.
