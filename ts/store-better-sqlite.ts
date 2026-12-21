@@ -15,7 +15,6 @@ const toBook = (r: BookRow): Book => ({
 	inStock: r.in_stock !== 0,
 });
 
-// better-sqlite3 takes ?1 for a named parameter, so number them by position.
 const toSqlite = (sql: string): string => sql.replace(/\$\d/g, "?");
 
 export const openStore = (file: string): Store => {

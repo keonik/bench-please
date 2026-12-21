@@ -12,7 +12,6 @@ interface Store {
 	String SAVE = "insert into reviews (isbn, rating, body, updated_at) values ($1, $2, $3, $4) on conflict (isbn) do update set rating = excluded.rating, body = excluded.body, updated_at = excluded.updated_at";
 	String REMOVE = "delete from reviews where isbn = $1";
 
-	/** Null when there is no such row, like every lookup here. */
 	Future<Wire.GenreRow> genre(String code);
 
 	Future<Wire.Book> book(String isbn);

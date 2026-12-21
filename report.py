@@ -41,8 +41,6 @@ for v in order:
     cells = " | ".join(middle(data[v][r, "app_cpu_us"]) for r in ("book", "list", "write"))
     print(f"| {label.get(v, v)} | {cells} | {min(med(v, r, 'ok_share') for r in ('health', 'book', 'list', 'write')):.2%} |")
 
-# Sanity check: CPUs in use while a turn ran, computed as CPU µs per request × requests per second. The service should be near 1.0,
-# and the database and load generator should have room. Needs a run that recorded load_cpu_us (a load generator on its own server).
 def cores(v, route, metric):
     xs = [c * r / 1e6 for c, r in zip(data[v][route, metric], data[v][route, "rps"])]
     return statistics.median(xs) if xs else None

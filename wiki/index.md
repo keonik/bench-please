@@ -7,6 +7,9 @@ What each stack is tuned with, what was tried, and what it did, with the data be
 
 - [How we measure](subsystem-measurement.md): How the benchmark measures, and why every version takes short turns instead of long rounds.
 - [Ten database connections for everyone](decision-connection-pool.md): Database connections: 10 for every version, because fewer favours reads and more favours writes.
+- [One SQLite connection per service](decision-one-sqlite-connection.md): SQLite: one connection per service, because each service gets one CPU and a pool would only add hand-offs.
+- [Library quirks the stacks work around](decision-driver-quirks.md): Library quirks the stacks work around: uWebSockets.js freed responses, Java token types, pg pipelining.
+- [Harness choices that look like details](decision-harness-checks.md): Harness: how the scripts keep one service from affecting another, and what the CPU sanity check expects.
 
 ## Stacks
 

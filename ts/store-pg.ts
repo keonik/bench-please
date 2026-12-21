@@ -15,7 +15,6 @@ const toBook = (r: BookRow): Book => ({
 	inStock: r.in_stock,
 });
 
-// pg's own Pool lends a connection to one query at a time. Pipelining needs the clients shared, so take them in turn.
 const connect = async (url: string, size: number): Promise<() => pg.Client | pg.Pool> => {
 	if (process.env.PIPELINE === "0") {
 		const pool = new pg.Pool({ connectionString: url, max: size });

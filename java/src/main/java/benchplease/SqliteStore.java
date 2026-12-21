@@ -9,7 +9,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One connection, used only from the one event loop, so it needs no lock. */
 final class SqliteStore implements Store {
 	private interface Query<T> {
 		T run() throws SQLException;

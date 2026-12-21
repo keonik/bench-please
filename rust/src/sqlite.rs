@@ -10,7 +10,6 @@ const REVIEW: &str = "select isbn, rating, body from reviews where isbn = ?1";
 const SAVE: &str = "insert into reviews (isbn, rating, body, updated_at) values (?1, ?2, ?3, ?4) on conflict (isbn) do update set rating = excluded.rating, body = excluded.body, updated_at = excluded.updated_at";
 const REMOVE: &str = "delete from reviews where isbn = ?1";
 
-// One connection behind a lock: both servers run on one thread, and rusqlite caches the prepared statements.
 pub struct Db(Mutex<Connection>);
 
 fn to_book<'a>(r: &'a Row) -> Result<Book<'a>, Error> {

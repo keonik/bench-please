@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# ./tries.sh [--db postgres|sqlite] [--only go-fiber.pgo,bun] [--pairs 10] [--seconds 2]
-# Measures each tuning experiment in versions.sh against the version it changes. Both services stay up and take short turns on the
-# same CPU, so whatever else the machine is doing hits both. Results: results/<date>-<db>-tries-<arch>.tsv
-# Runs on separate servers with the same settings as bench.sh.
 cd "$(dirname "$0")"
 db=postgres only='' pairs=10 seconds=2
 while [ $# -gt 0 ]; do case $1 in
@@ -29,14 +25,14 @@ start_database
 
 OUT=results/$(date +%Y-%m-%d-%H%M)-$db-tries-$(arch).tsv
 row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$base" "$id" "$1" "$2" "$3" "$4" >>"$OUT"; }
-slice() { # side, route, args...
+slice() {
 	local side=$1 route=$2 before n URL; shift 2
 	if [ "$side" = base ]; then use 0; else use 1; fi
 	before=$(app_cpu)
 	n=$(send_load -z "${seconds}s" "${@/\/\/SLOT/$URL}" | python3 -c 'import json, sys; print(sum(json.load(sys.stdin)["statusCodeDistribution"].values()))')
 	row "$route" "$pair" "$side" "$(($(app_cpu) - before)) $n"
 }
-take_turns() { # route, args...
+take_turns() {
 	for pair in $(seq "$pairs"); do
 		if [ $((pair % 2)) = 1 ]; then slice base "$@"; slice try "$@"; else slice try "$@"; slice base "$@"; fi
 	done

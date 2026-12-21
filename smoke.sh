@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# ./smoke.sh [--only a,b] [--dockerfile bun]   Builds each version and checks, with parity.sh, that it answers every route the way Go's net/http does.
-# This is a check, not a benchmark. CI runs it once per Dockerfile and keeps the images, so servers don't have to build them.
 cd "$(dirname "$0")"
 only='' file=''
 while [ $# -gt 0 ]; do case $1 in

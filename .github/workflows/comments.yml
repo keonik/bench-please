@@ -1,0 +1,15 @@
+name: comments
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ratchet:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install ast-grep-cli
+      - run: scripts/comments.test.sh
+      - run: scripts/comments.sh check

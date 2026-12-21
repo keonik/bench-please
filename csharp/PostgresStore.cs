@@ -6,8 +6,6 @@ using NpgsqlTypes;
 
 namespace BenchPlease;
 
-// Each lane is one connection with its commands prepared once and reused. Renting a connection from Npgsql's own pool means
-// building and re-preparing a command for every query.
 public sealed class PostgresStore(Channel<PostgresStore.Lane> free) : IStore
 {
     public sealed record Lane(NpgsqlCommand Genre, NpgsqlCommand Book, NpgsqlCommand BooksIn, NpgsqlCommand Review, NpgsqlCommand Save, NpgsqlCommand Remove)
