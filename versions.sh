@@ -1,4 +1,3 @@
-# name | dockerfile | build args | env | what it is
 POSTGRES_VERSIONS=(
 	"bun|bun|ENTRY=bun.ts||Bun AOT: Bun.serve + Bun.SQL"
 	"bun-jit|bun|ENTRY=bun.ts FLAGS=||Bun without --aot: Bun.serve + Bun.SQL"
@@ -50,8 +49,6 @@ SQLITE_VERSIONS=(
 	"sqlite-java-native|java-native|MAIN=Sqlite||Java native (GraalVM): Vert.x + sqlite-jdbc"
 )
 
-# Tuning experiments for ./tries.sh. What they showed is in wiki/.
-# base version | experiment | extra build args (+ stands for a space) | env | what changes
 POSTGRES_TRIES=(
 	"bun|bytecode|FLAGS=--bytecode||bytecode instead of --aot"
 	"bun|copied|ENTRY=bun-copied.ts||database rows copied into objects the compiler knows"

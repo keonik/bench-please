@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-# ./bench.sh [--db postgres|sqlite] [--only a,b] [--rounds 15] [--seconds 3] [--no-build] [--no-memory]   (--rounds 0 measures memory only)
-# Every version stays up, is warmed up for WARMUP seconds per route (15), then takes short turns on the same CPU in a random order,
-# so a burst of background work costs a version one turn and not its whole result. Results: results/<date>-<db>-<arch>.tsv
-# One machine by default. For separate servers, set APP_HOST, DB_HOST and LOAD_HOST to SSH destinations, and APP_IP and DB_IP
-# to the private addresses they reach each other on. See wiki/playbook-three-servers.md.
 cd "$(dirname "$0")"
 db=postgres only='' rounds=15 seconds=3 build=1 starts=3
 while [ $# -gt 0 ]; do case $1 in
 	--db) db=$2; shift 2 ;;
-	--only) only=$2; shift 2 ;; --rounds) rounds=$2; shift 2 ;; --seconds) seconds=$2; shift 2 ;; --no-build) build=''; shift ;; --no-memory) starts=1; shift ;; # one start and warm-up per version, no memory or size rows: for resuming after the memory phase is done
+	--only) only=$2; shift 2 ;; --rounds) rounds=$2; shift 2 ;; --seconds) seconds=$2; shift 2 ;; --no-build) build=''; shift ;; --no-memory) starts=1; shift ;;
 	*) echo "unknown option $1" >&2; exit 2 ;;
 esac; done
 . ./lib.sh
@@ -29,7 +24,7 @@ start_database
 
 OUT=results/$(date +%Y-%m-%d-%H%M)-$db-$(arch).tsv
 row() { printf '%s\t%s\t%s\t%s\t%s\n' "$round" "$name" "$1" "$2" "$3" >>"$OUT"; }
-load() { # route args...
+load() {
 	local route=$1; shift
 	local b0 a0 b1 a1 l0 l1 json
 	a0=$(app_cpu) b0=$(db_cpu) l0=$(load_cpu)
@@ -46,7 +41,6 @@ PY
 }
 
 printf 'round\tversion\troute\tmetric\tvalue\n' >"$OUT"
-# MAX_LOAD=14 waits before a turn while the machine's one-minute load average is above 14. Off by default.
 wait_for_quiet() {
 	local now
 	while [ -n "${MAX_LOAD:-}" ]; do
@@ -56,11 +50,11 @@ wait_for_quiet() {
 		sleep 30
 	done
 }
-warm_up() { warm "$@"; row "$1" warm_rss_bytes "$(mem)"; } # memory after steady load, which short turns don't show
+warm_up() { warm "$@"; row "$1" warm_rss_bytes "$(mem)"; }
 for i in "${!names[@]}"; do
 	name=${names[$i]}
 	use "$i"
-	for round in $(seq $starts); do # some versions settle at a different size each time they start
+	for round in $(seq $starts); do
 		wait_for_quiet
 		echo "$(date +%H:%M) starting and warming up $name, $round of $starts"
 		start "$name" "${envs[$i]}"

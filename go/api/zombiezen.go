@@ -11,7 +11,6 @@ import (
 	"zombiezen.com/go/sqlite/sqlitex"
 )
 
-// One connection behind a lock: the benchmark gives each service one CPU, so a pool would only add hand-offs.
 type zombiezenStore struct {
 	mu                                         sync.Mutex
 	conn                                       *sqlite.Conn

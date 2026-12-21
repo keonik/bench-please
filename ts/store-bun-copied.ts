@@ -3,7 +3,6 @@ import { type Book, type Genre, type Store } from "./api.ts";
 
 type Row = Record<string, unknown>;
 
-// Bun.SQL's rows have no layout the compiler knows, so copy them into objects that do.
 const toBook = (r: Row): Book => ({
 	isbn: String(r.isbn),
 	title: String(r.title),

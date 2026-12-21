@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# ./parity.sh bp:bun bp:go-nethttp   Boots both images on the same data, Postgres or SQLite, and diffs status, type and body for the same requests.
 set -uo pipefail
 cd "$(dirname "$0")"
 A=$1 B=$2 NET=bp-parity OUT=$(mktemp -d)
@@ -27,11 +26,10 @@ CASES=("GET /health" "GET /nope" "GET /" "POST /health" "GET /genre/SCI" "GET /g
 	"PUT /reviews/$K {\"rating\":3,\"body\":\"\"}" "PUT /reviews/$K {\"rating\":3,\"body\":\"$LONG\"}" "PUT /reviews/$K {\"rating\":3,\"body\":\"x\",\"extra\":1}" "PUT /reviews/9780000010001 {\"rating\":3,\"body\":\"x\"}" "PUT /reviews/12 {\"rating\":3,\"body\":\"x\"}"
 	"GET /reviews/12" "DELETE /reviews/12" "DELETE /reviews/$K" "DELETE /reviews/$K" "GET /reviews/$K" "POST /reviews/$K")
 bad=0
-ask() { # who port method path body
+ask() {
 	local d=(); [ -n "$5" ] && d=(--data-raw "$5" -H 'Content-Type: application/json')
 	curl -s -m5 -X "$3" ${d[@]+"${d[@]}"} -o "$OUT/$1.b" -w '%{http_code} %{content_type}\n' "localhost:$2$4" >"$OUT/$1.h"; cat "$OUT/$1.b" >>"$OUT/$1.h"
 }
-# Each service plays the whole sequence on its own, so writes from one never change what the other sees.
 for p in a:18201 b:18202; do i=0; for c in "${CASES[@]}"; do read -r m u b <<<"$c"; ask "${p%%:*}" "${p#*:}" "$m" "$u" "$b"; cp "$OUT/${p%%:*}.h" "$OUT/${p%%:*}.$i"; i=$((i + 1)); done; done
 for i in "${!CASES[@]}"; do cmp -s "$OUT/a.$i" "$OUT/b.$i" || { bad=$((bad + 1)); echo "DIFF ${CASES[$i]:0:90}"; diff "$OUT/a.$i" "$OUT/b.$i" | cut -c1-200; }; done
 echo "parity $B: $((${#CASES[@]} - bad))/${#CASES[@]}"
