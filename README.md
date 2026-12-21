@@ -65,7 +65,7 @@ and the database and load generator should have room. Median over the versions, 
 
 | Runtime | Version | Libraries | Version |
 |---|---|---|---|
-| Bun | 1.5.0 (revision `9749a871a`) for the Bun rows. They were built with `1.5.0-canary.1+9749a871a`, the same commit that was released as stable 1.5.0 on the day of the run, so the binaries are the same. Stable 1.4.5 builds the bundles for Node, Deno, tsn and Perry | Bun.SQL, bun:sqlite | built in |
+| Bun | 1.5.0 (revision `9749a871a`) for the Bun rows. They were built with `1.5.0-canary.1+9749a871a`, the same commit that was released as stable 1.5.0 on the day of the run, so the binaries are the same. Stable 1.5.0 also builds the bundles for Node, Deno, tsn and Perry | Bun.SQL, bun:sqlite | built in |
 | Node | 26.15.1 | postgres (npm) / pg / uWebSockets.js | 4.3.0 / 8.23.1 / 20.72.0 |
 | Deno | 2.9.9 | Hono / Elysia | 5.0.3 / 1.4.32 |
 | Go | 1.27.5 | Fiber / pgx / zombiezen / mattn | 3.8.0 / 5.13.0 / 1.4.2 / 1.14.55 |
