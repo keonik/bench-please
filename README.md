@@ -1,6 +1,6 @@
 # bench-please
 
-One small bookshop API, written for Bun, Node, Deno, tsn, scriptc, Perry, Go, Rust, C# and Java, and measured the same way on Postgres and SQLite.
+One small bookshop API, written for Bun, Node, Deno, tsn, scriptc, Perry, Go, Rust, C#, Java and Blood, and measured the same way on Postgres and SQLite.
 
 The question it answers: if you compile TypeScript to a single binary, how close does it get to Go, Rust, C# and Java on an ordinary
 "read the database, return JSON" service?
@@ -75,6 +75,7 @@ and the database and load generator should have room. Median over the versions, 
 | tsn | v0.5.3 | | |
 | scriptc | 0.6.0 | | |
 | Perry | main at `0e1107d` (the latest release, v0.5.1665, is much slower, see [its page](wiki/subsystem-perry.md)) | | |
+| Blood | v0.0.19 (added 23 December, not in the server results, see [its page](wiki/subsystem-blood.md)) | pkg/http, pkg/pg, pkg/bsqlite, pkg/sql | that tag, commit `2d107f1` |
 | Postgres | 19.0 (`postgres:19-alpine`) | SQLite | whatever each library bundles |
 
 Everything is the latest stable release on 18 December 2026, except Perry's main branch. Java and GraalVM stay on 25 because no newer GraalVM is out and both Java rows should share a JDK.
@@ -304,6 +305,11 @@ about 20 minutes, because it compiles Perry itself from source. That one needs 8
 
 To run the service, the database and the load generator on separate machines, see
 [three servers](wiki/playbook-three-servers.md).
+
+## Blood
+
+Blood is in the harness since 23 December 2026 and is not in the tables above: it has only been measured on a laptop, next to Rust (axum) and Go (Fiber).
+Its numbers, and why they are not comparable with the tables, are on [its page](wiki/subsystem-blood.md).
 
 ## What is measured
 

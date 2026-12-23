@@ -1,0 +1,78 @@
+namespace shop.postgres
+
+layer Shop(inline_queries: bool): http.Exchange needs { sql.Db, std.sys.Clock, std.sys.Stdio } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        let plan = if inline_queries { http.BodyPlan.Buffer {} } else { http.BodyPlan.Worker {} }
+        shop.register(mut b, plan)?
+    }
+
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        http.Outcome.Reply(shop.answer(req))
+    }
+}
+
+layer Queries(pool: sql.pg.Pool): http.WorkerHandler needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio } {
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        provide { sql.pg.Pooled(pool) } {
+            http.Outcome.Reply(shop.answer(req))
+        }
+    }
+}
+
+fn open_pool() -> sql.pg.Pool needs { std.sys.Env } fails { sql.Error } {
+    let url = shop.setting("DATABASE_URL", "")
+    let size = try {
+        std.num.parse_u64(shop.setting("POOL", "10"))?
+    } catch {
+        _ => 10u64,
+    }
+    let parsed: pg.Config = try { pg.Config.from_url(url)? } catch { _ => fail .Usage }
+    let config = sql.pg.PoolConfig.from_pg(parsed)
+    config.max_size = size
+    config.min_idle = size
+    sql.pg.Pool.open(config)?
+}
+
+pub fn main() -> u8 needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Env, std.sys.Stdio } {
+    provide { std.tasks.PoolTasks } {
+        try {
+            let pool = open_pool()?
+            defer pool.close()
+            let _ = pool.warmup()?
+            let size = try { std.num.parse_u64(shop.setting("POOL", "10"))? } catch { _ => 10u64 }
+            let inline_queries = shop.setting("INLINE", "") == "1"
+            let workers = http.WorkerPool.new(http.WorkerConfig { offload: http.OffloadOptions { max_in_flight: 1024 }, workers: size })?
+            defer workers.release()
+            let (server, handle) = shop.listen()?
+            defer handle.release()
+            let status: u8 = 0
+            provide { sql.pg.Pooled(pool), http.SseHub.None } {
+                provide { Queries(pool) } {
+                    scope {
+                        let running = fork { workers.run() }
+                        defer workers.close()
+                        let served: u8 = provide { http.WorkerLane.FromPool(workers) } {
+                            provide { Shop(inline_queries), http.Ticker.None, http.PipeLane.None } {
+                                try {
+                                    server.run()?
+                                    0u8
+                                } catch {
+                                    _ => 1u8,
+                                }
+                            }
+                        }
+                        workers.close()
+                        running.join_ok()
+                        status = served
+                    }
+                }
+            }
+            status
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("could not start")
+                1
+            },
+        }
+    }
+}

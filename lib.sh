@@ -65,10 +65,16 @@ start_database() {
 	fi
 }
 
+seed() {
+	local prepare
+	on_app run --rm -v "$1:/data" bp:sqlite-seed
+	prepare=$(on_app image inspect -f '{{index .Config.Labels "bp.sqlite.prepare"}}' "$2")
+	if [ -n "$prepare" ]; then on_app run --rm -v "$1:/data" bp:sqlite-seed sqlite3 /data/shop.db "$prepare"; fi
+}
 start() {
 	local x e=() data=bp-data-${APP#bp-app-}
 	on_app rm -f "$APP" >/dev/null 2>&1 || true
-	if [ "$db" = sqlite ]; then on_app volume rm "$data" >/dev/null 2>&1 || true; on_app run --rm -v "$data:/data" bp:sqlite-seed; fi
+	if [ "$db" = sqlite ]; then on_app volume rm "$data" >/dev/null 2>&1 || true; seed "$data" "bp:$1"; fi
 	for x in $2; do e+=(-e "$x"); done
 	on_app run -d --name "$APP" "${app_net[@]}" --cpuset-cpus "$APP_CPU" --cpus 1 --memory "$MEM" -v "$data:/data" \
 		-e DATABASE_URL=$DB -e POOL="$POOL" -e PORT="$PORT" -e GOMAXPROCS=1 ${e[@]+"${e[@]}"} "bp:$1" >/dev/null

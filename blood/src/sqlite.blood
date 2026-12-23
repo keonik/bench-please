@@ -1,0 +1,21 @@
+namespace shop.sqlite
+
+layer Shop: http.Exchange needs { sql.Db, std.sys.Clock, std.sys.Stdio } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        shop.register(mut b, http.BodyPlan.Buffer {})?
+    }
+
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        http.Outcome.Reply(shop.answer(req))
+    }
+}
+
+pub fn main() needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { sql.Error, std.sys.IoError, http.RouteConflict } {
+    provide { sql.sqlite.Open(shop.setting("SQLITE_FILE", "/data/shop.db"), .{ trusted: shop.setting("TRUSTED", "") == "1" }) } {
+        let (server, handle) = shop.listen()?
+        defer handle.release()
+        provide { Shop, http.Ticker.None, http.SseHub.None, http.WorkerLane.None, http.PipeLane.None } {
+            server.run()?
+        }
+    }
+}
