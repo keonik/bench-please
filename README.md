@@ -8,7 +8,7 @@ The question it answers: if you compile TypeScript to a single binary, how close
 > **What this measures: CPU per request on one core.** Every service is pinned to a single CPU, and the number to compare is how many
 > microseconds of that CPU one request costs. It is **not a multi-core throughput test.** Go, Rust, C# and Java use several cores well,
 > so they would gain more than the single-threaded runtimes (Bun, Node, Deno, tsn, scriptc, Perry) if given more. A multi-core run is
-> planned if there is interest and the funding to pay for the servers.
+> only going to happen if [support covers the servers](#supporting-the-runs).
 
 > **Server results come first. The laptop tables further down are a local smoke test,** not a benchmark: the service, the database and
 > the load generator share one machine there, so treat gaps under about 10% as ties.
@@ -187,7 +187,7 @@ Raw data: [`results/2026-12-18-2145-sqlite-tries-x86_64.tsv`](results/2026-12-18
 
 > The first server run, with a 2-CPU database that held most versions back and only 4 turns, is superseded by this one. Its data is still in [`results/2026-12-18-0327-postgres-x86_64.tsv`](results/2026-12-18-0327-postgres-x86_64.tsv).
 
-A **multi-core run** (the same servers with more cores for the service) is planned if there is interest and funding. It is where Go, Rust, C# and Java should pull ahead.
+A **multi-core run** (the same servers with more cores for the service) will only happen if [support covers it](#supporting-the-runs). It is where Go, Rust, C# and Java should pull ahead.
 
 ## Results on a laptop (17 December 2026): a local smoke test
 
@@ -368,6 +368,11 @@ database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](
 
 See [the guide](wiki/playbook-add-a-version.md). Corrections from people
 who know a language or library better are very welcome.
+
+## Supporting the runs
+
+The server runs are paid out of pocket. [Buy me a coffee](https://www.buymeacoffee.com/keonik) to fund more of them; multi-core runs will only
+happen if support covers them. [What each run cost](docs/costs.md).
 
 ## Licence
 
