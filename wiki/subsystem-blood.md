@@ -1,6 +1,6 @@
 ---
 type: subsystem
-summary: "Blood: a pre-alpha language with its own HTTP server, Postgres client and SQLite, measured on a laptop only."
+summary: "Blood: a pre-alpha language with its own HTTP server, Postgres client and SQLite, measured on a laptop and on one-core servers."
 status: active
 date: 2026-12-23
 ---
@@ -32,6 +32,12 @@ As of 2026-12-23. Code: `blood/`, built by `docker/blood.Dockerfile`. [Blood](ht
 `bsqlite` can't open a database for writing once `ANALYZE` has added `sqlite_stat1`: the service exits with `blood failure: Usage`.
 `db/sqlite.sql` ends with `analyze`, so the image carries a `bp.sqlite.prepare` label, and `lib.sh` and `parity.sh` run its `drop table sqlite_stat1`
 on Blood's own copy. No other version's database changes. The queries here are primary-key and index lookups.
+
+## Server results
+
+One-core Hetzner run of 23 December 2026, Blood alone. The rows are in the [README's tables](../README.md#blood), with what differs from the
+18 December session. Data: [Postgres](../results/2026-12-23-1420-postgres-x86_64.tsv),
+[SQLite](../results/2026-12-23-1432-sqlite-x86_64.tsv). The experiments below were not rerun on servers.
 
 ## Laptop results
 
