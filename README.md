@@ -17,6 +17,8 @@ The question it answers: if you compile TypeScript to a single binary, how close
 
 ## Results on servers, one core (Hetzner CCX, 18 December 2026)
 
+**Rows marked † (Blood) were measured on their own on 23 December,** not beside the others. Read [what that changes](#blood) before comparing them.
+
 Each service is pinned to **one dedicated CPU** on its own server, with the database and the load generator on other servers, as in
 [the playbook](wiki/playbook-three-servers.md). Run on `keonik/one-core-results` with `./bench.sh --rounds 10` (Postgres) and
 `./bench.sh --db sqlite --rounds 10` (SQLite). **Every number is the median of 10 turns of 3 s per route**, after 15 s of warm-up per route,
@@ -75,10 +77,10 @@ and the database and load generator should have room. Median over the versions, 
 | tsn | v0.5.3 | | |
 | scriptc | 0.6.0 | | |
 | Perry | main at `0e1107d` (the latest release, v0.5.1665, is much slower, see [its page](wiki/subsystem-perry.md)) | | |
-| Blood | v0.0.19 (added 23 December, not in the server results, see [its page](wiki/subsystem-blood.md)) | pkg/http, pkg/pg, pkg/bsqlite, pkg/sql | that tag, commit `2d107f1` |
+| Blood | v0.0.19 (measured on 23 December, see [Blood](#blood)) | pkg/http, pkg/pg, pkg/bsqlite, pkg/sql | that tag, commit `2d107f1` |
 | Postgres | 19.0 (`postgres:19-alpine`) | SQLite | whatever each library bundles |
 
-Everything is the latest stable release on 18 December 2026, except Perry's main branch. Java and GraalVM stay on 25 because no newer GraalVM is out and both Java rows should share a JDK.
+Everything is the latest stable release on 18 December 2026, except Perry's main branch and Blood (released 22 December). Java and GraalVM stay on 25 because no newer GraalVM is out and both Java rows should share a JDK.
 
 ### Postgres, with drivers you would ship (one core, servers)
 
@@ -100,6 +102,7 @@ Everything is the latest stable release on 18 December 2026, except Perry's main
 | Node: node:http + postgres (npm) | 35.4 | 68.5 | 101.0 | 105.7 | 14,850 | 6.25 ms | 70.9 MB | 108.4 MB | 153.8 MB |
 | Bun AOT: node:http + postgres (npm) | 27.9 | 70.8 | 104.4 | 114.8 | 14,365 | 6.21 ms | 31.4 MB | 48.7 MB | 60.9 MB |
 | Go: net/http + pgx | 34.8 | 74.8 | 122.8 | 117.7 | 13,636 | 6.52 ms | 11.6 MB | 18.3 MB | 11.1 MB |
+| Blood: pkg/http + sql.pg † | 22.3 | 75.5 | 100.0 | 119.2 | 13,158 | 9.66 ms | 6.0 MB | 9.2 MB | 2.5 MB |
 | Node: node:http + pg | 36.6 | 83.5 | 140.6 | 141.0 | 12,191 | 9.20 ms | 70.2 MB | 105.1 MB | 153.8 MB |
 | tsn: node:http + postgres (npm) | 37.2 | 87.5 | 129.1 | 141.5 | 11,642 | 7.92 ms | 18.0 MB | 21.0 MB | 12.7 MB |
 | Perry: node:http + pg | 80.3 | 247.2 | 400.5 | 431.7 | 4,148 | 26.84 ms | 25.8 MB | 55.1 MB | 34.3 MB |
@@ -129,6 +132,7 @@ scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is f
 | scriptc: node:http + node:sqlite | 24.8 | 29.3 | 67.4 | 46.9 | 34,628 | 3.79 ms | 5.5 MB | 9.3 MB | 3.6 MB |
 | C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 26.6 | 29.3 | 67.8 | 53.4 | 32,804 | 3.54 ms | 20.0 MB | 44.2 MB | 10.6 MB |
 | Rust: axum + rusqlite | 24.1 | 34.3 | 60.1 | 61.1 | 29,588 | 2.41 ms | 9.3 MB | 12.9 MB | 3.2 MB |
+| Blood: pkg/http + sql.sqlite (bsqlite) † | 21.9 | 34.4 | 80.8 | 105.7 | 29,510 | 4.14 ms | 8.4 MB | 26.8 MB | 6.2 MB |
 | Bun AOT: Bun.serve + bun:sqlite | 24.4 | 36.2 | 86.4 | 69.7 | 27,992 | 4.40 ms | 23.8 MB | 27.7 MB | 42.2 MB |
 | Bun without --aot: Bun.serve + bun:sqlite | 23.9 | 36.2 | 86.2 | 70.6 | 28,049 | 4.47 ms | 23.1 MB | 37.1 MB | 161.5 MB |
 | Node: uWebSockets.js + node:sqlite | 22.8 | 37.9 | 83.2 | 73.2 | 26,822 | 4.65 ms | 57.2 MB | 75.7 MB | 161.0 MB |
@@ -160,7 +164,7 @@ scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is f
 - **Perry is still far behind,** about 4 times Bun on a Postgres lookup with a real driver and about 3 times on SQLite, even built from main. See [its page](wiki/subsystem-perry.md).
 - **The `pg` driver costs Node 22% more CPU on a lookup than `postgres` (npm),**.
 
-Raw data: [Postgres](results/2026-12-18-1214-postgres-x86_64.tsv), [SQLite](results/2026-12-18-1748-sqlite-x86_64.tsv). Each file holds one row per turn, including the CPU of the service, the database and the load generator.
+Raw data: [Postgres](results/2026-12-18-1214-postgres-x86_64.tsv), [SQLite](results/2026-12-18-1748-sqlite-x86_64.tsv); Blood: [Postgres](results/2026-12-23-1420-postgres-x86_64.tsv), [SQLite](results/2026-12-23-1432-sqlite-x86_64.tsv). Each file holds one row per turn, including the CPU of the service, the database and the load generator.
 
 ### SQLite tuning experiments on the servers
 
@@ -308,8 +312,22 @@ To run the service, the database and the load generator on separate machines, se
 
 ## Blood
 
-Blood is in the harness since 23 December 2026 and is not in the tables above: it has only been measured on a laptop, next to Rust (axum) and Go (Fiber).
-Its numbers, and why they are not comparable with the tables, are on [its page](wiki/subsystem-blood.md).
+[Blood](https://blood-lang.org) is a pre-alpha language with its own HTTP server, Postgres client and SQLite. Its server rows, marked †, come from
+`./bench.sh --only blood --rounds 10 --no-build` and `./bench.sh --db sqlite --only sqlite-blood --rounds 10 --no-build` on 23 December 2026.
+
+- **A separate session.** Same server types, location, CPU model, Docker, Postgres and oha versions and harness as 18 December, but new servers, with
+  Blood alone and so taking its turns back to back. No other version was rerun as a control, so treat small gaps as ties. Its 95% range on a
+  Postgres lookup is also wide: 69.8 to 78.2 µs.
+- **`bsqlite` is not C SQLite.** It is SQLite rewritten in Blood. It can't write to a database that has `ANALYZE` statistics, so Blood's copy, and
+  only Blood's, has them dropped.
+- **`sql.pg` does not pipeline.** It waits for each answer and hands the request to a worker thread. tokio-postgres sends several queries down one
+  connection at once.
+- **Release builds keep integer overflow checks,** which the Rust and Go builds don't have.
+
+On Postgres a Blood lookup costs 75.5 µs: level with Go's `net/http` (74.8), 16% more than Go Fiber (65.2) and 1.8 times Rust with axum (41.4).
+Its list costs 100 µs against Fiber's 111, its write 119 against 100, and its 9.2 MB after load is the least in that table. On SQLite a lookup ties
+Rust with axum (34.4 and 34.3 µs) and the write, 105.7 µs, costs 31% more than Go Fiber's with zombiezen. Its service used 0.94 to 1.02 CPUs, the
+database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](wiki/subsystem-blood.md) has the laptop results and experiments.
 
 ## What is measured
 
