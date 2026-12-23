@@ -21,6 +21,7 @@ What each stack is tuned with, what was tried, and what it did, with the data be
 - [Perry](subsystem-perry.md): built from its main branch, how far that moved from the release, and where its CPU goes.
 - [Go](subsystem-go.md): what is tuned, and what garbage collector and profile-guided settings did.
 - [Rust](subsystem-rust.md): what is tuned, and how little the allocator and CPU flags change.
+- [Blood](subsystem-blood.md): a pre-alpha language with its own HTTP server, Postgres client and SQLite, and how it compares on a laptop.
 - [C#](subsystem-csharp.md): what is tuned, why the JIT needs a minute to warm up, and a setting that can freeze the service.
 - [Java](subsystem-java.md): Vert.x on the JVM and as a GraalVM native binary, what is tuned, and what a recorded profile does.
 

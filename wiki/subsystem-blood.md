@@ -1,0 +1,78 @@
+---
+type: subsystem
+summary: "Blood: a pre-alpha language with its own HTTP server, Postgres client and SQLite, measured on a laptop only."
+status: active
+date: 2026-12-23
+---
+
+# Blood
+
+As of 2026-12-23. Code: `blood/`, built by `docker/blood.Dockerfile`. [Blood](https://blood-lang.org) is
+[pre-alpha](https://github.com/anomalyco/blood): it says itself that nothing is stable and its cryptography and TLS are unaudited.
+
+## What it offers
+
+- **Compiler:** [v0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), released 2026-12-22, for macOS arm64 and Linux x86-64 and arm64.
+  The x86-64 build needs a Haswell or Zen CPU. The Dockerfile pins the version and each archive's SHA-256.
+- **Libraries**, from the compiler's own repository and locked to that tag's commit in `blood/package.lock`: `pkg/http` (server and router),
+  `pkg/pg` with `pkg/sql/pg` (Postgres client and pool), and `pkg/bsqlite` with `pkg/sql/sqlite`.
+- **`bsqlite` is not SQLite.** It is SQLite's file format and SQL rewritten in Blood. Every other version here runs the C library.
+
+## What is applied
+
+- **Server:** `http.BoundServer` with the library's router, on one thread.
+- **Postgres:** `sql.pg`'s pool of 10, warmed at startup. A query blocks its thread, so database routes run on an `http.WorkerPool` of 10 workers,
+  as the library's docs direct. Statements are named and prepared once per connection.
+- **SQLite:** `sql.sqlite` with its default single connection, WAL and `synchronous = normal`, queried on the server thread.
+- **JSON:** `@derive(std.Json)`.
+- **Build:** release with `--lto=full`. Release builds keep integer overflow checks, which the Rust and Go builds don't have.
+
+## One change to the database
+
+`bsqlite` can't open a database for writing once `ANALYZE` has added `sqlite_stat1`: the service exits with `blood failure: Usage`.
+`db/sqlite.sql` ends with `analyze`, so the image carries a `bp.sqlite.prepare` label, and `lib.sh` and `parity.sh` run its `drop table sqlite_stat1`
+on Blood's own copy. No other version's database changes. The queries here are primary-key and index lookups.
+
+## Laptop results
+
+A local smoke test, not a benchmark: an M4 Max (arm64), with the service, Postgres and the load generator in one Docker VM of 8 CPUs, and
+other containers idling on the same machine (load average about 2 to 6). Median of 15 turns of 3 s, service CPU per request in µs, lower is better.
+The server results use x86-64 and are not comparable with these.
+
+| Postgres | health | book | list of 20 | write | book req/s | book p99 | memory after load | binary |
+|---|---|---|---|---|---|---|---|---|
+| Rust: axum + tokio-postgres | 3.0 | 6.4 | 14.9 | 22.6 | 155,826 | 0.76 ms | 11.2 MB | 1.5 MB |
+| Go: Fiber + pgx | 3.0 | 13.0 | 28.9 | 30.7 | 76,853 | 1.71 ms | 19.9 MB | 13.6 MB |
+| Blood: pkg/http + sql.pg | 2.9 | 19.4 | 21.2 | 35.1 | 51,339 | 2.12 ms | 8.9 MB | 2.2 MB |
+
+| SQLite | health | book | list of 20 | write | book req/s | book p99 | memory after load | binary |
+|---|---|---|---|---|---|---|---|---|
+| Rust: axum + rusqlite | 3.0 | 4.8 | 16.0 | 12.1 | 209,888 | 0.38 ms | 11.8 MB | 2.9 MB |
+| Go: Fiber + zombiezen | 3.0 | 6.9 | 25.7 | 16.7 | 144,860 | 0.93 ms | 21.2 MB | 13.8 MB |
+| Blood: pkg/http + sql.sqlite | 2.9 | 7.1 | 23.5 | 25.9 | 141,082 | 0.87 ms | 25.1 MB | 5.3 MB |
+
+Data: [Postgres](../results/2026-12-23-1201-postgres-arm64.tsv), [SQLite](../results/2026-12-23-1221-sqlite-arm64.tsv).
+
+- On Postgres a Blood lookup costs 3 times Rust's CPU and 1.5 times Go's. The list costs less than Go's, and the write more.
+- On SQLite a lookup ties Go, the list is 9% cheaper than Go's, and the write costs 55% more than Go's and twice Rust's.
+- `health` ties, so the HTTP server alone is level with axum and Fiber on this machine.
+
+One difference that may explain part of the Postgres gap, not measured: tokio-postgres sends several queries down one connection at once, while
+`sql.pg` waits for each answer and hands the request between threads.
+
+## What was tried
+
+Change in CPU per request against the applied build, 10 paired turns
+([Postgres](../results/2026-12-23-1241-postgres-tries-arm64.tsv), [SQLite](../results/2026-12-23-1256-sqlite-tries-arm64.tsv)):
+
+| Experiment | Lookup | List | Write | In use? |
+|---|---|---|---|---|
+| Without `--lto=full`, Postgres | +4% | +10% | +5% | No |
+| Without `--lto=full`, SQLite | +22% | +20% | +16% | No |
+| Queries on the server thread, no worker pool (Postgres) | +51% | +84% | +9% | No |
+| 4 database connections (Postgres) | −11% | +16% | +44% | No. Every version gets 10 |
+| `trusted: true` (SQLite) | no clear change | no clear change | −14% | No. It skips the checks on the database file |
+
+## Not tried
+
+Profile-guided builds, `--opt 3`, prepared `sql.Stmt` values held across requests, the library's lower-level `Handler` server, and `std.sys.Uring`.

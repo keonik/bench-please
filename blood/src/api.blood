@@ -1,0 +1,206 @@
+namespace shop
+
+const NOT_FOUND: str = r#"{"error":"Not found"}"#
+const INTERNAL: str = r#"{"error":"Internal error"}"#
+const NO_GENRE: str = r#"{"error":"Genre not found"}"#
+const NO_BOOK: str = r#"{"error":"Book not found"}"#
+const NO_REVIEW: str = r#"{"error":"Review not found"}"#
+const BAD_ISBN: str = r#"{"error":"Invalid ISBN"}"#
+const BAD_REVIEW: str = r#"{"error":"Invalid review"}"#
+
+const ROUTE_HEALTH: u32 = 1
+const ROUTE_GENRE: u32 = 2
+const ROUTE_GENRE_BOOKS: u32 = 3
+const ROUTE_BOOK: u32 = 4
+const ROUTE_REVIEW: u32 = 5
+const ROUTE_SAVE_REVIEW: u32 = 6
+const ROUTE_REMOVE_REVIEW: u32 = 7
+
+@derive(sql.Row)
+struct GenreRow {
+    code: str,
+    name: str,
+    section: str,
+}
+
+@derive(std.Json)
+struct Genre {
+    code: str,
+    name: str,
+    section: str,
+    shelf: str,
+}
+
+@derive(std.Json, sql.Row)
+struct Book {
+    isbn: str,
+    title: str,
+    author: str,
+    @sql.Row(column: "genre_code") genre: str,
+    pages: i32,
+    @std.Json(rename: "priceCents") @sql.Row(column: "price_cents") price_cents: i32,
+    published: str,
+    @std.Json(rename: "inStock") @sql.Row(column: "in_stock") in_stock: bool,
+}
+
+@derive(std.Json)
+struct BookList {
+    books: Vec<Book>,
+}
+
+@derive(std.Json, sql.Row)
+struct Review {
+    isbn: str,
+    rating: i32,
+    body: str,
+}
+
+@derive(std.Json)
+struct SavedReview {
+    isbn: str,
+    rating: i32,
+    body: str,
+    saved: bool,
+}
+
+@derive(std.Json)
+struct RemovedReview {
+    isbn: str,
+    removed: bool,
+}
+
+@derive(std.Json)
+struct ReviewInput {
+    rating: Option<f64>,
+    body: Option<str>,
+}
+
+fn reply(status: u16, move json: str) -> http.Response {
+    http.Response { status, content_type: "application/json", headers: "", body: http.Body.Text(move json) }
+}
+
+fn found<T: std.Json>(value: T) -> http.Response {
+    reply(200, std.json.encode(value))
+}
+
+fn valid_isbn(isbn: str) -> bool {
+    if isbn.len() != 13 { return false }
+    for i in 0..13u64 {
+        let c = isbn.byte(i)
+        if c < '0' || c > '9' { return false }
+    }
+    true
+}
+
+fn genre(code: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let upper = std.text.upper(code)
+    let row: Option<GenreRow> = sql"select code, name, section from genres where code = ${upper}".query_opt()?
+    let .Some(g) = row else { return reply(404, NO_GENRE.clone()) }
+    let floor = if g.section == "fiction" { "1" } else if g.section == "nonfiction" { "2" } else { "3" }
+    found(Genre { code: g.code, name: g.name, section: g.section, shelf: "$floor-${g.code}" })
+}
+
+fn books_in(code: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let upper = std.text.upper(code)
+    let books: Vec<Book> = sql"select isbn, title, author, genre_code, pages, price_cents, published, in_stock from books where genre_code = ${upper} order by isbn limit 20".query_as()?
+    found(BookList { books: move books })
+}
+
+fn find_book(isbn: str) -> Option<Book> needs { sql.Db } fails { sql.Error } {
+    sql"select isbn, title, author, genre_code, pages, price_cents, published, in_stock from books where isbn = ${isbn}".query_opt()?
+}
+
+fn book(isbn: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    if !valid_isbn(isbn) { return reply(400, BAD_ISBN.clone()) }
+    let row = find_book(isbn)?
+    let .Some(b) = row else { return reply(404, NO_BOOK.clone()) }
+    found(b)
+}
+
+fn review(isbn: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    if !valid_isbn(isbn) { return reply(400, BAD_ISBN.clone()) }
+    let row: Option<Review> = sql"select isbn, rating, body from reviews where isbn = ${isbn}".query_opt()?
+    let .Some(r) = row else { return reply(404, NO_REVIEW.clone()) }
+    found(r)
+}
+
+fn utf16_len(s: str) -> u64 {
+    let n: u64 = 0
+    for c in s.chars() {
+        n += if c >= 0x10000 { 2 } else { 1 }
+    }
+    n
+}
+
+fn save_review(isbn: str, raw: [u8]) -> http.Response needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    if !valid_isbn(isbn) { return reply(400, BAD_ISBN.clone()) }
+    let input: ReviewInput = try {
+        std.json.decode_bytes<ReviewInput>(raw)?
+    } catch {
+        _ => return reply(400, BAD_REVIEW.clone()),
+    }
+    let ReviewInput { rating: maybe_rating, body: maybe_body } = move input
+    let .Some(rating) = maybe_rating else { return reply(400, BAD_REVIEW.clone()) }
+    let .Some(body) = maybe_body else { return reply(400, BAD_REVIEW.clone()) }
+    if rating != 1.0 && rating != 2.0 && rating != 3.0 && rating != 4.0 && rating != 5.0 {
+        return reply(400, BAD_REVIEW.clone())
+    }
+    if body.len() < 1 || (body.len() > 500 && utf16_len(body) > 500) { return reply(400, BAD_REVIEW.clone()) }
+    if find_book(isbn)?.is_none() { return reply(404, NO_BOOK.clone()) }
+    let stars: i32 = if rating == 1.0 { 1 } else if rating == 2.0 { 2 } else if rating == 3.0 { 3 } else if rating == 4.0 { 4 } else { 5 }
+    let now = std.time.wall_ns() / 1_000_000
+    let _ = sql"insert into reviews (isbn, rating, body, updated_at) values (${isbn}, ${stars}, ${body}, ${now}) on conflict (isbn) do update set rating = excluded.rating, body = excluded.body, updated_at = excluded.updated_at".exec()?
+    found(SavedReview { isbn: isbn.clone(), rating: stars, body: move body, saved: true })
+}
+
+fn remove_review(isbn: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    if !valid_isbn(isbn) { return reply(400, BAD_ISBN.clone()) }
+    let removed = sql"delete from reviews where isbn = ${isbn}".exec()?
+    if removed == 0 { return reply(404, NO_REVIEW.clone()) }
+    found(RemovedReview { isbn: isbn.clone(), removed: true })
+}
+
+fn answer(req: http.Request) -> http.Response needs { sql.Db, std.sys.Clock, std.sys.Stdio } {
+    if req.match_status != 200 { return reply(404, NOT_FOUND.clone()) }
+    let key = req.param(0) ?? ""
+    try {
+        match req.route_id {
+            ROUTE_HEALTH => reply(200, r#"{"ok":true}"#.clone()),
+            ROUTE_GENRE => genre(key)?,
+            ROUTE_GENRE_BOOKS => books_in(key)?,
+            ROUTE_BOOK => book(key)?,
+            ROUTE_REVIEW => review(key)?,
+            ROUTE_SAVE_REVIEW => save_review(key, req.body_bytes())?,
+            ROUTE_REMOVE_REVIEW => remove_review(key)?,
+            _ => reply(404, NOT_FOUND.clone()),
+        }
+    } catch {
+        e => {
+            std.sys.Stdio.eprintln("database: $e")
+            reply(500, INTERNAL.clone())
+        },
+    }
+}
+
+fn register(mut b: http.RouterBuilder, plan: http.BodyPlan) fails { http.RouteConflict } {
+    b.add_with_plan(http.Method.Get, "/health", ROUTE_HEALTH, http.BodyPlan.Buffer {})?
+    b.add_with_plan(http.Method.Get, "/genre/{code}", ROUTE_GENRE, plan)?
+    b.add_with_plan(http.Method.Get, "/genre/{code}/books", ROUTE_GENRE_BOOKS, plan)?
+    b.add_with_plan(http.Method.Get, "/books/{isbn}", ROUTE_BOOK, plan)?
+    b.add_with_plan(http.Method.Get, "/reviews/{isbn}", ROUTE_REVIEW, plan)?
+    b.add_with_plan(http.Method.Put, "/reviews/{isbn}", ROUTE_SAVE_REVIEW, plan)?
+    b.add_with_plan(http.Method.Delete, "/reviews/{isbn}", ROUTE_REMOVE_REVIEW, plan)?
+}
+
+fn setting(name: str, fallback: str) -> str needs { std.sys.Env } {
+    std.sys.Env.var(name) ?? fallback
+}
+
+fn listen() -> (http.BoundServer, http.ServerHandle) needs { std.sys.Net, std.sys.Env } fails { std.sys.IoError } {
+    let port = try {
+        std.num.parse_u64(setting("PORT", "8080"))?
+    } catch {
+        _ => 8080u64,
+    }
+    http.BoundServer.bind(http.ServerConfig { addr: http.ANY_ADDR, port: port.to_u16() })?
+}
