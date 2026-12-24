@@ -125,6 +125,9 @@ impl Api {
     }
 
     pub async fn books_in(&self, code: &str) -> Reply {
+        if code.is_empty() {
+            return not_found();
+        }
         self.0.books_in(&code.to_uppercase(), |books| ok(&Books { books })).await.unwrap_or_else(fault)
     }
 

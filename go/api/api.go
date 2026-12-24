@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"log"
 	"math"
@@ -195,7 +196,7 @@ func (a *API) SaveReview(ctx context.Context, isbn string, raw []byte) Reply {
 		Rating *float64 `json:"rating"`
 		Body   *string  `json:"body"`
 	}
-	if json.Unmarshal(raw, &in) != nil || in.Rating == nil || in.Body == nil {
+	if jsonv2.Unmarshal(raw, &in) != nil || in.Rating == nil || in.Body == nil {
 		return invalidReview
 	}
 	if *in.Rating != math.Trunc(*in.Rating) || *in.Rating < 1 || *in.Rating > 5 {

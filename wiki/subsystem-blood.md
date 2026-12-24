@@ -30,7 +30,7 @@ As of 2026-12-23. Code: `blood/`, built by `docker/blood.Dockerfile`. [Blood](ht
 ## One change to the database
 
 `bsqlite` can't open a database for writing once `ANALYZE` has added `sqlite_stat1`: the service exits with `blood failure: Usage`.
-`db/sqlite.sql` ends with `analyze`, so the image carries a `bp.sqlite.prepare` label, and `lib.sh` and `parity.sh` run its `drop table sqlite_stat1`
+`spec/schema/sqlite.sql` (then `db/sqlite.sql`) ends with `analyze`, so the image carries a `bp.sqlite.prepare` label, and `lib.sh` and `parity.sh` run its `drop table sqlite_stat1`
 on Blood's own copy. No other version's database changes. The queries here are primary-key and index lookups.
 
 ## Server results

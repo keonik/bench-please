@@ -17,7 +17,7 @@ func send(c fiber.Ctx, r api.Reply) error {
 
 func main() {
 	a := api.Open()
-	app := fiber.New()
+	app := fiber.New(fiber.Config{CaseSensitive: true})
 	app.Get("/health", func(c fiber.Ctx) error { return send(c, api.Health) })
 	app.Get("/genre/:code", func(c fiber.Ctx) error { return send(c, a.Genre(c.Context(), c.Params("code"))) })
 	app.Get("/genre/:code/books", func(c fiber.Ctx) error { return send(c, a.BooksIn(c.Context(), c.Params("code"))) })

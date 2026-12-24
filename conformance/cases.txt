@@ -1,0 +1,81 @@
+GET /health
+GET /nope
+GET /
+POST /health
+GET /genre/SCI
+GET /genre/art
+GET /genre/ZZZ
+GET /genre/SCI/books
+GET /genre/zzz/books
+GET /genre/SCI/nope
+GET /books/$K
+GET /books/9780000000008
+GET /books/9780000010000
+GET /books/9780000010001
+GET /books/123
+GET /books/abcdefghijklm
+DELETE /books/$K
+DELETE /reviews/$K
+GET /reviews/$K
+PUT /reviews/$K {"rating":5,"body":"Loved <it> & \"more\" café 📚"}
+GET /reviews/$K
+PUT /reviews/$K {"rating":2,"body":"line\nbreak"}
+GET /reviews/$K
+PUT /reviews/$K nope
+PUT /reviews/$K []
+PUT /reviews/$K {"rating":6,"body":"x"}
+PUT /reviews/$K {"rating":2.5,"body":"x"}
+PUT /reviews/$K {"rating":"3","body":"x"}
+PUT /reviews/$K {"rating":3}
+PUT /reviews/$K {"rating":3,"body":""}
+PUT /reviews/$K {"rating":3,"body":"$X501"}
+PUT /reviews/$K {"rating":3,"body":"x","extra":1}
+PUT /reviews/9780000010001 {"rating":3,"body":"x"}
+PUT /reviews/12 {"rating":3,"body":"x"}
+GET /reviews/12
+DELETE /reviews/12
+DELETE /reviews/$K
+DELETE /reviews/$K
+GET /reviews/$K
+POST /reviews/$K
+GET /books/$K?format=xml
+GET /books/$K/nope
+GET /books
+GET /reviews
+GET /genre
+GET /genre/bio
+GET /genre/Poe/books
+PUT /reviews/$K {"rating":0,"body":"x"}
+PUT /reviews/$K {"rating":-1,"body":"x"}
+PUT /reviews/$K {"rating":true,"body":"x"}
+PUT /reviews/$K {"rating":null,"body":"x"}
+PUT /reviews/$K {"rating":1,"body":null}
+PUT /reviews/$K {"rating":1,"body":7}
+PUT /reviews/$K {"body":"x"}
+PUT /reviews/$K null
+PUT /reviews/$K 7
+PUT /reviews/$K "text"
+PUT /reviews/$K {"rating":1,"body":"x"} trailing
+PUT /reviews/$K
+PUT /reviews/123 nope
+PUT /reviews/9780000010001 nope
+PUT /reviews/$K {"rating":3.0,"body":"float"}
+GET /reviews/$K
+PUT /reviews/$K {"rating":4e0,"body":"exponent"}
+GET /reviews/$K
+PUT /reviews/$K  { "body" : "spaced" , "rating" : 1 } 
+GET /reviews/$K
+PUT /reviews/$K {"rating":3,"body":"$X500"}
+GET /reviews/$K
+PUT /reviews/$K {"rating":3,"body":"$EMOJI250"}
+GET /reviews/$K
+PUT /reviews/$K {"rating":3,"body":"$EMOJI251"}
+PUT /reviews/$K {"rating":3,"body":"$ACCENT500"}
+PUT /reviews/$K {"rating":3,"body":"tab\there \\ / \r \b \f \u0001 end"}
+GET /reviews/$K
+DELETE /reviews/$K
+GET /genre//books
+GET /Health
+GET /BOOKS/$K
+PATCH /reviews/$K {"rating":1,"body":"x"}
+PUT /reviews/$K {"Rating":5,"Body":"case"}

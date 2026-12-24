@@ -1,0 +1,46 @@
+namespace shop.postgres;
+
+const QUEUE: u64 = 65_536u64
+
+layer Offloaded(connections: sql.pg.Pool, reconnects: u64): http.WorkerHandler needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, std.sys.Stdio } {
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        provide { sql.pg.Pooled(connections) } { shop.answer(req, reconnects) }
+    }
+}
+
+fn pool_size() -> u64 needs { std.sys.Env } {
+    let size: u64 = std.num.parse_u64(std.sys.Env.var("POOL") ?? "10") ?? 10u64
+    std.num.max<u64>(size, 1u64)
+}
+
+pub fn main() fails { pg.Error, sql.Error, std.sys.IoError, http.RouteConflict, http.WorkerLimitExceeded } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let url: str = std.sys.Env.var("DATABASE_URL") ?? ""
+        let size: u64 = pool_size()
+        let config: pg.Config = pg.Config.from_url(url)?
+        config.sslmode = .Disable
+        let settings: sql.pg.PoolConfig = sql.pg.PoolConfig.from_pg(config)
+        settings.max_size = size
+        settings.min_idle = size
+        let connections: sql.pg.Pool = sql.pg.Pool.open(settings)?
+        defer connections.close()
+        let _ = connections.warmup()?
+        let workers: u64 = std.num.min<u64>(size, http.WorkerPool.max_workers())
+        let pool: http.WorkerPool = http.WorkerPool.new(http.WorkerConfig { offload: http.OffloadOptions { max_in_flight: QUEUE }, workers })?
+        defer pool.release()
+        provide { sql.pg.Pooled(connections), http.SseHub.None, http.PipeLane.None, http.Ticker.None } {
+            scope {
+                let running = fork {
+                    provide { Offloaded(connections, size) } { pool.run() }
+                }
+                defer std.tasks.Task.join_ok<()>(move running)
+                defer pool.close()
+                provide { shop.Inline(http.BodyPlan.Worker {}, size), http.WorkerLane.FromPool(pool) } {
+                    let (server, handle) = http.BoundServer.bind(http.ServerConfig { addr: 0u32, port: shop.port() })?
+                    defer handle.release()
+                    server.run()?
+                }
+            }
+        }
+    }
+}

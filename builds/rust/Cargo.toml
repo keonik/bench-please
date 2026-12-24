@@ -1,0 +1,25 @@
+[package]
+name = "bookshop"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["postgres"]
+postgres = ["dep:tokio-postgres"]
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+mimalloc = "0.1"
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+tokio-postgres = { version = "0.7", optional = true }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

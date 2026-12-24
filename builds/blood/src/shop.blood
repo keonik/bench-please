@@ -1,0 +1,227 @@
+namespace shop;
+
+@derive(sql.Row, std.Json)
+pub struct Genre { pub code: str, pub name: str, pub section: str }
+
+@derive(std.Json)
+pub struct ShelvedGenre { pub code: str, pub name: str, pub section: str, pub shelf: str }
+
+@derive(sql.Row, std.Json)
+pub struct Book {
+    pub isbn: str,
+    pub title: str,
+    pub author: str,
+    @sql.Row(column: "genre_code")
+    pub genre: str,
+    pub pages: i64,
+    @sql.Row(column: "price_cents")
+    pub priceCents: i64,
+    pub published: str,
+    @sql.Row(column: "in_stock")
+    pub inStock: bool,
+}
+
+@derive(std.Json)
+pub struct Books { pub books: Vec<Book> }
+
+@derive(sql.Row)
+pub struct Review { pub rating: i64, pub body: str }
+
+@derive(sql.Row)
+pub struct Removed { pub isbn: str }
+
+@derive(std.Json)
+pub struct ReviewView { pub isbn: str, pub rating: i64, pub body: str }
+
+@derive(std.Json)
+pub struct Saved { pub isbn: str, pub rating: i64, pub body: str, pub saved: bool }
+
+@derive(std.Json)
+pub struct Deleted { pub isbn: str, pub removed: bool }
+
+@derive(std.Json)
+pub struct Health { pub ok: bool }
+
+@derive(std.Json)
+pub struct Failure { pub error: str }
+
+const RECONNECT_NANOS: u64 = 1_000_000_000u64
+
+pub const HEALTH: u32 = 0u32
+pub const GENRE: u32 = 1u32
+pub const GENRE_BOOKS: u32 = 2u32
+pub const BOOK: u32 = 3u32
+pub const REVIEW: u32 = 4u32
+pub const SAVE_REVIEW: u32 = 5u32
+pub const REMOVE_REVIEW: u32 = 6u32
+
+pub fn add_routes(mut b: http.RouterBuilder, database: http.BodyPlan) fails { http.RouteConflict } {
+    b.add_with_plan(http.Method.Get, "/health", HEALTH, http.BodyPlan.Buffer {})?
+    b.add_with_plan(http.Method.Get, "/genre/{code}", GENRE, database)?
+    b.add_with_plan(http.Method.Get, "/genre/{code}/books", GENRE_BOOKS, database)?
+    b.add_with_plan(http.Method.Get, "/books/{isbn}", BOOK, database)?
+    b.add_with_plan(http.Method.Get, "/reviews/{isbn}", REVIEW, database)?
+    b.add_with_plan(http.Method.Put, "/reviews/{isbn}", SAVE_REVIEW, database)?
+    b.add_with_plan(http.Method.Delete, "/reviews/{isbn}", REMOVE_REVIEW, database)?
+}
+
+fn reply<T: std.Json>(status: u16, value: T) -> http.Response {
+    http.Response { status, content_type: "application/json", headers: "", body: http.Body.Text(std.json.encode(value)) }
+}
+
+fn refuse(status: u16, message: str) -> http.Response {
+    reply(status, Failure { error: message.clone() })
+}
+
+fn upper(text: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(text.len())
+    for i in 0u64..text.len() {
+        let b: u8 = text.byte(i)
+        out.push_byte(if b >= 'a' && b <= 'z' { b - 32u8 } else { b })
+    }
+    out.to_str() ?? ""
+}
+
+fn is_isbn(text: str) -> bool {
+    if text.len() != 13u64 { return false }
+    for i in 0u64..13u64 {
+        let b: u8 = text.byte(i)
+        if b < '0' || b > '9' { return false }
+    }
+    true
+}
+
+fn floor_of(section: str) -> u64 {
+    if section == "fiction" { 1u64 } else if section == "nonfiction" { 2u64 } else { 3u64 }
+}
+
+fn find_book(isbn: str) -> Option<Book> needs { sql.Db } fails { sql.Error } {
+    sql"select isbn, title, author, genre_code, pages, price_cents, published, in_stock from books where isbn = ${isbn}".query_opt<Book>()?
+}
+
+fn show_genre(code: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let found: Option<Genre> = sql"select code, name, section from genres where code = ${upper(code)}".query_opt<Genre>()?
+    match move found {
+        .None => refuse(404u16, "Genre not found"),
+        .Some(genre) => {
+            let shelf = "${floor_of(genre.section)}-${genre.code}"
+            reply(200u16, ShelvedGenre { code: genre.code.clone(), name: genre.name.clone(), section: genre.section.clone(), shelf })
+        },
+    }
+}
+
+fn show_genre_books(code: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let books: Vec<Book> = sql"select isbn, title, author, genre_code, pages, price_cents, published, in_stock from books where genre_code = ${upper(code)} order by isbn limit 20".query_as<Book>()?
+    reply(200u16, Books { books })
+}
+
+fn show_book(isbn: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    match move find_book(isbn)? {
+        .Some(book) => reply(200u16, book),
+        .None => refuse(404u16, "Book not found"),
+    }
+}
+
+fn show_review(isbn: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let found: Option<Review> = sql"select isbn, rating, body, updated_at from reviews where isbn = ${isbn}".query_opt<Review>()?
+    match move found {
+        .Some(review) => reply(200u16, ReviewView { isbn: isbn.clone(), rating: review.rating, body: review.body.clone() }),
+        .None => refuse(404u16, "Review not found"),
+    }
+}
+
+fn save_review(isbn: str, text: [u8]) -> http.Response needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let .Some(input) = parse_review(text) else { return refuse(400u16, "Invalid review") }
+    let book: Option<Book> = find_book(isbn)?
+    if book is .None { return refuse(404u16, "Book not found") }
+    let now: i64 = std.time.wall_ns() / 1_000_000i64
+    let _ = sql"insert into reviews (isbn, rating, body, updated_at) values (${isbn}, ${input.rating}, ${input.body}, ${now}) on conflict (isbn) do update set rating = excluded.rating, body = excluded.body, updated_at = excluded.updated_at".exec()?
+    reply(200u16, Saved { isbn: isbn.clone(), rating: input.rating, body: input.body.clone(), saved: true })
+}
+
+fn remove_review(isbn: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let removed: Vec<Removed> = sql"delete from reviews where isbn = ${isbn} returning isbn".returning_all<Removed>()?
+    if removed.len() == 0u64 { return refuse(404u16, "Review not found") }
+    reply(200u16, Deleted { isbn: isbn.clone(), removed: true })
+}
+
+struct Target { id: u32, param: str }
+
+fn is_dots(segment: str) -> bool {
+    segment == "." || segment == ".."
+}
+
+fn dot_target(method: http.Method, path: str) -> Option<Target> {
+    let parts: Vec<str> = path.split("/")
+    if parts.len() < 3u64 || !is_dots(parts[2u64]) { return .None }
+    let param: str = parts[2u64].clone()
+    if parts.len() == 3u64 {
+        if parts[1u64] == "genre" && method == http.Method.Get { return .Some(Target { id: GENRE, param }) }
+        if parts[1u64] == "books" && method == http.Method.Get { return .Some(Target { id: BOOK, param }) }
+        if parts[1u64] == "reviews" {
+            if method == http.Method.Get { return .Some(Target { id: REVIEW, param }) }
+            if method == http.Method.Put { return .Some(Target { id: SAVE_REVIEW, param }) }
+            if method == http.Method.Delete { return .Some(Target { id: REMOVE_REVIEW, param }) }
+        }
+        return .None
+    }
+    if parts.len() == 4u64 && parts[1u64] == "genre" && parts[3u64] == "books" && method == http.Method.Get {
+        return .Some(Target { id: GENRE_BOOKS, param })
+    }
+    .None
+}
+
+fn target_of(req: http.Request) -> Option<Target> {
+    if req.match_status == 200u16 { return .Some(Target { id: req.route_id, param: req.param(0u64) ?? "" }) }
+    let path: str = try { std.bytes.to_str(req.path())? } catch { std.Malformed { .. } => return .None }
+    dot_target(req.method(), path)
+}
+
+fn route(req: http.Request) -> http.Response needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let .Some(target) = target_of(req) else { return refuse(404u16, "Not found") }
+    let id: u32 = target.id
+    if id == HEALTH { return reply(200u16, Health { ok: true }) }
+    if id == GENRE { return show_genre(target.param)? }
+    if id == GENRE_BOOKS { return show_genre_books(target.param)? }
+    if !is_isbn(target.param) { return refuse(400u16, "Invalid ISBN") }
+    if id == BOOK { return show_book(target.param)? }
+    if id == REVIEW { return show_review(target.param)? }
+    if id == SAVE_REVIEW { return save_review(target.param, req.body_bytes())? }
+    remove_review(target.param)?
+}
+
+pub fn answer(req: http.Request, reconnects: u64) -> http.Outcome needs { sql.Db, std.sys.Clock, std.sys.Stdio } {
+    let attempt: u64 = 0u64
+    let deadline: u64 = std.sys.Clock.now() + RECONNECT_NANOS
+    let response: http.Response = loop {
+        match move (try route(req)) {
+            .Ok(done) => break move done,
+            .Err(e) => {
+                if e is .Connection && attempt < reconnects && std.sys.Clock.now() < deadline {
+                    attempt += 1u64
+                } else {
+                    std.sys.Stdio.eprintln("database failure: ${std.text.show(e)}")
+                    break refuse(500u16, "Internal error")
+                }
+            },
+        }
+    }
+    http.Outcome.Reply(move response)
+}
+
+pub layer Inline(database: http.BodyPlan, reconnects: u64): http.Exchange needs { sql.Db, std.sys.Clock, std.sys.Stdio } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        add_routes(mut b, database)?
+    }
+
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        answer(req, reconnects)
+    }
+}
+
+pub fn port() -> u16 needs { std.sys.Env } {
+    match std.sys.Env.var("PORT") {
+        .Some(text) => (std.num.parse_u64(text) ?? 8080u64).to_u16(),
+        .None => 8080u16,
+    }
+}

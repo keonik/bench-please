@@ -10,6 +10,7 @@ What each stack is tuned with, what was tried, and what it did, with the data be
 - [One SQLite connection per service](decision-one-sqlite-connection.md): SQLite: one connection per service, because each service gets one CPU and a pool would only add hand-offs.
 - [Library quirks the stacks work around](decision-driver-quirks.md): Library quirks the stacks work around: uWebSockets.js freed responses, Java token types, pg pipelining.
 - [Harness choices that look like details](decision-harness-checks.md): Harness: how the scripts keep one service from affecting another, and what the CPU sanity check expects.
+- [One spec, per-language plugins](decision-spec-shape.md): One spec, per-language plugins: the spec is plain TypeScript plus one prose page, and a conformance suite proves a build.
 
 ## Stacks
 
@@ -24,6 +25,8 @@ What each stack is tuned with, what was tried, and what it did, with the data be
 - [Blood](subsystem-blood.md): a pre-alpha language with its own HTTP server, Postgres client and SQLite, and how it compares on a laptop and on servers.
 - [C#](subsystem-csharp.md): what is tuned, why the JIT needs a minute to warm up, and a setting that can freeze the service.
 - [Java](subsystem-java.md): Vert.x on the JVM and as a GraalVM native binary, what is tuned, and what a recorded profile does.
+
+- [Builds made from the spec](subsystem-plugins.md): agents built Rust, Go, Bun and Blood from the spec and a skill, and how they pass, perform and read.
 
 ## Playbooks
 

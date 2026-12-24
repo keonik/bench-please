@@ -2,7 +2,7 @@ name: images
 # Builds every version for x86-64, checks each one with parity.sh, and keeps the images as artifacts so that rented servers only measure.
 on:
   pull_request:
-    paths: [blood/**, docker/**, go/**, rust/**, ts/**, java/**, csharp/**, db/**, versions.sh, lib.sh, smoke.sh, parity.sh, .github/workflows/images.yml]
+    paths: [blood/**, docker/**, go/**, rust/**, ts/**, java/**, csharp/**, spec/**, conformance/**, builds/**, versions.sh, lib.sh, smoke.sh, parity.sh, .github/workflows/images.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dockerfile: [bun, deno, tsn, perry, scriptc, node, go, rust, csharp, java, java-native, blood]
+        dockerfile: [bun, deno, tsn, perry, scriptc, node, go, rust, csharp, java, java-native, blood, builds/rust, builds/go, builds/bun, builds/blood]
     steps:
       - uses: actions/checkout@v7
       - name: Tool versions
@@ -31,11 +31,11 @@ jobs:
         run: |
           images=$(docker image ls --format '{{.Repository}}:{{.Tag}}' 'bp' | grep -v sqlite-seed | tr '\n' ' ')
           echo "$images"
-          docker save $images | zstd -T0 -3 -o images-${{ matrix.dockerfile }}.tar.zst
+          docker save $images | zstd -T0 -3 -o images-${{ strategy.job-index }}.tar.zst
           ls -l images-*.tar.zst
       - uses: actions/upload-artifact@v7
         with:
-          name: images-${{ matrix.dockerfile }}
+          name: images-${{ strategy.job-index }}
           path: images-*.tar.zst
           compression-level: 0
           retention-days: 3
