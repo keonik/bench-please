@@ -51,8 +51,12 @@ run and diff against the reference build, which is part of `spec/`. `builds/<tar
 | Go `net/http` | a redirect for `//` in a path; 200 for `{"Rating":5,...}` |
 | Go Fiber | 200 for `/Health` and `/BOOKS/...`; 200 for `{"Rating":5,...}` |
 | Rust axum | 200 for `/genre//books` |
+| The shared TypeScript `node:http` router (Node, tsn, scriptc, Perry, and the Bun rows on it) and the `Deno.serve` one | 400 for a query string; 200 for `/genre//books` |
+| C# | 200 for `/Health` and `/BOOKS/...` |
+| Java, both builds | 200 for `/genre//books`; 200 for a review body with text after the JSON object |
 
-The server results of 18 December were measured before these fixes, which touch routing and the review write. Neither the hand-tuned Rust build
+Of the hand-tuned versions, only Blood and the `Bun.serve` rows passed unchanged (Node on uWebSockets.js did too). The server results of
+18 December were measured before these fixes, which touch routing and the review write. Neither the hand-tuned Rust build
 nor the spec's suite covers reconnecting after a database restart: `rust/` still doesn't.
 
 ## Laptop benchmarks

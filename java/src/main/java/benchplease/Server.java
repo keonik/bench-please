@@ -27,6 +27,7 @@ final class Server {
 	private static Future<Api.Reply> route(Api api, HttpServerRequest req) {
 		String[] seg = req.path().split("/", -1);
 		HttpMethod method = req.method();
+		if (seg.length > 2 && seg[2].isEmpty()) return NOT_FOUND;
 		if (seg.length == 3 && seg[1].equals("reviews")) {
 			if (method == HttpMethod.GET) return api.review(seg[2]);
 			if (method == HttpMethod.PUT) return req.body().compose(raw -> api.saveReview(seg[2], raw.getBytes()));
