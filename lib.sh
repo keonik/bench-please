@@ -47,7 +47,7 @@ cleanup() {
 	local slot
 	for slot in $(on_app ps -aq --filter name=^bp-app-); do on_app rm -f "$slot" >/dev/null; done
 	for slot in $(on_app volume ls -q --filter name=^bp-data-); do on_app volume rm "$slot" >/dev/null; done
-	if [ "$db" = postgres ]; then on_db rm -f bp-db >/dev/null 2>&1 || true; fi
+	if [ "$db" = postgres ]; then on_db rm -fv bp-db >/dev/null 2>&1 || true; fi
 	if [ -z "$APP_HOST" ]; then docker network rm $NET >/dev/null 2>&1 || true; fi
 }
 start_database() {

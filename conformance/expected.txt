@@ -1,0 +1,243 @@
+### GET /health
+200 application/json
+{"ok":true}
+### GET /nope
+404 application/json
+{"error":"Not found"}
+### GET /
+404 application/json
+{"error":"Not found"}
+### POST /health
+404 application/json
+{"error":"Not found"}
+### GET /genre/SCI
+200 application/json
+{"code":"SCI","name":"Science fiction","section":"fiction","shelf":"1-SCI"}
+### GET /genre/art
+200 application/json
+{"code":"ART","name":"Art & design","section":"arts","shelf":"3-ART"}
+### GET /genre/ZZZ
+404 application/json
+{"error":"Genre not found"}
+### GET /genre/SCI/books
+200 application/json
+{"books":[{"isbn":"9780000000010","title":"The Last Museum","author":"Ines Crow","genre":"SCI","pages":490,"priceCents":1029,"published":"1960-11-11","inStock":true},{"isbn":"9780000000020","title":"The Paper Island","author":"Mira Stone","genre":"SCI","pages":160,"priceCents":1559,"published":"1970-09-21","inStock":true},{"isbn":"9780000000030","title":"The Copper Lantern","author":"Tomas Reed","genre":"SCI","pages":530,"priceCents":2089,"published":"1980-07-03","inStock":true},{"isbn":"9780000000040","title":"The Quiet Café","author":"Olu Marsh","genre":"SCI","pages":200,"priceCents":2619,"published":"1990-05-13","inStock":true},{"isbn":"9780000000050","title":"The Last Railway","author":"Noor Vale","genre":"SCI","pages":570,"priceCents":3149,"published":"2000-03-23","inStock":true},{"isbn":"9780000000060","title":"The Paper Garden","author":"Wen Hart","genre":"SCI","pages":240,"priceCents":3679,"published":"2010-01-05","inStock":true},{"isbn":"9780000000070","title":"The Copper Compass","author":"Ada Finch","genre":"SCI","pages":610,"priceCents":4209,"published":"2020-11-15","inStock":true},{"isbn":"9780000000080","title":"The Quiet Ledger","author":"Ines Crow","genre":"SCI","pages":280,"priceCents":4739,"published":"1955-09-25","inStock":true},{"isbn":"9780000000090","title":"The Last Winter","author":"Mira Stone","genre":"SCI","pages":650,"priceCents":769,"published":"1965-07-07","inStock":false},{"isbn":"9780000000100","title":"The Paper Orchard","author":"Tomas Reed","genre":"SCI","pages":320,"priceCents":1299,"published":"1975-05-17","inStock":true},{"isbn":"9780000000110","title":"The Copper Harbour","author":"Olu Marsh","genre":"SCI","pages":690,"priceCents":1829,"published":"1985-03-27","inStock":true},{"isbn":"9780000000120","title":"The Quiet Museum","author":"Noor Vale","genre":"SCI","pages":360,"priceCents":2359,"published":"1995-01-09","inStock":true},{"isbn":"9780000000130","title":"The Last Island","author":"Wen Hart","genre":"SCI","pages":730,"priceCents":2889,"published":"2005-11-19","inStock":true},{"isbn":"9780000000140","title":"The Paper Lantern","author":"Ada Finch","genre":"SCI","pages":400,"priceCents":3419,"published":"2015-09-01","inStock":true},{"isbn":"9780000000150","title":"The Copper Café","author":"Ines Crow","genre":"SCI","pages":770,"priceCents":3949,"published":"1950-07-11","inStock":true},{"isbn":"9780000000160","title":"The Quiet Railway","author":"Mira Stone","genre":"SCI","pages":440,"priceCents":4479,"published":"1960-05-21","inStock":true},{"isbn":"9780000000170","title":"The Last Garden","author":"Tomas Reed","genre":"SCI","pages":810,"priceCents":509,"published":"1970-03-03","inStock":true},{"isbn":"9780000000180","title":"The Paper Compass","author":"Olu Marsh","genre":"SCI","pages":480,"priceCents":1039,"published":"1980-01-13","inStock":false},{"isbn":"9780000000190","title":"The Copper Ledger","author":"Noor Vale","genre":"SCI","pages":150,"priceCents":1569,"published":"1990-11-23","inStock":true},{"isbn":"9780000000200","title":"The Quiet Winter","author":"Wen Hart","genre":"SCI","pages":520,"priceCents":2099,"published":"2000-09-05","inStock":true}]}
+### GET /genre/zzz/books
+200 application/json
+{"books":[]}
+### GET /genre/SCI/nope
+404 application/json
+{"error":"Not found"}
+### GET /books/$K
+200 application/json
+{"isbn":"9780000000042","title":"The Last Island","author":"Ada Finch","genre":"ROM","pages":274,"priceCents":2725,"published":"1992-07-15","inStock":true}
+### GET /books/9780000000008
+200 application/json
+{"isbn":"9780000000008","title":"The Quiet Lantern","author":"Noor Vale","genre":"POE","pages":416,"priceCents":923,"published":"1958-09-09","inStock":true}
+### GET /books/9780000010000
+200 application/json
+{"isbn":"9780000010000","title":"The Quiet Orchard","author":"Wen Hart","genre":"SCI","pages":520,"priceCents":3999,"published":"1975-05-05","inStock":true}
+### GET /books/9780000010001
+404 application/json
+{"error":"Book not found"}
+### GET /books/123
+400 application/json
+{"error":"Invalid ISBN"}
+### GET /books/abcdefghijklm
+400 application/json
+{"error":"Invalid ISBN"}
+### DELETE /books/$K
+404 application/json
+{"error":"Not found"}
+### DELETE /reviews/$K
+404 application/json
+{"error":"Review not found"}
+### GET /reviews/$K
+404 application/json
+{"error":"Review not found"}
+### PUT /reviews/$K {"rating":5,"body":"Loved <it> & \"more\" café 📚"}
+200 application/json
+{"isbn":"9780000000042","rating":5,"body":"Loved <it> & \"more\" café 📚","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":5,"body":"Loved <it> & \"more\" café 📚"}
+### PUT /reviews/$K {"rating":2,"body":"line\nbreak"}
+200 application/json
+{"isbn":"9780000000042","rating":2,"body":"line\nbreak","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":2,"body":"line\nbreak"}
+### PUT /reviews/$K nope
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K []
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":6,"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":2.5,"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":"3","body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":3}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":3,"body":""}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":3,"body":"$X501"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":3,"body":"x","extra":1}
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"x","saved":true}
+### PUT /reviews/9780000010001 {"rating":3,"body":"x"}
+404 application/json
+{"error":"Book not found"}
+### PUT /reviews/12 {"rating":3,"body":"x"}
+400 application/json
+{"error":"Invalid ISBN"}
+### GET /reviews/12
+400 application/json
+{"error":"Invalid ISBN"}
+### DELETE /reviews/12
+400 application/json
+{"error":"Invalid ISBN"}
+### DELETE /reviews/$K
+200 application/json
+{"isbn":"9780000000042","removed":true}
+### DELETE /reviews/$K
+404 application/json
+{"error":"Review not found"}
+### GET /reviews/$K
+404 application/json
+{"error":"Review not found"}
+### POST /reviews/$K
+404 application/json
+{"error":"Not found"}
+### GET /books/$K?format=xml
+200 application/json
+{"isbn":"9780000000042","title":"The Last Island","author":"Ada Finch","genre":"ROM","pages":274,"priceCents":2725,"published":"1992-07-15","inStock":true}
+### GET /books/$K/nope
+404 application/json
+{"error":"Not found"}
+### GET /books
+404 application/json
+{"error":"Not found"}
+### GET /reviews
+404 application/json
+{"error":"Not found"}
+### GET /genre
+404 application/json
+{"error":"Not found"}
+### GET /genre/bio
+200 application/json
+{"code":"BIO","name":"Biography","section":"nonfiction","shelf":"2-BIO"}
+### GET /genre/Poe/books
+200 application/json
+{"books":[{"isbn":"9780000000008","title":"The Quiet Lantern","author":"Noor Vale","genre":"POE","pages":416,"priceCents":923,"published":"1958-09-09","inStock":true},{"isbn":"9780000000018","title":"The Last Café","author":"Wen Hart","genre":"POE","pages":786,"priceCents":1453,"published":"1968-07-19","inStock":false},{"isbn":"9780000000028","title":"The Paper Railway","author":"Ada Finch","genre":"POE","pages":456,"priceCents":1983,"published":"1978-05-01","inStock":true},{"isbn":"9780000000038","title":"The Copper Garden","author":"Ines Crow","genre":"POE","pages":126,"priceCents":2513,"published":"1988-03-11","inStock":true},{"isbn":"9780000000048","title":"The Quiet Compass","author":"Mira Stone","genre":"POE","pages":496,"priceCents":3043,"published":"1998-01-21","inStock":true},{"isbn":"9780000000058","title":"The Last Ledger","author":"Tomas Reed","genre":"POE","pages":166,"priceCents":3573,"published":"2008-11-03","inStock":true},{"isbn":"9780000000068","title":"The Paper Winter","author":"Olu Marsh","genre":"POE","pages":536,"priceCents":4103,"published":"2018-09-13","inStock":true},{"isbn":"9780000000078","title":"The Copper Orchard","author":"Noor Vale","genre":"POE","pages":206,"priceCents":4633,"published":"1953-07-23","inStock":true},{"isbn":"9780000000088","title":"The Quiet Harbour","author":"Wen Hart","genre":"POE","pages":576,"priceCents":663,"published":"1963-05-05","inStock":true},{"isbn":"9780000000098","title":"The Last Museum","author":"Ada Finch","genre":"POE","pages":246,"priceCents":1193,"published":"1973-03-15","inStock":true},{"isbn":"9780000000108","title":"The Paper Island","author":"Ines Crow","genre":"POE","pages":616,"priceCents":1723,"published":"1983-01-25","inStock":false},{"isbn":"9780000000118","title":"The Copper Lantern","author":"Mira Stone","genre":"POE","pages":286,"priceCents":2253,"published":"1993-11-07","inStock":true},{"isbn":"9780000000128","title":"The Quiet Café","author":"Tomas Reed","genre":"POE","pages":656,"priceCents":2783,"published":"2003-09-17","inStock":true},{"isbn":"9780000000138","title":"The Last Railway","author":"Olu Marsh","genre":"POE","pages":326,"priceCents":3313,"published":"2013-07-27","inStock":true},{"isbn":"9780000000148","title":"The Paper Garden","author":"Noor Vale","genre":"POE","pages":696,"priceCents":3843,"published":"2023-05-09","inStock":true},{"isbn":"9780000000158","title":"The Copper Compass","author":"Wen Hart","genre":"POE","pages":366,"priceCents":4373,"published":"1958-03-19","inStock":true},{"isbn":"9780000000168","title":"The Quiet Ledger","author":"Ada Finch","genre":"POE","pages":736,"priceCents":4903,"published":"1968-01-01","inStock":true},{"isbn":"9780000000178","title":"The Last Winter","author":"Ines Crow","genre":"POE","pages":406,"priceCents":933,"published":"1978-11-11","inStock":true},{"isbn":"9780000000188","title":"The Paper Orchard","author":"Mira Stone","genre":"POE","pages":776,"priceCents":1463,"published":"1988-09-21","inStock":true},{"isbn":"9780000000198","title":"The Copper Harbour","author":"Tomas Reed","genre":"POE","pages":446,"priceCents":1993,"published":"1998-07-03","inStock":false}]}
+### PUT /reviews/$K {"rating":0,"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":-1,"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":true,"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":null,"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":1,"body":null}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":1,"body":7}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"body":"x"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K null
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K 7
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K "text"
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":1,"body":"x"} trailing
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/123 nope
+400 application/json
+{"error":"Invalid ISBN"}
+### PUT /reviews/9780000010001 nope
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":3.0,"body":"float"}
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"float","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"float"}
+### PUT /reviews/$K {"rating":4e0,"body":"exponent"}
+200 application/json
+{"isbn":"9780000000042","rating":4,"body":"exponent","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":4,"body":"exponent"}
+### PUT /reviews/$K  { "body" : "spaced" , "rating" : 1 } 
+200 application/json
+{"isbn":"9780000000042","rating":1,"body":"spaced","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":1,"body":"spaced"}
+### PUT /reviews/$K {"rating":3,"body":"$X500"}
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
+### PUT /reviews/$K {"rating":3,"body":"$EMOJI250"}
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚"}
+### PUT /reviews/$K {"rating":3,"body":"$EMOJI251"}
+400 application/json
+{"error":"Invalid review"}
+### PUT /reviews/$K {"rating":3,"body":"$ACCENT500"}
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé","saved":true}
+### PUT /reviews/$K {"rating":3,"body":"tab\there \\ / \r \b \f \u0001 end"}
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"tab\there \\ / \r \b \f \u0001 end","saved":true}
+### GET /reviews/$K
+200 application/json
+{"isbn":"9780000000042","rating":3,"body":"tab\there \\ / \r \b \f \u0001 end"}
+### DELETE /reviews/$K
+200 application/json
+{"isbn":"9780000000042","removed":true}
+### GET /genre//books
+404 application/json
+{"error":"Not found"}
+### GET /Health
+404 application/json
+{"error":"Not found"}
+### GET /BOOKS/$K
+404 application/json
+{"error":"Not found"}
+### PATCH /reviews/$K {"rating":1,"body":"x"}
+404 application/json
+{"error":"Not found"}
+### PUT /reviews/$K {"Rating":5,"Body":"case"}
+400 application/json
+{"error":"Invalid review"}

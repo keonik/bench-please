@@ -299,8 +299,8 @@ You need Docker with at least 4 CPUs, Bash, curl and Python 3.
 ./bench.sh --db sqlite                  # the same on SQLite
 ./bench.sh --only bun,go-fiber --rounds 5
 ./tries.sh --only go-fiber                # does a tuning option help? Runs it next to the version it changes
-./parity.sh bp:go-nethttp bp:bun        # do two versions give the same answers?
-./smoke.sh --dockerfile go              # build versions and check each against Go's net/http (CI does this for all of them)
+./parity.sh bp:bun                      # does a version pass the conformance suite?
+./smoke.sh --dockerfile go              # build versions and run the conformance suite on each (CI does this for all of them)
 python3 report.py results/<file>.tsv    # print a results table again
 ```
 
@@ -345,8 +345,9 @@ database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](
 - Memory is the process's resident memory (RSS), the median of three starts. "After load" is the highest reading after 15 seconds of steady load on each route.
 - Every version gets 15 seconds of warm-up per route first, so JIT compilers have settled.
 - Every version stays up, and they take 3-second turns on the same CPU in a random order. Tables show the median of 15 turns on the laptop and 10 on the servers.
-- Every version passes the same 40 requests in `parity.sh`: status, content type and body must match byte for byte,
-  errors included.
+- Every version passes the conformance suite in `parity.sh`: status, content type and body must match `conformance/expected.txt` byte for byte,
+  errors included, and it checks what the database sees. (Until 24 December 2026 it was 40 requests compared with Go's `net/http`, so
+  the server results above were measured before [some versions were fixed](wiki/decision-harness-checks.md#the-conformance-suite).)
 
 ## Keeping it fair
 

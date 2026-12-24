@@ -19,6 +19,8 @@ builder.WebHost.ConfigureKestrel(o =>
 });
 var app = builder.Build();
 
+app.Use((c, next) => HasExactCase(c.Request.Path.Value ?? "") ? next(c) : Send(c, Api.NotFound));
+
 static Task Send(HttpContext c, Reply r)
 {
     c.Response.StatusCode = r.Status;
@@ -26,6 +28,11 @@ static Task Send(HttpContext c, Reply r)
     c.Response.ContentLength = r.Json.Length;
     return c.Response.BodyWriter.WriteAsync(r.Json).AsTask();
 }
+
+static bool HasExactCase(string path) =>
+    (path == "/health" || path.StartsWith("/books/", StringComparison.Ordinal) || path.StartsWith("/reviews/", StringComparison.Ordinal)
+        || path.StartsWith("/genre/", StringComparison.Ordinal))
+    && (path.AsSpan().Count('/') < 3 || !path.EndsWith("/books", StringComparison.OrdinalIgnoreCase) || path.EndsWith("/books", StringComparison.Ordinal));
 
 static RequestDelegate Handle(Func<HttpContext, ValueTask<Reply>> handler) => async c =>
 {

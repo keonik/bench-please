@@ -13,8 +13,10 @@ const readBody = (req: IncomingMessage): Promise<string> =>
 	});
 
 const route = async (store: Store, req: IncomingMessage): Promise<Reply> => {
-	const seg = (req.url ?? "/").split("/");
+	const path = (req.url ?? "/").split("?")[0] ?? "";
+	const seg = path.split("/");
 	const key = seg[2] ?? "";
+	if (seg.length > 2 && key === "") return NOT_FOUND;
 	if (seg[1] === "reviews" && seg.length === 3) {
 		if (req.method === "GET") return getReview(store, key);
 		if (req.method === "PUT") return putReview(store, key, await readBody(req));

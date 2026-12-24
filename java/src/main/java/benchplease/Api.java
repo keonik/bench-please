@@ -75,6 +75,23 @@ final class Api {
 		return store.review(isbn).map(r -> r == null ? NO_REVIEW : ok(REVIEW, r));
 	}
 
+	private static boolean textAfterObject(byte[] raw) {
+		int depth = 0;
+		boolean quoted = false;
+		for (int i = 0; i < raw.length; i++) {
+			byte c = raw[i];
+			if (quoted) {
+				if (c == '\\') i++;
+				else if (c == '"') quoted = false;
+			} else if (c == '"') quoted = true;
+			else if (c == '{' || c == '[') depth++;
+			else if ((c == '}' || c == ']') && --depth == 0) {
+				for (i++; i < raw.length; i++) if (raw[i] != ' ' && raw[i] != '\t' && raw[i] != '\n' && raw[i] != '\r') return true;
+			}
+		}
+		return false;
+	}
+
 	private static Input parse(byte[] raw) {
 		double rating = 0;
 		String body = null;
@@ -98,7 +115,7 @@ final class Api {
 		} catch (JsonException e) {
 			return null;
 		}
-		boolean valid = rating >= 1 && rating <= 5 && rating == (int) rating && body != null && !body.isEmpty() && body.length() <= 500;
+		boolean valid = !textAfterObject(raw) && rating >= 1 && rating <= 5 && rating == (int) rating && body != null && !body.isEmpty() && body.length() <= 500;
 		return valid ? new Input(rating, body) : null;
 	}
 

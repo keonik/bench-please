@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"benchplease/api"
 )
@@ -40,5 +41,11 @@ func main() {
 	for _, path := range []string{"/health", "/books/{isbn}", "/reviews/{isbn}", "/genre/{code}", "/genre/{code}/books"} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) { send(w, api.NotFound) })
 	}
-	log.Fatal(http.ListenAndServe(api.Addr(), mux))
+	log.Fatal(http.ListenAndServe(api.Addr(), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "//") {
+			send(w, api.NotFound)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})))
 }

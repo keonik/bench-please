@@ -11,8 +11,10 @@ const JSON_TYPE = { "Content-Type": "application/json" };
 const send = (r: Reply): Response => new Response(r.json, { status: r.status, headers: JSON_TYPE });
 
 const route = async (store: Store, req: Request): Promise<Reply> => {
-	const seg = req.url.split("/");
+	const url = req.url.split("?")[0] ?? "";
+	const seg = url.split("/");
 	const key = seg[4] ?? "";
+	if (seg.length > 4 && key === "") return NOT_FOUND;
 	if (seg[3] === "reviews" && seg.length === 5) {
 		if (req.method === "GET") return getReview(store, key);
 		if (req.method === "PUT") return putReview(store, key, await req.text());
