@@ -15,10 +15,6 @@ The question it answers: if you compile TypeScript to a single binary, how close
 
 **The [wiki](wiki/index.md) explains how each stack is tuned, what else was tried and what it did.**
 
-**One spec, per-language plugins:** the API is written down once, in [`spec/`](spec/spec.md), as plain TypeScript and one page of prose. A skill in
-[`plugins/`](plugins) tells an agent how to build it in one language, and `./parity.sh` proves the result. Fresh agents built
-[Rust, Go, Bun and Blood](wiki/subsystem-plugins.md) this way; all four passed and ran level with the hand-tuned versions on a laptop.
-
 ## Results on servers, one core (Hetzner CCX, 18 December 2026)
 
 **Rows marked † (Blood) were measured on their own on 23 December,** not beside the others. Read [what that changes](#blood) before comparing them.
@@ -303,7 +299,7 @@ You need Docker with at least 4 CPUs, Bash, curl and Python 3.
 ./bench.sh --db sqlite                  # the same on SQLite
 ./bench.sh --only bun,go-fiber --rounds 5
 ./tries.sh --only go-fiber                # does a tuning option help? Runs it next to the version it changes
-./parity.sh bp:bun                      # does a build conform to spec/?
+./parity.sh bp:bun                      # does a version pass the conformance suite?
 ./smoke.sh --dockerfile go              # build versions and run the conformance suite on each (CI does this for all of them)
 python3 report.py results/<file>.tsv    # print a results table again
 ```
@@ -349,8 +345,9 @@ database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](
 - Memory is the process's resident memory (RSS), the median of three starts. "After load" is the highest reading after 15 seconds of steady load on each route.
 - Every version gets 15 seconds of warm-up per route first, so JIT compilers have settled.
 - Every version stays up, and they take 3-second turns on the same CPU in a random order. Tables show the median of 15 turns on the laptop and 10 on the servers.
-- Every version passes the conformance suite in `parity.sh`: status, content type and body must match the reference answers byte for byte,
-  errors included, and it checks what the database sees. (Until 24 December 2026 it was 40 requests compared with Go's `net/http`.)
+- Every version passes the conformance suite in `parity.sh`: status, content type and body must match `conformance/expected.txt` byte for byte,
+  errors included, and it checks what the database sees. (Until 24 December 2026 it was 40 requests compared with Go's `net/http`, so
+  the server results above were measured before [some versions were fixed](wiki/decision-harness-checks.md#the-conformance-suite).)
 
 ## Keeping it fair
 
@@ -370,7 +367,7 @@ database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](
 
 ## Add a version
 
-Start from [`spec/`](spec/spec.md), and see [the guide](wiki/playbook-add-a-version.md). Corrections from people
+See [the guide](wiki/playbook-add-a-version.md). Corrections from people
 who know a language or library better are very welcome.
 
 ## Supporting the runs

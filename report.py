@@ -6,7 +6,7 @@ data = collections.defaultdict(lambda: collections.defaultdict(list))
 for line in open(path).read().splitlines()[1:]:
     _, version, route, metric, value = line.split("\t")
     data[version][route, metric].append(float(value))
-listing = '. ./versions.sh; printf "%s\\n" "${POSTGRES_VERSIONS[@]}" "${SQLITE_VERSIONS[@]}" "${AGENT_VERSIONS[@]}"'
+listing = '. ./versions.sh; printf "%s\\n" "${POSTGRES_VERSIONS[@]}" "${SQLITE_VERSIONS[@]}"'
 rows = subprocess.run(["bash", "-c", listing], capture_output=True, text=True, check=True).stdout.splitlines()
 label = {r.split("|")[0]: r.split("|")[4] for r in rows}
 med = lambda v, r, m: statistics.median(data[v][r, m])

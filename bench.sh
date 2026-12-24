@@ -12,13 +12,11 @@ case $db in
 	sqlite) VERSIONS=("${SQLITE_VERSIONS[@]}") ;;
 	*) echo "unknown database $db" >&2; exit 2 ;;
 esac
-if [ -n "$only" ]; then VERSIONS+=("${AGENT_VERSIONS[@]}"); fi
 
 names=() envs=()
 for v in "${VERSIONS[@]}"; do
 	IFS='|' read -r n file args env _ <<<"$v"
 	if [ -n "$only" ] && [[ ",$only," != *",$n,"* ]]; then continue; fi
-	if [[ $n == agent-* && $n != agent-sqlite-* && $db = sqlite ]] || [[ $n == agent-sqlite-* && $db = postgres ]]; then continue; fi
 	names+=("$n") envs+=("$env")
 	if [ -n "$build" ]; then build "$n" "$file" "$args"; fi
 done

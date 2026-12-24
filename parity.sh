@@ -19,7 +19,7 @@ if [ -n "$prepare" ]; then docker run --rm -v "$VOL:/data" bp:sqlite-seed sqlite
 docker run -d --name "$DB" --network "$NET" --network-alias db -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19-alpine >/dev/null
 for _ in $(seq 120); do docker exec "$DB" pg_isready -h 127.0.0.1 -q 2>/dev/null && break; sleep 0.5; done
 docker exec "$DB" pg_isready -h 127.0.0.1 -q || { echo "parity: Postgres did not start"; docker logs "$DB" 2>&1 | tail -5; exit 1; }
-docker exec -i "$DB" psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <spec/schema/postgres.sql
+docker exec -i "$DB" psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <db/postgres.sql
 docker run -d --name "$APP" --network "$NET" -p 127.0.0.1::8080 -v "$VOL:/data" -e DATABASE_URL=postgres://postgres@db:5432/postgres -e POOL=3 "$IMAGE" >/dev/null
 URL=$(docker port "$APP" 8080/tcp | head -1)
 for _ in $(seq 200); do curl -sf -m1 "$URL/health" >/dev/null && break; sleep 0.05; done

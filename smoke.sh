@@ -9,7 +9,7 @@ db=postgres
 . ./lib.sh
 set +e
 failed=()
-for v in "${POSTGRES_VERSIONS[@]}" "${SQLITE_VERSIONS[@]}" "${AGENT_VERSIONS[@]}"; do
+for v in "${POSTGRES_VERSIONS[@]}" "${SQLITE_VERSIONS[@]}"; do
 	IFS='|' read -r n f args _ <<<"$v"
 	if [ -n "$only" ] && [[ ",$only," != *",$n,"* ]]; then continue; fi
 	if [ -n "$file" ] && [ "$f" != "$file" ]; then continue; fi

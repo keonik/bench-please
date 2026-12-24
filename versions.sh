@@ -51,17 +51,6 @@ SQLITE_VERSIONS=(
 	"sqlite-java-native|java-native|MAIN=Sqlite||Java native (GraalVM): Vert.x + sqlite-jdbc"
 )
 
-AGENT_VERSIONS=(
-	"agent-rust|builds/rust|DB=postgres||Agent-built Rust, from the spec"
-	"agent-go|builds/go|DB=postgres||Agent-built Go, from the spec"
-	"agent-bun|builds/bun|DB=postgres||Agent-built Bun, from the spec"
-	"agent-blood|builds/blood|DB=postgres||Agent-built Blood, from the spec"
-	"agent-sqlite-rust|builds/rust|DB=sqlite||Agent-built Rust, from the spec"
-	"agent-sqlite-go|builds/go|DB=sqlite||Agent-built Go, from the spec"
-	"agent-sqlite-bun|builds/bun|DB=sqlite||Agent-built Bun, from the spec"
-	"agent-sqlite-blood|builds/blood|DB=sqlite||Agent-built Blood, from the spec"
-)
-
 POSTGRES_TRIES=(
 	"bun|bytecode|FLAGS=--bytecode||bytecode instead of --aot"
 	"bun|copied|ENTRY=bun-copied.ts||database rows copied into objects the compiler knows"

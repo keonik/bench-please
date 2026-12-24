@@ -40,9 +40,7 @@ build() {
 	local x a=()
 	for x in $3; do a+=(--build-arg "${x//+/ }"); done
 	echo "building $1"
-	local dockerfile=docker/$2.Dockerfile context=.
-	if [[ $2 == */* ]]; then dockerfile=$2/Dockerfile context=$2; fi
-	on_app build -q -f "$dockerfile" ${BUN_IMAGE:+--build-arg BUN_IMAGE="$BUN_IMAGE"} ${a[@]+"${a[@]}"} -t "bp:$1" "$context" >/dev/null
+	on_app build -q -f "docker/$2.Dockerfile" ${BUN_IMAGE:+--build-arg BUN_IMAGE="$BUN_IMAGE"} ${a[@]+"${a[@]}"} -t "bp:$1" . >/dev/null
 }
 
 cleanup() {
@@ -61,7 +59,7 @@ start_database() {
 			-c shared_buffers=256MB -c max_connections=500 ${db_listen[@]+"${db_listen[@]}"} >/dev/null
 		for _ in $(seq 60); do on_db exec bp-db pg_isready -h 127.0.0.1 -p "$DB_PORT" -q 2>/dev/null && break; sleep 0.5; done
 		[ "$(on_db inspect -f '{{.State.Running}}' bp-db)" = true ] || { echo "Postgres did not start"; on_db logs bp-db 2>&1 | tail -5; exit 1; }
-		sql -v ON_ERROR_STOP=1 <spec/schema/postgres.sql
+		sql -v ON_ERROR_STOP=1 <db/postgres.sql
 	else
 		on_app build -q -f docker/sqlite-seed.Dockerfile -t bp:sqlite-seed . >/dev/null
 	fi
