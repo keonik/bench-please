@@ -15,6 +15,8 @@ The question it answers: if you compile TypeScript to a single binary, how close
 
 **The [wiki](wiki/index.md) explains how each stack is tuned, what else was tried and what it did.**
 
+**[Explore every run over time](docs/results/index.html)** (open the file locally); rebuild it after a run with `bun scripts/results/build.js`.
+
 ## Results on servers, one core (Hetzner CCX, 18 December 2026)
 
 **Rows marked † (Blood) were measured on their own on 23 December,** not beside the others. Read [what that changes](#blood) before comparing them.

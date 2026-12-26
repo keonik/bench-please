@@ -1,0 +1,7 @@
+[
+	{ "date": "2026-12-17T00:00", "text": "Harness: 3 s turns in random order replace three long rounds", "commit": "7d7646c" },
+	{ "date": "2026-12-18T03:00", "text": "Harness: first runs on three Hetzner servers", "commit": "70c5a54" },
+	{ "date": "2026-12-18T12:00", "text": "Harness: 4-CPU database, 10 turns, load generator CPU recorded", "commit": "4cbdc67" },
+	{ "date": "2026-12-21T01:54", "text": "Harness: Node, Deno, tsn and Perry bundled with Bun 1.5.0 (PR 7)", "commit": "7a8689f" },
+	{ "date": "2026-12-24T15:11", "text": "Harness: parity.sh became a conformance suite and routing was fixed (PR 11)", "commit": "3bab1cc" }
+]

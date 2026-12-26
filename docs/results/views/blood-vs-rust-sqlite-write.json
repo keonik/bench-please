@@ -1,0 +1,16 @@
+{
+	"$schema": "../view.schema.json",
+	"title": "Is Blood faster than Rust on SQLite writes?",
+	"answer": "No. On the laptop, in one shared session on 24 December, Blood used 25.6 µs of CPU per write, 2.1 times Rust axum. On the servers it used 105.7 µs against axum's 61.1 and ntex's 40.2, but Blood ran alone on 23 December, so read the server ratio as approximate.",
+	"chart": "ratio",
+	"baseline": "rust-axum",
+	"filters": {
+		"to": "2026-12-24",
+		"environments": ["server", "laptop"],
+		"splitEnvironments": true,
+		"databases": ["sqlite"],
+		"routes": ["write"],
+		"implementations": ["blood", "rust-axum", "rust-ntex"]
+	},
+	"highlight": ["blood"]
+}
