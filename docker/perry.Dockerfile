@@ -18,10 +18,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 	libssl-dev libzstd-dev zlib1g-dev xz-utils && rm -rf /var/lib/apt/lists/*
 ARG PERRY_COMMIT=e8516c3ecc1f4ccbcb63791dc18ea17724124835
 RUN git init -q /perry && cd /perry && git fetch -q --depth 1 https://github.com/PerryTS/perry.git "$PERRY_COMMIT" && git checkout -q FETCH_HEAD
-RUN gpg --dearmor -o /usr/share/keyrings/llvm.gpg /perry/.github/actions/setup-llvm22/apt.llvm.org.gpg.key \
-	&& echo 'deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/trixie/ llvm-toolchain-trixie-22 main' >/etc/apt/sources.list.d/llvm.list \
-	&& apt-get update && apt-get install -y --no-install-recommends clang-22 libclang-22-dev libpolly-22-dev llvm-22-dev && rm -rf /var/lib/apt/lists/*
-ENV LLVM_SYS_221_PREFIX=/usr/lib/llvm-22 LIBCLANG_PATH=/usr/lib/llvm-22/lib PATH=/usr/lib/llvm-22/bin:/root/.cargo/bin:$PATH
+RUN gpg --dearmor -o /usr/share/keyrings/llvm.gpg /perry/.github/actions/setup-llvm23/apt.llvm.org.gpg.key \
+	&& echo 'deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/trixie/ llvm-toolchain-trixie-23 main' >/etc/apt/sources.list.d/llvm.list \
+	&& apt-get update && apt-get install -y --no-install-recommends clang-23 libclang-23-dev libpolly-23-dev llvm-23-dev llvm-23-tools liblld-23-dev && rm -rf /var/lib/apt/lists/*
+ENV LLVM_SYS_231_PREFIX=/usr/lib/llvm-23 LIBCLANG_PATH=/usr/lib/llvm-23/lib PATH=/usr/lib/llvm-23/bin:/root/.cargo/bin:$PATH
 WORKDIR /perry
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none && rustup show
 # One job at a time: compiling Perry's runtime alone takes over 4 GB.
