@@ -20,7 +20,8 @@ Done when the check has no errors and every number in `answer` appears in its ou
 
 - **One environment per claim.** `server` (x86-64, three Hetzner machines) and `laptop` (arm64, everything on one machine) differ 4 to 8 times. To show both, list both and set `splitEnvironments`.
 - **Same session or say so.** Each results file is one session. Rows from different sessions, and ratios marked "other session", support only large gaps. `noise.sameSession` keeps sessions that measured every listed implementation.
-- **Small gaps are ties.** Under 10% on a laptop, or inside the printed ranges anywhere. A ratio marked `tie` has a range that includes ×1.
+- **Compare languages by their best builds,** as [the best-build rule](../../README.md#the-best-build-rule) says, and label `pg-wire.ts` figures "own driver".
+- **Small gaps are ties.** Under 4% on servers, under 10% on a laptop, or inside the printed ranges anywhere. A ratio marked `tie` has a range that includes ×1.
 - **Across time, use a ratio.** The harness changed between sessions, so for "did version X help", set `baseline` to an implementation that did not change and use chart `trend`. A trend needs two sessions with the same harness number and environment id, interleaved and not superseded; with fewer, the page shows the latest results and says so.
 - **Missing is missing.** An unknown version or an empty result means it was not measured. Say that.
 
