@@ -37,6 +37,10 @@ summary { cursor: pointer; background: var(--surface); border: 1px solid var(--b
 .menu input[type="number"] { width: 80px; }
 .menu textarea { width: 320px; max-width: 100%; }
 select, input[type="date"] { max-width: 100%; }
+#controls > label { max-width: 100%; }
+#controls > label select { min-width: 0; }
+.failures { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--critical); }
+svg text.meta.strong { font-weight: 700; }
 #messages p { overflow-wrap: anywhere; margin: 4px 0; padding: 6px 10px; border: 1px solid var(--border); border-left: 3px solid var(--s4); border-radius: 6px; background: var(--surface); }
 #messages p.error { border-left-color: var(--critical); }
 section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }

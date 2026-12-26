@@ -22,7 +22,9 @@ Done when the check has no errors and every number in `answer` appears in its ou
 - **Same session or say so.** Each results file is one session. Rows from different sessions, and ratios marked "other session", support only large gaps. `noise.sameSession` keeps sessions that measured every listed implementation.
 - **Small gaps are ties.** Under 10% on a laptop, or inside the printed ranges anywhere. A ratio marked `tie` has a range that includes ×1.
 - **Across time, use a ratio.** The harness changed between sessions, so for "did version X help", set `baseline` to an implementation that did not change and use chart `trend`. A trend needs two sessions with the same harness number and environment id, interleaved and not superseded; with fewer, the page shows the latest results and says so.
-- **Missing is missing.** An unknown version or an empty result means it was not measured. Say that.
+- **Missing is missing.** An unknown version or an empty result means it was not measured. Say that. It is never zero: the check prints `not measured` for implementations that have CPU numbers but none for the memory metric.
+- **Failures count.** A warning that an implementation was killed at the memory limit, hit it or exited belongs in the answer.
+- **Say which memory.** See [Memory](#memory). Compare memory within one run, and only large gaps.
 
 ## From question to fields
 
@@ -32,10 +34,28 @@ Done when the check has no errors and every number in `answer` appears in its ou
 | Who is fastest now | `chart: "latest"` |
 | What changed over time | `chart: "trend"` (the default is `latest`), plus `baseline` for a ratio |
 | How noisy | `statistic: "cv"` with `latest` or `trend`; `chart: "distribution"` shows each round |
-| Memory or size | `metric: "warm_rss_bytes"`, `"rss_bytes"` or `"binary_bytes"` (the last two ignore `routes`) |
+| How much memory | `metric`: one of the [memory metrics](#memory) |
+| CPU and memory together | `chart: "scatter"`, `metric: "app_cpu_us"` (across), `yMetric`: a memory metric (up) |
+| Size on disk | `metric: "binary_bytes"` or `"image_bytes"` (both ignore `routes`) |
 | Does a tuning option help | `filters.kinds: ["experiment"]`, `chart: "ratio"`, no `baseline`: each experiment is compared with its own base |
 
 `health`, `book`, `list` and `write` are the routes; "reads" means `book` and `list`. CPU per request (`app_cpu_us`) is what "faster" means here unless the user says latency or throughput.
+
+## Memory
+
+RSS is the service process's resident memory: its own (anonymous) pages plus the pages of files it has mapped, such as its binary. The cgroup numbers are the container's: anonymous pages, the page cache charged to this container and kernel memory, with a 512 MB limit and no swap. What each counts and how runtime heaps behave is in [the wiki](../../wiki/decision-memory-measurement.md).
+
+| Metric | What it is | Per route | Runs that have it |
+|---|---|---|---|
+| `rss_bytes` | RSS after start, before warm-up | no | every run (tries: after the turns) |
+| `warm_rss_bytes` | RSS after the warm-up load on the route | yes | every `bench.sh` run |
+| `warm_idle_rss_bytes` | RSS while idle, after warm-up, before its turn | no | harness 3 |
+| `load_rss_bytes`, `peak_rss_bytes` | Median and highest RSS during the turn | yes | harness 3 |
+| `load_anon_bytes` | Median anonymous memory of the container during the turn | yes | harness 3 |
+| `load_mem_bytes`, `peak_mem_bytes` | Median and highest `memory.current` during the turn | yes | harness 3 |
+| `cgroup_peak_bytes` | `memory.peak` of the container over its whole life | no | harness 3 |
+
+Samples are 100 ms apart, so a shorter spike is missed by the peaks and caught only by `cgroup_peak_bytes`.
 
 ## Dataset values
 
@@ -55,4 +75,6 @@ Each file in [`docs/results/views/`](../results/views/) passes the check.
 | Did the tsn upgrade improve anything? | [tsn-upgrade](../results/views/tsn-upgrade.json) | Ratio against an unchanged implementation, when there is no second session |
 | Which runtimes are noisiest? | [noisiest-runtimes](../results/views/noisiest-runtimes.json) | Spread instead of the median |
 | Does Bun beat Go on the servers? | [bun-vs-go-servers](../results/views/bun-vs-go-servers.json) | Same-session comparison |
+| What does each cost in CPU and memory? | [memory-against-cpu](../results/views/memory-against-cpu.json) | Scatter, one point per implementation |
+| How much memory does each hold, per route? | [memory-under-load](../results/views/memory-under-load.json) | One panel per route |
 | How stable are lookups on the laptop? | [laptop-lookup-spread](../results/views/laptop-lookup-spread.json) | Every round as a dot |

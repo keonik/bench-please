@@ -2,7 +2,7 @@ name: check
 # Type-checks the TypeScript the benchmarks run, with the type checker built into Bun.
 on:
   pull_request:
-    paths: [ts/**, results/**, scripts/results/**, docs/results/**, versions.sh, .github/workflows/check.yml]
+    paths: [ts/**, results/**, scripts/results/**, scripts/sampler.py, scripts/test_sampler.py, scripts/record.py, docs/results/**, versions.sh, .github/workflows/check.yml]
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
+      - run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - run: bun test ./scripts/results
       - run: bun scripts/results/build.js
       - run: git diff --exit-code docs/results/index.html results/runs.json

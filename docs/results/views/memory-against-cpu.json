@@ -1,0 +1,10 @@
+{
+	"$schema": "../view.schema.json",
+	"title": "What does each runtime cost in CPU and memory?",
+	"chart": "scatter",
+	"yMetric": "warm_rss_bytes",
+	"filters": {
+		"to": "2026-12-26"
+	},
+	"answer": "On Postgres lookups on the servers on 26 December, Rust axum is near the best on both: 28.2 \u00b5s of CPU and 9.31 MB after load. scriptc holds the least, 4.44 MB, at 36.0 \u00b5s, and Blood 7.95 MB at 61.4 \u00b5s. Deno, Java JIT and Node hold the most, 105.5 to 123.3 MB. These are readings after warm-up load; peaks under load were not measured in that run."
+}
