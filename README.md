@@ -252,25 +252,25 @@ scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is f
 
 ### What stands out on servers
 
-Ties are under 4%. A gap is called a win only at about a fifth more CPU or larger, or a large difference in memory; anything between is too little to
+Ties are under 4%. A gap is called a win only at about 20% more CPU or larger, or a large difference in memory; anything between is too little to
 choose by.
 
-- **Rust uses the least CPU on Postgres:** every other language's best costs at least a fifth more per lookup. On SQLite its lead on lookups is too small to
-  matter, but every other language's best costs at least a fifth more on a list.
-- **Bun and Go are close on lookups.** On Postgres, Go Fiber costs about 1.3 times Bun's CPU on a list and about a quarter more on a write. Bun's cheapest
+- **Rust uses the least CPU on Postgres:** every other language's best costs at least 21% more per lookup. On SQLite its lead on lookups is too small to
+  matter, but every other language's best costs at least 22% more on a list.
+- **Bun and Go are close on lookups.** On Postgres, Go Fiber costs 31% more CPU than Bun on a list and 23% more on a write. Bun's cheapest
   Postgres lookup row uses `pg-wire.ts` (own driver) and ties its built-in `Bun.SQL`.
-- **Deno and Bun are close on lookups** on both databases. On SQLite, Deno costs about 1.7 times Bun's CPU on a list. On Postgres it needs about four times
+- **Deno and Bun are close on lookups** on both databases. On SQLite, Deno costs 69% more CPU than Bun on a list. On Postgres it needs 4.1x
   the memory of Bun's `--aot` build.
 - **A framework on Bun costs too little to choose by:** a tie on a Postgres lookup and a small amount on SQLite.
-- **`--aot` still did not make Bun faster under load,** and makes the binary about a quarter of the size.
-- **GraalVM's native build uses about half the memory of the JVM after load,** for a CPU cost on lookups too small to decide on.
-- **C# Native AOT uses less than half the memory of the JIT build,** for a CPU cost on lookups too small to decide on.
-- **Node's `node:http` costs about a fifth more CPU than uWebSockets.js** on a Postgres lookup and a quarter more on SQLite, with the same driver.
-- **With the same code and own driver, scriptc ties Bun on a Postgres lookup,** in about a seventh of Bun's memory and a twentieth of Node's.
-- **tsn's best ties Go Fiber on a Postgres lookup,** on `pg-wire.ts` (own driver). With the `postgres` (npm) driver it costs about a fifth more.
-- **Perry is still far behind:** its best, on `pg-wire.ts` (own driver), costs nearly 2 times the CPU of Bun's best on a Postgres lookup, and about 4 times
-  with a published driver. On SQLite it is over 2 times Bun with identical code.
-- **The `pg` driver costs Node about a fifth more CPU on a lookup than `postgres` (npm).**
+- **`--aot` still did not make Bun faster under load,** and makes the binary 73% smaller.
+- **GraalVM's native build uses 45% to 47% less memory than the JVM after load,** for a CPU cost on lookups too small to decide on.
+- **C# Native AOT uses 61% to 63% less memory than the JIT build,** for a CPU cost on lookups too small to decide on.
+- **Node's `node:http` costs 19% more CPU than uWebSockets.js** on a Postgres lookup and 26% more on SQLite, with the same driver.
+- **With the same code and own driver, scriptc ties Bun on a Postgres lookup,** in 86% less memory than Bun and 95% less than Node.
+- **tsn's best ties Go Fiber on a Postgres lookup,** on `pg-wire.ts` (own driver). With the `postgres` (npm) driver it costs 22% more.
+- **Perry is still far behind:** its best, on `pg-wire.ts` (own driver), costs 85% more CPU than Bun's best on a Postgres lookup, and 4.1x
+  with a published driver. On SQLite it is 2.3x Bun with identical code.
+- **The `pg` driver costs Node 22% more CPU on a lookup than `postgres` (npm).**
 
 Raw data: [Postgres](results/2026-12-26-1024-postgres-x86_64.tsv), [SQLite](results/2026-12-26-1245-sqlite-x86_64.tsv), each with a `.json` beside it
 recording the commit, image digests, versions and servers. The previous server results are on the [results page](https://keonik.github.io/bench-please/results/).
@@ -290,9 +290,9 @@ From 18 December 2026, on the versions of that day; not rerun.
 | sqlite-rust-axum | `malloc`: system allocator instead of mimalloc | no clear change (-1% to +0%) | +1% (+0% to +2%) | +9% (+6% to +11%) | no clear change (-2% to +0%) | 13 → 9 MB |
 | sqlite-scriptc | `speed`: --optimization speed | no clear change (-4% to +1%) | no clear change (-6% to +19%) | -6% (-9% to -4%) | no clear change (-8% to +0%) | 9 → 9 MB |
 
-- **On SQLite in that session, Perry's November release used over a third less CPU than the build of main** on every route, in more memory (56 MB against
+- **On SQLite in that session, Perry's November release used 35% to 40% less CPU than the build of main** on every route, in more memory (56 MB against
   41). The tables use main because the release tested then could not run the `postgres` (npm) driver ([Perry's page](wiki/subsystem-perry.md)).
-- **`node:sqlite` over `better-sqlite3` if you return lists:** `better-sqlite3` cost about a quarter more there. Its gain on lookups is too small to choose by.
+- **`node:sqlite` over `better-sqlite3` if you return lists:** `better-sqlite3` cost 23% more there. Its gain on lookups is too small to choose by.
 - **No other setting moved anything by enough to choose by,** including Rust's system allocator, so mimalloc stays.
 
 Raw data: [`results/2026-12-18-2145-sqlite-tries-x86_64.tsv`](results/2026-12-18-2145-sqlite-tries-x86_64.tsv). The Postgres experiments in the wiki are from the laptop and were not rerun.
@@ -302,7 +302,7 @@ A **multi-core run** (the same servers with more cores for the service) will onl
 ## Takeaways by language
 
 From the 26 December server tables above, unless a line says otherwise. A request here costs tens of microseconds, so only gaps you would act on are
-listed: about a fifth more CPU or larger, or a large difference in memory. Smaller gaps are left to the tables, and under 4% is a tie. Row names say which
+listed: about 20% more CPU or larger, or a large difference in memory. Smaller gaps are left to the tables, and under 4% is a tie. Row names say which
 table rows each line rests on.
 
 **Limits:** one core, CPU per request and memory after load. This says nothing about multi-core throughput, and little about an app whose time goes
@@ -316,10 +316,10 @@ somewhere other than HTTP, JSON and one small query.
 
 ### Go
 
-- **Fiber over `net/http` if CPU is the limit:** on a lookup, `net/http` + pgx costs about a fifth more CPU than Fiber + pgx on Postgres, and `net/http` +
-  zombiezen about a quarter more than Fiber + zombiezen on SQLite, and about a fifth more on a SQLite write. The other list and write gaps are smaller.
+- **Fiber over `net/http` if CPU is the limit:** on a lookup, `net/http` + pgx costs 22% more CPU than Fiber + pgx on Postgres, and `net/http` +
+  zombiezen 23% more than Fiber + zombiezen on SQLite, and 21% more on a SQLite write. The other list and write gaps are smaller.
 - **Memory is no reason to choose:** both servers stay around 20 MB.
-- **On SQLite, zombiezen over mattn (cgo) if you return lists:** mattn costs about a fifth more CPU there. Writes tie.
+- **On SQLite, zombiezen over mattn (cgo) if you return lists:** mattn costs 19% more CPU there. Writes tie.
 
 ### TypeScript and JavaScript
 
@@ -329,59 +329,60 @@ somewhere other than HTTP, JSON and one small query.
 
 **Bun**
 
-- **Use `Bun.serve` with `Bun.SQL` or `bun:sqlite`** (the `Bun AOT: Bun.serve` rows): built in, and about a third of Node's memory.
-- **`--aot` is a size choice:** it ties on lookup CPU and makes the binary about a quarter of the size.
+- **Use `Bun.serve` with `Bun.SQL` or `bun:sqlite`** (the `Bun AOT: Bun.serve` rows): built in, and on Postgres 70% less memory than Node's best.
+- **`--aot` is a size choice:** it ties on lookup CPU and makes the binary 73% smaller.
 - **`postgres` (npm), Hono and Elysia:** none costs enough CPU to decide on. Pick on the API you want.
 
 **Node**
 
-- **The popular default, `node:http`, costs CPU:** about a fifth more than uWebSockets.js per Postgres lookup and a quarter more on SQLite, with the same
+- **The popular default, `node:http`, costs CPU:** 19% more than uWebSockets.js per Postgres lookup and 26% more on SQLite, with the same
   driver. Memory is about the same, around 100 MB on Postgres.
-- **`postgres` (npm) over `pg`:** even with pipelining on, `pg` costs about a fifth more CPU on a lookup, a quarter more on a write and 1.6 times as much on
-  a list (`Node: node:http + pg`).
+- **`postgres` (npm) over `pg`:** even with pipelining on, `pg` costs 22% more CPU on a lookup, 28% more on a write and 60% more on a list
+  (`Node: node:http + pg`).
 - **Try:** switch `pg` to `postgres` first, then the server to uWebSockets.js if CPU is still the limit.
 
 **Deno**
 
-- **Use `Deno.serve`:** the `node:http` row costs about 1.5 times the CPU on a Postgres lookup, though it also runs a different driver (own driver).
-- **Budget for memory:** about four times Bun's on Postgres.
-- **On SQLite, check your lists:** `node:sqlite` on Deno costs about 1.7 times the CPU of Bun on a list of 20.
+- **Use `Deno.serve`:** the `node:http` row costs 49% more CPU on a Postgres lookup, though it also runs a different driver (own driver).
+- **Budget for memory:** 4.1x Bun's on Postgres.
+- **On SQLite, check your lists:** `node:sqlite` on Deno costs 69% more CPU than Bun on a list of 20.
 
 **tsn**
 
-- **Small memory:** about 20 MB on Postgres with `postgres` (npm), a fifth of Node's.
-- **Its own-driver row flatters it:** `postgres` (npm) costs about a fifth more CPU than `pg-wire.ts` (own driver). Use `postgres` for anything real,
+- **Small memory:** about 20 MB on Postgres with `postgres` (npm), 79% less than Node's best.
+- **Its own-driver row flatters it:** `postgres` (npm) costs 22% more CPU than `pg-wire.ts` (own driver). Use `postgres` for anything real,
   since the own driver has no passwords or TLS.
 
 **scriptc**
 
 - **The least memory of any row:** about 5 MB on Postgres (own driver) and 9 MB on SQLite, against Bun's 30.
 - **Postgres is the catch:** it can't compile `pg` or `postgres` yet, so its only build uses the own driver.
-- **On SQLite, lists cost about 1.3 times Bun's CPU.** A small service that mostly reads and writes single rows is the thing to try.
+- **On SQLite, lists cost 31% more CPU than Bun's.** A small service that mostly reads and writes single rows is the thing to try.
 
 **Perry**
 
-- **Not yet for CPU-bound services:** its best builds cost about 2 times Bun's CPU on a lookup (own driver on Postgres, `node:sqlite` on SQLite), and about
-  4 times with a published Postgres driver.
-- **With a published driver, use `pg` if you return lists:** `postgres` (npm) costs about 2.4 times as much on a list. Lookups tie.
+- **Not yet for CPU-bound services:** on a lookup its best build costs 85% more CPU than Bun's on Postgres (own driver) and 2.4x Bun's on SQLite, and
+  4.1x with a published Postgres driver.
+- **With a published driver, use `pg` if you return lists:** `postgres` (npm) costs 2.4x as much on a list. Lookups tie.
 - **Try the latest release next to a build of main:** an [18 December SQLite experiment](#sqlite-tuning-experiments-on-the-servers) found the November
-  release using over a third less CPU than that day's main. The two have not been compared since.
+  release using 35% to 40% less CPU than that day's main. The two have not been compared since.
 
 ### Blood
 
 **Where it is strong**
 
-- **Memory on Postgres:** about 9 MB, around half of Go's and a third of Bun's. Only scriptc is clearly lower (own driver); Rust's axum is close.
+- **Memory on Postgres:** about 9 MB, 49% less than Go's best and 70% less than Bun's. Only scriptc is clearly lower (own driver); Rust's axum uses 11 MB.
 - **The HTTP server:** the no-database route ties Rust and Node on uWebSockets.js.
 - **SQLite reads:** lookups tie Bun, and lists tie Go Fiber.
 
 **Where it trails, and the likely cause** (none of these causes has been isolated on the servers)
 
-- **Postgres database routes:** about 2 times the CPU of Rust (`Rust: ntex`, `Rust: axum`), and about 1.5 times Go Fiber on lookups and writes.
+- **Postgres database routes:** 2.2x the CPU of Rust on a lookup, 2.0x on a list and 92% more on a write (`Rust: ntex`, `Rust: axum`). Against Go Fiber it is 60% more
+  on a lookup, 26% more on a list and 48% more on a write.
   `sql.pg` gives each query a connection to itself, waits for the answer and hands the request to a worker thread. tokio-postgres keeps several requests'
   queries in flight on one connection.
-- **SQLite writes:** about 1.5 times Rust's CPU and a quarter more than Go Fiber's. `bsqlite` is SQLite rewritten in Blood, where the others run C SQLite.
-- **SQLite memory:** about 27 MB after load, twice Rust's axum.
+- **SQLite writes:** 56% more CPU than Rust's and 27% more than Go Fiber's. `bsqlite` is SQLite rewritten in Blood, where the others run C SQLite.
+- **SQLite memory:** about 27 MB after load, 2.0x Rust's axum.
 - **Overflow checks** stay on in Blood's release builds and are off in the Rust and Go builds. The cost is not measured.
 - **io_uring:** Blood's HTTP server prefers it, but [Docker's default seccomp profile](https://github.com/moby/profiles/blob/main/seccomp/default.json) blocks
   it, so here the server falls back to polling. The no-database route already ties, so this does not explain the gap.
@@ -389,7 +390,7 @@ somewhere other than HTTP, JSON and one small query.
 **What would help most**
 
 - **Connection sharing with pipelining in `sql.pg`.** `pkg/pg` can already pipeline one caller's batch (`pg.Pipeline`); what is missing is several requests
-  sharing a connection. Running queries on the server thread without that is not a shortcut: it cost about 1.5 times the CPU on a lookup in a
+  sharing a connection. Running queries on the server thread without that is not a shortcut: it cost 51% more CPU on a lookup in a
   [laptop experiment](wiki/subsystem-blood.md#what-was-tried).
 - **A profile of the SQLite write path** against C SQLite.
 
@@ -469,29 +470,29 @@ scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is f
 
 ### What stands out
 
-Ties are under 10% here. A gap is called a win only at about a fifth more CPU or larger, or a large difference in memory.
+Ties are under 10% here. A gap is called a win only at about 20% more CPU or larger, or a large difference in memory.
 
-- **Rust uses the least CPU on lookups and on SQLite:** the others cost at least a quarter more on a lookup on both databases, and at least about a fifth
+- **Rust uses the least CPU on lookups and on SQLite:** the others cost at least 27% more on a lookup on both databases, and at least 24%
   more on SQLite lists and writes. Postgres lists are close, and Postgres writes tie scriptc (own driver).
-- **On reads, Go Fiber costs 1.3 to 1.7 times the CPU of Bun's best.** Writes are close on Postgres, and Fiber costs about a fifth more on SQLite. On
-  Postgres, Bun uses about twice Fiber's memory.
-- **Deno ties Bun on Postgres and falls well behind on SQLite,** where it costs nearly 2 times the CPU on a lookup and 2 times on a list. On Postgres it
-  needs about three times the memory of Bun's `--aot` build.
-- **A framework on Bun ties on a Postgres lookup** and costs about a fifth more on SQLite, where the database does less of the work. Neither Hono nor Elysia
+- **On reads, Go Fiber costs 32% to 74% more CPU than Bun's best.** Writes are close on Postgres, and Fiber costs 20% more on SQLite. On
+  Postgres, Bun uses 2.0x Fiber's memory.
+- **Deno ties Bun on Postgres and falls well behind on SQLite,** where it costs 84% more CPU on a lookup and 97% more on a list. On Postgres it
+  needs 3.0x the memory of Bun's `--aot` build.
+- **A framework on Bun ties on a Postgres lookup** and costs 21% to 23% more on SQLite, where the database does less of the work. Neither Hono nor Elysia
   adds memory.
-- **Java on the JVM is close to Bun on Postgres lookups,** but costs at least a fifth more on writes than the rest of the leading group. GraalVM's native
-  build uses about half the memory and costs about a fifth more CPU on a Postgres lookup and about 1.5 times on SQLite, the same trade C# makes.
-- **Node's HTTP server matters.** `node:http` costs about 1.35 times the CPU of uWebSockets.js on a Postgres lookup and 1.7 times on SQLite. On
-  uWebSockets.js, Go Fiber costs at least a fifth more than Node on lookups, and Bun's best is close. On plain `node:http`, Node ties Fiber on Postgres and
-  falls well behind it on SQLite.
+- **Java on the JVM is close to Bun on Postgres lookups,** but costs at least 22% more on writes than the rest of the leading group. GraalVM's native
+  build uses 46% to 53% less memory and costs 20% more CPU on a Postgres lookup and 46% more on SQLite, the same trade C# makes.
+- **Node's HTTP server matters.** `node:http` costs 35% more CPU than uWebSockets.js on a Postgres lookup and 71% more on SQLite. On
+  uWebSockets.js, Go Fiber costs 20% to 26% more than Node on lookups, and Bun's best is close. On plain `node:http`, Node ties Fiber on Postgres and
+  costs 42% more on SQLite.
 - **Node, Deno and the JIT builds of C# and Java need the most memory,** 100 to 145 MB after load on Postgres.
-- **With the same code and own driver, scriptc and Bun are within about a tenth on every Postgres route,** and scriptc uses about a tenth of Bun's memory.
-- **Perry is far behind for now:** nearly 3 times Bun's CPU on a lookup with the same code on either database. Its main branch used less CPU than its
+- **With the same code and own driver, scriptc and Bun are at most 11% apart on every Postgres route,** and scriptc uses 90% less memory than Bun.
+- **Perry is far behind for now:** 2.8x to 2.9x Bun's CPU on a lookup with the same code on either database. Its main branch used less CPU than its
   November release on Postgres lookups, but not on SQLite. See [its page](wiki/subsystem-perry.md).
-- **C# ties Go Fiber on Postgres lookups with its normal JIT build,** at about six times the memory. It needs about a minute of traffic to get there.
-  Native AOT ties the JIT build on a lookup in less than half the memory.
-- **`--aot` did not make Bun faster under load.** It makes the binary less than a third of the size; CPU and memory stay level.
-- **tsn's best ties Go Fiber on a Postgres lookup,** on `pg-wire.ts` (own driver). With `postgres` (npm) it costs about a third more than Fiber.
+- **C# ties Go Fiber on Postgres lookups with its normal JIT build,** at 6.5x the memory. It needs about a minute of traffic to get there.
+  Native AOT ties the JIT build on a lookup in 58% less memory.
+- **`--aot` did not make Bun faster under load.** It makes the binary 70% smaller; CPU and memory stay level.
+- **tsn's best ties Go Fiber on a Postgres lookup,** on `pg-wire.ts` (own driver). With `postgres` (npm) it costs 34% more than Fiber.
 - **The number of database connections mattered more than most compiler and runtime flags** we tried. See [the wiki](wiki/decision-connection-pool.md).
 
 Raw data: [Postgres](results/2026-12-17-1554-postgres-arm64.tsv), [SQLite](results/2026-12-17-1855-sqlite-arm64.tsv). `python3 report.py <file>` also
@@ -530,10 +531,9 @@ the same interleaved session as every other version.
 - **Release builds keep integer overflow checks,** which the Rust and Go builds don't have. The cost is not measured.
 - **Blood's x86-64 build targets x86-64-v3** (Haswell or Zen), while the Rust and Go builds use their compiler's baseline target. This may favour Blood.
 
-On Postgres a Blood lookup costs about 1.6 times the CPU of Go Fiber and over 2 times Rust with ntex. Its `health` route ties the leaders. It costs about a
-quarter more than Fiber on a list and 1.5 times on a write. Its 9 MB after load is the least of any row but scriptc's (own driver). On SQLite a lookup
-ties Bun and is close to Rust, and a write costs about a quarter more than Go Fiber's with zombiezen. [Its page](wiki/subsystem-blood.md) has the laptop
-results and experiments.
+On Postgres a Blood lookup costs 60% more CPU than Go Fiber and 2.2x Rust with ntex. Its `health` route ties the leaders. It costs 26% more than
+Fiber on a list and 48% more on a write. Its 9 MB after load is the least of any row but scriptc's (own driver). On SQLite a lookup ties Bun and is
+close to Rust, and a write costs 27% more than Go Fiber's with zombiezen. [Its page](wiki/subsystem-blood.md) has the laptop results and experiments.
 
 ## What is measured
 
