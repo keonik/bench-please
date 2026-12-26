@@ -1,0 +1,8 @@
+{
+	"$schema": "../view.schema.json",
+	"title": "Did the tsn upgrade improve anything?",
+	"answer": "Up to 24 December, no improvement is on record: tsn 0.7.0 had no results. For 0.5.2 to 0.5.3, the raw numbers jump because the server harness changed too, so this compares tsn with Node running the same code in the same session: 0.5.2 used 3% to 6% less CPU than Node and 0.5.3 is level with it. The 0.5.2 run had 4 turns and a saturated database, so read that as no change.",
+	"chart": "trend",
+	"baseline": "node-portable",
+	"filters": { "to": "2026-12-24", "implementations": ["tsn-portable"], "routes": ["health", "book", "list", "write"] }
+}

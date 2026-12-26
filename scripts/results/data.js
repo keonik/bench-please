@@ -1,0 +1,148 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+export const REPO = "keonik/bench-please";
+const LANGUAGES = { bun: "TypeScript", deno: "TypeScript", node: "TypeScript", tsn: "TypeScript", scriptc: "TypeScript", perry: "TypeScript", go: "Go", rust: "Rust", csharp: "C#", java: "Java", blood: "Blood" };
+const DIRECTORIES = ["results", "results/recovered"];
+const NAME = /^(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})-(?:(postgres|sqlite)-)?(tries-)?(arm64|x86_64)\.tsv$/;
+
+const git = (root, ...args) => {
+	try {
+		return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+	} catch {
+		return "";
+	}
+};
+
+export function versionsAt(root, commit) {
+	const read = (path) => (commit ? git(root, "show", `${commit}:${path}`) : existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : "");
+	const find = (file, pattern) => read(`docker/${file}.Dockerfile`).match(pattern)?.[1];
+	const perry = find("perry", /PERRY_COMMIT=([0-9a-f]{7})/);
+	const found = {
+		bun: find("bun", /oven\/bun:([\w.]+?)(?:-slim)?(?:@|\s|$)/m),
+		deno: find("deno", /denoland\/deno:([\d.]+)/),
+		node: find("node", /FROM node:([\d.]+)/),
+		tsn: find("tsn", /TSN_VERSION=v?([\d.]+)/),
+		scriptc: find("scriptc", /SCRIPTC_VERSION=v?([\d.]+)/),
+		perry: perry && `main ${perry}`,
+		go: find("go", /FROM golang:([\d.]+)/),
+		rust: find("rust", /FROM rust:([\d.]+)/),
+		dotnet: find("csharp", /dotnet\/sdk:([\d.]+)/),
+		java: find("java", /eclipse-temurin:([\d.]+)-jdk/),
+		graalvm: find("java-native", /GRAALVM_VERSION=([\d.]+)/),
+		blood: find("blood", /BLOOD_VERSION=([\d.]+)/),
+	};
+	return Object.fromEntries(Object.entries(found).filter(([, v]) => v));
+}
+
+function describe(root, path) {
+	const added = git(root, "log", "--diff-filter=A", "--format=%h", "--abbrev=7", "--", path).trim().split("\n").pop();
+	const commit = added || git(root, "rev-parse", "--short=7", "HEAD").trim();
+	return { commit, versions: versionsAt(root, added) };
+}
+
+function runtimeOf(base) {
+	if (base.startsWith("java-native")) return "graalvm";
+	const family = base.split("-")[0];
+	return family === "csharp" ? "dotnet" : family;
+}
+
+function identify(version) {
+	const specBuild = version.startsWith("agent-");
+	const stripped = version.replace(/^agent-/, "").replace(/^sqlite-/, "");
+	const impl = specBuild ? `agent-${stripped}` : stripped;
+	const family = stripped.split("-")[0];
+	return { impl, info: { language: LANGUAGES[family] ?? family, runtime: runtimeOf(stripped), kind: specBuild ? "spec-build" : "benchmark" } };
+}
+
+function labels(root) {
+	const out = {};
+	for (const [, database, name, label] of readFileSync(join(root, "versions.sh"), "utf8").split("POSTGRES_TRIES=")[0].matchAll(/^\t"((?:sqlite-)?)([a-z0-9-]+)\|[a-z0-9-]+\|[^|]*\|[^|]*\|([^"]+)"$/gm)) {
+		(out[name] ??= {})[database ? "sqlite" : "postgres"] = label;
+	}
+	return out;
+}
+
+const round = (x) => Number(x.toPrecision(6));
+
+function readBench(lines) {
+	const series = new Map();
+	for (const line of lines) {
+		const [turn, version, route, metric, value] = line.split("\t");
+		if (metric === "load1") continue;
+		const key = `${version}\t${route}\t${metric}`;
+		if (!series.has(key)) series.set(key, []);
+		series.get(key).push([Number(turn), round(Number(value))]);
+	}
+	return [...series].map(([key, turns]) => {
+		const [version, route, metric] = key.split("\t");
+		return { version, route, metric, values: turns.sort((a, b) => a[0] - b[0]).map((t) => t[1]) };
+	});
+}
+
+function readTries(lines) {
+	const series = new Map();
+	for (const line of lines) {
+		const [base, name, route, pair, side, value] = line.split("\t");
+		const memory = route === "memory";
+		const [used, requests] = value.split(" ").map(Number);
+		const key = `${base}\t${name}\t${memory ? "idle" : route}\t${memory ? "rss_bytes" : "app_cpu_us"}`;
+		if (!series.has(key)) series.set(key, { base: [], try: [] });
+		series.get(key)[side].push([Number(pair), round(used / requests)]);
+	}
+	const ordered = (turns) => turns.sort((a, b) => a[0] - b[0]).map((t) => t[1]);
+	return [...series].map(([key, sides]) => {
+		const [version, name, route, metric] = key.split("\t");
+		return { version, name, route, metric, values: ordered(sides.try), base: ordered(sides.base) };
+	});
+}
+
+export function collect(root, { record = true } = {}) {
+	const manifest = join(root, "results/runs.json");
+	const known = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
+	const annotations = JSON.parse(readFileSync(join(root, "results/annotations.json"), "utf8"));
+	const names = labels(root);
+	const files = DIRECTORIES.flatMap((d) => (existsSync(join(root, d)) ? readdirSync(join(root, d)).map((f) => ({ name: f, path: `${d}/${f}` })) : []))
+		.filter((f) => f.name.endsWith(".tsv"))
+		.sort((a, b) => a.name.localeCompare(b.name));
+	const runs = [];
+	const series = [];
+	const implementations = {};
+	let added = false;
+	for (const file of files) {
+		const match = file.name.match(NAME);
+		if (!match) throw new Error(`${file.path}: expected a name like 2026-12-18-1214-postgres-x86_64.tsv`);
+		const [, date, hour, minute, database = "postgres", tries, arch] = match;
+		const id = file.name.replace(/\.tsv$/, "");
+		if (!known[id]) {
+			known[id] = describe(root, file.path);
+			added = true;
+		}
+		const [header, ...lines] = readFileSync(join(root, file.path), "utf8").trim().split("\n");
+		const rows = header.startsWith("round\t") ? readBench(lines) : readTries(lines);
+		const rounds = Math.max(0, ...rows.filter((r) => r.metric === "app_cpu_us").map((r) => r.values.length));
+		const index = runs.push({
+			id,
+			file: file.path,
+			time: `${date}T${hour}:${minute}`,
+			environment: arch === "x86_64" ? "server" : "laptop",
+			database,
+			kind: tries ? "tries" : "compare",
+			rounds,
+			interleaved: true,
+			...known[id],
+		}) - 1;
+		for (const row of rows) {
+			const { impl, info } = identify(row.version);
+			const label = names[impl]?.[database] ?? (info.kind === "spec-build" ? `Agent-written ${impl.slice(6)} build (dropped from PR 11)` : impl);
+			implementations[impl] ??= { ...info, labels: {} };
+			implementations[impl].labels[database] = label;
+			const point = [index, row.name ? `${impl}.${row.name}` : impl, row.route, row.metric, row.values];
+			if (row.base) point.push(row.base);
+			series.push(point);
+		}
+	}
+	if (added && record) writeFileSync(manifest, `${JSON.stringify(Object.fromEntries(Object.entries(known).sort()), null, "\t")}\n`);
+	return { repo: REPO, runs, implementations, annotations, series };
+}

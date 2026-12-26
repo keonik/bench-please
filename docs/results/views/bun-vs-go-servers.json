@@ -1,0 +1,14 @@
+{
+	"$schema": "../view.schema.json",
+	"title": "Does Bun beat Go on the servers?",
+	"answer": "Yes, on lookups and writes with both databases: Bun used 8% to 14% less CPU than Go Fiber and 20% to 35% less than net/http, measured in the same session on 18 December, before the routing fixes of PR 11.",
+	"chart": "latest",
+	"filters": {
+		"to": "2026-12-24",
+		"databases": ["postgres", "sqlite"],
+		"routes": ["book", "write"],
+		"implementations": ["bun", "go-fiber", "go-nethttp"]
+	},
+	"noise": { "sameSession": true },
+	"highlight": ["bun"]
+}

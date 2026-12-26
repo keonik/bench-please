@@ -1,0 +1,8 @@
+{
+	"$schema": "../view.schema.json",
+	"title": "Which runtimes are noisiest?",
+	"answer": "Nothing is very noisy on the servers: every lookup stays within 8% spread. The widest are Java JIT (6.2%), Node with pg (5.3%) and C# Native AOT (4.8%) on Postgres, and C# Native AOT (8.0%) and scriptc (6.4%) on SQLite. Blood's rows come from its own session on 23 December.",
+	"chart": "latest",
+	"statistic": "cv",
+	"filters": { "to": "2026-12-24", "databases": ["postgres", "sqlite"], "routes": ["book"] }
+}
