@@ -1,12 +1,11 @@
 # Contributing
 
-The aim is a true picture of what each language and framework can do, so each one gets its best known case: the fastest library, driver
-and build setup found. If you know a faster implementation or a better setup, send it. If a number only looks wrong, open a
-["Something doesn't add up" issue](https://github.com/keonik/bench-please/issues/new?template=something-doesnt-add-up.yml) instead.
+The aim is a true picture of what each language and framework can do, so if you know a faster implementation or a better setup, send it. If a number
+only looks wrong, open a ["Something doesn't add up" issue](https://github.com/keonik/bench-please/issues/new?template=something-doesnt-add-up.yml)
+instead.
 
-The results tables in the README list several variants per language. A summary that compares languages uses each one's best row, so a
-faster variant can change what the README says about a language. The "same code" table is the exception: it compares compilers on
-identical TypeScript.
+Summaries in the README follow [the best-build rule](README.md#the-best-build-rule), so a faster variant can change what the README says about a
+language. A driver written for this repo is allowed if it passes the conformance suite, and is labelled as its own driver.
 
 ## What must stay the same
 

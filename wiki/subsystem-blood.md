@@ -67,6 +67,11 @@ Data: [Postgres](../results/2026-12-23-1201-postgres-arm64.tsv), [SQLite](../res
 One difference that may explain part of the Postgres gap, not measured: tokio-postgres sends several queries down one connection at once, while
 `sql.pg` waits for each answer and hands the request between threads.
 
+## io_uring
+
+`pkg/http`'s server prefers io_uring on Linux and falls back to `Poll`. `lib.sh` starts containers with Docker's default seccomp profile, which does
+not allow the io_uring calls, so the benchmark measures the `Poll` path. This is read from the v0.0.23 source, not observed at run time.
+
 ## What was tried
 
 Change in CPU per request against the applied build, 10 paired turns

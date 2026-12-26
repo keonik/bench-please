@@ -23,7 +23,7 @@ def table(versions):
               f"| {max(med(v, r, 'warm_rss_bytes') for r in ('health', 'book', 'list', 'write')) / 1e6:.1f} MB | {med(v, 'idle', 'binary_bytes') / 1e6:.1f} MB |")
 table([v for v in order if v not in custom])
 if custom:
-    print("\nSame code and the same hand-written Postgres client. Compare these rows only with each other:\n")
+    print("\nSame code and this repo's own Postgres driver, pg-wire.ts:\n")
     table(custom)
 
 def middle(xs):
