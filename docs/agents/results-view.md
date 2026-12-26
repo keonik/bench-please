@@ -20,8 +20,8 @@ Done when the check has no errors and every number in `answer` appears in its ou
 
 - **One environment per claim.** `server` (x86-64, three Hetzner machines) and `laptop` (arm64, everything on one machine) differ 4 to 8 times. To show both, list both and set `splitEnvironments`.
 - **Same session or say so.** Each results file is one session. Rows from different sessions, and ratios marked "other session", support only large gaps. `noise.sameSession` keeps sessions that measured every listed implementation.
-- **Small gaps are ties.** Under 10% on a laptop, or inside the printed ranges anywhere.
-- **Across time, use a ratio.** The harness changed between sessions, so for "did version X help", set `baseline` to an implementation that did not change and use chart `trend`.
+- **Small gaps are ties.** Under 10% on a laptop, or inside the printed ranges anywhere. A ratio marked `tie` has a range that includes ×1.
+- **Across time, use a ratio.** The harness changed between sessions, so for "did version X help", set `baseline` to an implementation that did not change and use chart `trend`. A trend needs two sessions with the same harness number and environment id, interleaved and not superseded; with fewer, the page shows the latest results and says so.
 - **Missing is missing.** An unknown version or an empty result means it was not measured. Say that.
 
 ## From question to fields
@@ -30,10 +30,10 @@ Done when the check has no errors and every number in `answer` appears in its ou
 |---|---|
 | A is faster than B | `chart: "ratio"`, `baseline: B`, `filters.implementations: [A, B]` |
 | Who is fastest now | `chart: "latest"` |
-| What changed over time | `chart: "trend"`, plus `baseline` for a ratio |
+| What changed over time | `chart: "trend"` (the default is `latest`), plus `baseline` for a ratio |
 | How noisy | `statistic: "cv"` with `latest` or `trend`; `chart: "distribution"` shows each round |
 | Memory or size | `metric: "warm_rss_bytes"`, `"rss_bytes"` or `"binary_bytes"` (the last two ignore `routes`) |
-| Does a tuning option help | `filters.kinds: ["experiment"]`, `chart: "ratio"`, `baseline` the implementation it changes |
+| Does a tuning option help | `filters.kinds: ["experiment"]`, `chart: "ratio"`, no `baseline`: each experiment is compared with its own base |
 
 `health`, `book`, `list` and `write` are the routes; "reads" means `book` and `list`. CPU per request (`app_cpu_us`) is what "faster" means here unless the user says latency or throughput.
 
@@ -41,9 +41,9 @@ Done when the check has no errors and every number in `answer` appears in its ou
 
 The data is built from `results/` by `scripts/results/data.js`.
 
-- **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.databases: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`. An experiment is `<implementation>.<name>`, such as `node.pg`.
+- **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.databases: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`; `control-*` are the frozen controls, under kind `control`. An experiment is `<implementation>.<name>`, such as `node.pg`.
 - **Versions** read `<runtime> <version>`, such as `go 1.27.5`, `dotnet 11.0` or `blood 0.0.19`. A wrong one prints the list.
-- **Run ids** are the file names in `results/` and `results/recovered/` without `.tsv`. `results/runs.json` holds each one's commit, versions and notes.
+- **Run ids** are the file names in `results/` and `results/recovered/` without `.tsv`. A run's commit and versions come from `results/<run id>.json` when the benchmark wrote one. Older runs have none: `results/runs.json` holds what was reconstructed from git, and they are marked `reconstructed`.
 
 ## Examples
 
@@ -52,7 +52,7 @@ Each file in [`docs/results/views/`](../results/views/) passes the check.
 | Question | Spec | What it shows |
 |---|---|---|
 | Is Blood faster than Rust on SQLite writes? | [blood-vs-rust-sqlite-write](../results/views/blood-vs-rust-sqlite-write.json) | Ratio, both environments, a cross-session caveat |
-| Did the tsn upgrade improve anything? | [tsn-upgrade](../results/views/tsn-upgrade.json) | Ratio trend that cancels a harness change |
+| Did the tsn upgrade improve anything? | [tsn-upgrade](../results/views/tsn-upgrade.json) | Ratio against an unchanged implementation, when there is no second session |
 | Which runtimes are noisiest? | [noisiest-runtimes](../results/views/noisiest-runtimes.json) | Spread instead of the median |
 | Does Bun beat Go on the servers? | [bun-vs-go-servers](../results/views/bun-vs-go-servers.json) | Same-session comparison |
 | How stable are lookups on the laptop? | [laptop-lookup-spread](../results/views/laptop-lookup-spread.json) | Every round as a dot |

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { render } from "./build.js";
 import { collect } from "./data.js";
@@ -60,13 +61,13 @@ describe("noise controls", () => {
 	});
 
 	test("minRounds and maxCv drop points", () => {
-		const count = (noise) => View.query({ noise, filters: { environments: ["laptop"], to: "2026-12-24" } }, data).panels[0].rows.length;
+		const count = (noise) => View.query({ chart: "trend", noise, filters: { environments: ["laptop"], to: "2026-12-24" } }, data).panels[0].rows.length;
 		expect(count({ minRounds: 10 })).toBeLessThan(count({}));
 		expect(count({ maxCv: 1 })).toBeLessThan(count({}));
 	});
 
 	test("a superseded run is called out", () => {
-		expect(View.query({}, data).warnings.join()).toContain("2026-12-18-0327-postgres-x86_64 is drawn hollow");
+		expect(View.query({ filters: { runs: ["2026-12-18-0327-postgres-x86_64"] } }, data).warnings.join()).toContain("2026-12-18-0327-postgres-x86_64 is superseded");
 	});
 
 	test("a ratio against a session without the baseline is marked", () => {
@@ -76,7 +77,106 @@ describe("noise controls", () => {
 	});
 });
 
+describe("defaults and trends", () => {
+	const laptop = { environments: ["laptop"], to: "2026-12-24" };
+
+	test("the default view is the latest results", () => {
+		expect(View.query({}, data).panels.map((p) => p.chart)).toEqual(["latest"]);
+	});
+
+	test("a trend with one comparable session falls back to latest and says why", () => {
+		const result = View.query({ chart: "trend", filters: { to: "2026-12-24" } }, data);
+		expect(result.trendable).toBe(false);
+		expect(result.panels[0].chart).toBe("latest");
+		expect(result.warnings.join()).toContain("no trend to draw");
+	});
+
+	test("a trend keeps only series with two comparable sessions", () => {
+		const result = View.query({ chart: "trend", filters: laptop }, data);
+		expect(result.trendable).toBe(true);
+		const runsOf = (impl) => new Set(result.panels[0].rows.filter((p) => p.impl === impl && data.runs[p.run].interleaved).map((p) => p.run));
+		for (const impl of new Set(result.panels[0].rows.map((p) => p.impl))) expect(runsOf(impl).size).toBeGreaterThan(1);
+	});
+
+	test("marks after the last run are flagged", () => {
+		const { marks } = View.query({ filters: { to: "2026-12-18" } }, data).panels[0];
+		expect(marks.filter((m) => m.type === "harness").every((m) => m.after === m.date > "2026-12-18T12:14")).toBe(true);
+		expect(marks.some((m) => m.after)).toBe(true);
+	});
+});
+
+describe("ratios", () => {
+	test("experiments are compared with their own base and need no baseline", () => {
+		const result = View.query({ chart: "ratio", filters: { kinds: ["experiment"], environments: ["laptop"], to: "2026-12-24" } }, data);
+		expect(result.errors).toEqual([]);
+		expect(result.panels[0].against).toBe("own");
+		expect(View.ratioName(result.spec, result.panels[0])).toBe("its own base");
+	});
+
+	test("experiments beside a baseline are not named after it", () => {
+		const { spec, panels } = View.query({ chart: "ratio", baseline: "node", filters: { kinds: ["experiment"], environments: ["laptop"], to: "2026-12-24" } }, data);
+		expect(View.ratioName(spec, panels[0])).toBe("its own base");
+	});
+
+	test("a range that includes ×1 is a tie", () => {
+		const { spec, panels } = View.query({ chart: "ratio", filters: { kinds: ["experiment"], environments: ["laptop"], to: "2026-12-24" } }, data);
+		for (const p of panels[0].rows) expect(View.isTie(spec, p)).toBe(p.ratio.min <= 1 && p.ratio.max >= 1);
+		expect(panels[0].rows.some((p) => View.isTie(spec, p))).toBe(true);
+	});
+
+	test("a ratio whose rows span sessions warns", () => {
+		const view = readJson("docs/results/views/blood-vs-rust-sqlite-write.json");
+		expect(View.query(view, data).warnings.join()).toContain("laptop sqlite write: rows come from 2 different sessions");
+	});
+});
+
+describe("annotations", () => {
+	test("non-object entries are reported and dropped", () => {
+		const result = View.query({ annotations: [null, 3, { date: "2026-12-18", text: "kept" }] }, data);
+		expect(result.errors.join()).toContain("Each entry of annotations");
+		expect(result.spec.annotations).toEqual([{ date: "2026-12-18", text: "kept" }]);
+	});
+});
+
 describe("files", () => {
+	test("a run metadata file replaces the reconstructed values", () => {
+		const copy = mkdtempSync(join(tmpdir(), "results-"));
+		for (const path of ["versions.sh", "results/annotations.json", "results/runs.json"]) cpSync(join(root, path), join(copy, path));
+		const id = "2026-12-27-1000-postgres-x86_64";
+		const rows = ["go-fiber", "control-rust-axum", "rust-axum"].map((impl) => `1\t${impl}\tbook\tapp_cpu_us\t50`);
+		writeFileSync(join(copy, `results/${id}.tsv`), `round\tversion\troute\tmetric\tvalue\n${rows.join("\n")}\n`);
+		writeFileSync(join(copy, `results/${id}.json`), JSON.stringify({
+			commit: "abcdef0123456789",
+			harness: 2,
+			status: "complete",
+			environment: "hetzner-ccx-hel1",
+			hosts: { app: { server_type: "ccx13" } },
+			images: {
+				"go-fiber": { versions: ["go version go9.9.9 linux/amd64", "github.com/jackc/pgx/v5 v5.14.0"] },
+				"rust-axum": { versions: ["rustc 1.101.0 (abc 2026-12-01)"] },
+				"control-rust-axum": { versions: ["rustc 1.100.1 (def 2026-11-01)"] },
+			},
+		}));
+		const made = collect(copy, { record: false });
+		const run = made.runs.find((r) => r.id === id);
+		expect([run.reconstructed, run.commit, run.environment, run.environmentId, run.harness]).toEqual([false, "abcdef0", "server", "hetzner-ccx-hel1", 2]);
+		expect([run.versions.go, run.versions.rust, run.builds["control-rust-axum"]]).toEqual(["9.9.9", "1.101.0", "1.100.1"]);
+		expect(made.implementations["control-rust-axum"]).toMatchObject({ kind: "control", language: "Rust", runtime: "rust" });
+		expect(made.runs.filter((r) => r.id !== id).every((r) => r.reconstructed)).toBe(true);
+		rmSync(copy, { recursive: true });
+	});
+
+	test("checking a view writes nothing", () => {
+		const copy = mkdtempSync(join(tmpdir(), "results-"));
+		for (const path of ["versions.sh", "results/annotations.json", "scripts/results"]) cpSync(join(root, path), join(copy, path), { recursive: true });
+		cpSync(join(root, "results/2026-12-18-1214-postgres-x86_64.tsv"), join(copy, "results/2026-12-18-1214-postgres-x86_64.tsv"));
+		writeFileSync(join(copy, "view.json"), "{}");
+		const run = Bun.spawnSync(["bun", join(copy, "scripts/results/build.js"), "--check", join(copy, "view.json")]);
+		expect(run.exitCode).toBe(0);
+		expect(existsSync(join(copy, "results/runs.json"))).toBe(false);
+		rmSync(copy, { recursive: true });
+	});
+
 	test("every committed view is valid and draws something", () => {
 		for (const file of readdirSync(join(root, "docs/results/views"))) {
 			const result = View.query(readJson(`docs/results/views/${file}`), data);

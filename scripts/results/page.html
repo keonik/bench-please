@@ -21,10 +21,12 @@ __CSS__
 		<span id="status" role="status"></span>
 	</div>
 </header>
-<form id="controls" autocomplete="off"></form>
-<div id="messages" role="alert"></div>
-<main id="panels"></main>
-<div id="tooltip" hidden></div>
+<main>
+<form id="controls" autocomplete="off" aria-label="View settings"></form>
+<div id="messages" role="status"></div>
+<div id="panels"></div>
+</main>
+<div id="tooltip" role="tooltip" hidden></div>
 <script>globalThis.DATA = __DATA__; globalThis.SPEC = __SPEC__;</script>
 <script>
 __VIEW__
