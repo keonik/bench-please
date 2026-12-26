@@ -2,7 +2,7 @@ name: check
 # Type-checks the TypeScript the benchmarks run, with the type checker built into Bun.
 on:
   pull_request:
-    paths: [ts/**, .github/workflows/check.yml]
+    paths: [ts/**, results/**, scripts/results/**, docs/results/**, versions.sh, .github/workflows/check.yml]
 permissions:
   contents: read
 jobs:
@@ -19,3 +19,15 @@ jobs:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run check
+  results-page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun test ./scripts/results
+      - run: bun scripts/results/build.js

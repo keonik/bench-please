@@ -1,0 +1,446 @@
+{
+	"2026-12-16-0247-arm64": {
+		"commit": "d3c0a8b",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1"
+		},
+		"interleaved": false
+	},
+	"2026-12-16-0334-sqlite-arm64": {
+		"commit": "1bd6761",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1"
+		},
+		"interleaved": false
+	},
+	"2026-12-16-0407-postgres-arm64": {
+		"commit": "1bd6761",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1"
+		},
+		"interleaved": false
+	},
+	"2026-12-16-1424-postgres-tries-arm64": {
+		"commit": "5966aba",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-16-1533-postgres-tries-arm64": {
+		"commit": "f12f433",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-16-1616-sqlite-tries-arm64": {
+		"commit": "f12f433",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-16-2020-postgres-arm64": {
+		"commit": "f12f433",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		},
+		"interleaved": false
+	},
+	"2026-12-16-2138-sqlite-arm64": {
+		"commit": "f12f433",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		},
+		"interleaved": false
+	},
+	"2026-12-17-0016-postgres-tries-arm64": {
+		"commit": "7d7646c",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-0047-sqlite-tries-arm64": {
+		"commit": "7d7646c",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-0427-postgres-arm64": {
+		"commit": "7d7646c",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-0605-sqlite-arm64": {
+		"commit": "7d7646c",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-1200-postgres-tries-arm64": {
+		"commit": "574c7aa",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-1222-postgres-tries-arm64": {
+		"commit": "574c7aa",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-1233-sqlite-tries-arm64": {
+		"commit": "574c7aa",
+		"versions": {
+			"bun": "1.5.0-canary.1+aa028373c",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0"
+		}
+	},
+	"2026-12-17-1426-postgres-tries-arm64": {
+		"commit": "3407d49",
+		"versions": {
+			"bun": "1.5.0-canary.1+9ffa33620",
+			"deno": "2.9.9",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"perry": "main 713eac5",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-17-1533-sqlite-tries-arm64": {
+		"commit": "3407d49",
+		"versions": {
+			"bun": "1.5.0-canary.1+9ffa33620",
+			"deno": "2.9.9",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"perry": "main 713eac5",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-17-1554-postgres-arm64": {
+		"commit": "3407d49",
+		"versions": {
+			"bun": "1.5.0-canary.1+9ffa33620",
+			"deno": "2.9.9",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"perry": "main 713eac5",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-17-1855-sqlite-arm64": {
+		"commit": "3407d49",
+		"versions": {
+			"bun": "1.5.0-canary.1+9ffa33620",
+			"deno": "2.9.9",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"perry": "main 713eac5",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-18-0327-postgres-x86_64": {
+		"commit": "70c5a54",
+		"versions": {
+			"bun": "1.5.0-canary (build not recorded)",
+			"deno": "2.9.9",
+			"node": "26.15.0",
+			"tsn": "0.5.2",
+			"scriptc": "0.6.0",
+			"perry": "main 713eac5",
+			"go": "1.27",
+			"rust": "1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		},
+		"note": "Superseded: the 2-CPU database was the bottleneck for most versions, and only 4 turns.",
+		"superseded": true
+	},
+	"2026-12-18-1214-postgres-x86_64": {
+		"commit": "4cbdc67",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-18-1748-sqlite-x86_64": {
+		"commit": "7feee5c",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-18-2145-sqlite-tries-x86_64": {
+		"commit": "eb3bd93",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4"
+		}
+	},
+	"2026-12-23-1201-postgres-arm64": {
+		"commit": "5984205",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		}
+	},
+	"2026-12-23-1221-sqlite-arm64": {
+		"commit": "5984205",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		}
+	},
+	"2026-12-23-1241-postgres-tries-arm64": {
+		"commit": "5984205",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		}
+	},
+	"2026-12-23-1256-sqlite-tries-arm64": {
+		"commit": "5984205",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		}
+	},
+	"2026-12-23-1420-postgres-x86_64": {
+		"commit": "554bb05",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		},
+		"note": "Blood alone, on new servers, with no control version."
+	},
+	"2026-12-23-1432-sqlite-x86_64": {
+		"commit": "554bb05",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		},
+		"note": "Blood alone, on new servers, with no control version."
+	},
+	"2026-12-24-1135-postgres-arm64": {
+		"commit": "bb9a555",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		},
+		"note": "From a PR 11 commit that was dropped before merge. The agent-* rows are builds that are not in the repo any more."
+	},
+	"2026-12-24-1219-sqlite-arm64": {
+		"commit": "bb9a555",
+		"versions": {
+			"bun": "1.5.0",
+			"deno": "2.9.9",
+			"node": "26.15.1",
+			"tsn": "0.5.3",
+			"scriptc": "0.6.0",
+			"perry": "main 0e1107d",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.19"
+		},
+		"note": "From a PR 11 commit that was dropped before merge. The agent-* rows are builds that are not in the repo any more."
+	}
+}

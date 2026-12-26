@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bench-please results</title>
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<header>
+	<p class="crumb"><a href="https://github.com/keonik/bench-please">keonik/bench-please</a> · benchmark results</p>
+	<h1 id="title"></h1>
+	<p id="answer"></p>
+	<div class="actions">
+		<button type="button" id="copy">Copy link</button>
+		<button type="button" id="export">Export spec</button>
+		<label class="button">Load spec…<input type="file" id="load" accept=".json,application/json"></label>
+		<button type="button" id="reset">Reset</button>
+		<span id="status" role="status"></span>
+	</div>
+</header>
+<form id="controls" autocomplete="off"></form>
+<div id="messages" role="alert"></div>
+<main id="panels"></main>
+<div id="tooltip" hidden></div>
+<script>globalThis.DATA = __DATA__; globalThis.SPEC = __SPEC__;</script>
+<script>
+__VIEW__
+</script>
+<script>
+__PAGE__
+</script>
+</body>
+</html>
