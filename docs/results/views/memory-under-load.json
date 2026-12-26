@@ -1,0 +1,14 @@
+{
+	"$schema": "../view.schema.json",
+	"title": "How much memory does each version need for each route?",
+	"answer": "Very different amounts, and much the same on every route. On the servers on 26 December, after warm-up load on Postgres, scriptc held about 5 MB, Blood and Rust axum under 12 MB, and Node, Java JIT and Deno more than 100 MB. These are readings after load, not peaks during it, which that run did not measure.",
+	"metric": "warm_rss_bytes",
+	"filters": {
+		"to": "2026-12-26",
+		"routes": [
+			"book",
+			"list",
+			"write"
+		]
+	}
+}

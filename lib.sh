@@ -4,13 +4,14 @@ set -euo pipefail
 APP_HOST=${APP_HOST:-} DB_HOST=${DB_HOST:-} LOAD_HOST=${LOAD_HOST:-}
 MEM=${MEM:-512m} CONNS=${CONNS:-64} POOL=${POOL:-10} WARMUP=${WARMUP:-15}
 APP_PORT=${APP_PORT:-8080} DB_PORT=${DB_PORT:-5432}
-NET=bp-bench HARNESS=2
+NET=bp-bench HARNESS=3
+CID=()
 CONTROL_URL=${CONTROL_URL:-https://github.com/keonik/bench-please/releases/download/$CONTROL_RELEASE}
 if [ -n "$APP_HOST$DB_HOST$LOAD_HOST" ]; then
 	: "${APP_HOST:?set it to the SSH destination of the server that runs the service}" "${LOAD_HOST:?set it to the SSH destination of the load generator}"
 	: "${APP_IP:?set it to the private address of APP_HOST}"
 	[ "$db" = sqlite ] || : "${DB_HOST:?set it to the SSH destination of the database server}" "${DB_IP:?set it to the private address of DB_HOST}"
-	APP_CPU=${APP_CPU:-1} DB_CPUS=${DB_CPUS:-} LOAD_CPUS=${LOAD_CPUS:-}
+	APP_CPU=${APP_CPU:-1} DB_CPUS=${DB_CPUS:-} LOAD_CPUS=${LOAD_CPUS:-} SAMPLER_CPUS=${SAMPLER_CPUS:-0}
 	DB=postgres://postgres@${DB_IP:-none}:$DB_PORT/postgres
 	db_net=(--network host) load_net=(--network host) db_listen=(-c "listen_addresses=127.0.0.1,${DB_IP:-}" -c "port=$DB_PORT")
 	host_load() { ssh "$APP_HOST" uptime; }
@@ -20,7 +21,7 @@ if [ -n "$APP_HOST$DB_HOST$LOAD_HOST" ]; then
 	}
 	ask() { ssh "$LOAD_HOST" curl -sf -m2 "$URL$1"; }
 else
-	APP_CPU=${APP_CPU:-0} DB_CPUS=${DB_CPUS:-1-2} LOAD_CPUS=${LOAD_CPUS:-3}
+	APP_CPU=${APP_CPU:-0} DB_CPUS=${DB_CPUS:-1-2} LOAD_CPUS=${LOAD_CPUS:-3} SAMPLER_CPUS=${SAMPLER_CPUS:-1-2}
 	DB_PORT=5432 DB=postgres://postgres@db:5432/postgres
 	db_net=(--network $NET --network-alias db) load_net=(--network $NET) db_listen=()
 	host_load() { uptime; }
@@ -59,7 +60,7 @@ load_control() {
 
 record() {
 	REC_DB=$db REC_HARNESS=$HARNESS REC_PG_IMAGE=$PG_IMAGE REC_OHA_IMAGE=$OHA REC_CONTROL=$CONTROL_RELEASE \
-		REC_WARMUP=$WARMUP REC_CONNS=$CONNS REC_POOL=$POOL REC_MEM=$MEM REC_APP_CPU=$APP_CPU \
+		REC_WARMUP=$WARMUP REC_CONNS=$CONNS REC_POOL=$POOL REC_MEM=$MEM REC_APP_CPU=$APP_CPU REC_SAMPLER_IMAGE=$SAMPLER_IMAGE \
 		APP_HOST=$APP_HOST DB_HOST=$DB_HOST LOAD_HOST=$LOAD_HOST python3 scripts/record.py "$@"
 }
 
@@ -74,6 +75,7 @@ require_environment() {
 
 cleanup() {
 	local slot
+	on_app rm -f bp-sampler >/dev/null 2>&1 || true
 	for slot in $(on_app ps -aq --filter name=^bp-app-); do on_app rm -f "$slot" >/dev/null; done
 	for slot in $(on_app volume ls -q --filter name=^bp-data-); do on_app volume rm "$slot" >/dev/null; done
 	if [ "$db" = postgres ]; then on_db rm -fv bp-db >/dev/null 2>&1 || true; fi
@@ -92,7 +94,28 @@ start_database() {
 	else
 		on_app build -q -f docker/sqlite-seed.Dockerfile -t bp:sqlite-seed . >/dev/null
 	fi
+	start_sampler
 }
+
+start_sampler() {
+	local pipes
+	on_app image inspect "$SAMPLER_IMAGE" >/dev/null 2>&1 || on_app pull -q "$SAMPLER_IMAGE" >/dev/null
+	pipes=$(mktemp -d)
+	mkfifo "$pipes/in" "$pipes/out"
+	on_app run -i --rm --name bp-sampler --network none --pid host --cgroupns host -v /sys/fs/cgroup:/sys/fs/cgroup:ro \
+		${SAMPLER_CPUS:+--cpuset-cpus "$SAMPLER_CPUS"} "$SAMPLER_IMAGE" python3 -c "$(cat scripts/sampler.py)" <"$pipes/in" >"$pipes/out" &
+	exec 8>"$pipes/in" 9<"$pipes/out"
+	rm -r "$pipes"
+	APP='' sampler ping >/dev/null
+}
+sampler() {
+	local reply slot=${APP#bp-app-}
+	echo "$1 ${CID[${slot:-0}]:-}" >&8
+	IFS= read -r -t 120 reply <&9 || { echo "the memory sampler stopped answering" >&2; exit 1; }
+	echo "$reply"
+}
+gone() { [[ " $1 " == *" alive=0 "* ]]; }
+why_gone() { if [ "$(on_app inspect -f '{{.State.OOMKilled}}' "$APP" 2>/dev/null)" = true ]; then echo oom_kills; else echo exited; fi; }
 
 seed() {
 	local prepare
@@ -105,8 +128,8 @@ start() {
 	on_app rm -f "$APP" >/dev/null 2>&1 || true
 	if [ "$db" = sqlite ]; then on_app volume rm "$data" >/dev/null 2>&1 || true; seed "$data" "bp:$1"; fi
 	for x in $2; do e+=(-e "$x"); done
-	on_app run -d --name "$APP" "${app_net[@]}" --cpuset-cpus "$APP_CPU" --cpus 1 --memory "$MEM" -v "$data:/data" \
-		-e DATABASE_URL=$DB -e POOL="$POOL" -e PORT="$PORT" -e GOMAXPROCS=1 ${e[@]+"${e[@]}"} "bp:$1" >/dev/null
+	CID[${APP#bp-app-}]=$(on_app run -d --name "$APP" "${app_net[@]}" --cpuset-cpus "$APP_CPU" --cpus 1 --memory "$MEM" --memory-swap "$MEM" -v "$data:/data" \
+		-e DATABASE_URL=$DB -e POOL="$POOL" -e PORT="$PORT" -e GOMAXPROCS=1 ${e[@]+"${e[@]}"} "bp:$1")
 	for _ in $(seq 100); do ask /health >/dev/null && break; sleep 0.1; done
 	ask /books/9780000000001 >/dev/null || { echo "$1 is not healthy"; on_app logs "$APP" | tail; return 1; }
 }

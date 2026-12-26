@@ -110,6 +110,19 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(outside).toEqual([]);
 	}, 20000);
 
+	test("a scatter fits both widths, names points and says what was not measured", async () => {
+		const spec = { chart: "scatter", yMetric: "warm_rss_bytes", filters: { to: "2026-12-26" } };
+		for (const width of [1180, 390]) {
+			await page.open(url(spec), width);
+			expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(width);
+			expect(await page.evaluate("document.querySelectorAll('#panels svg .hit').length")).toBeGreaterThan(20);
+			expect(await page.evaluate("document.querySelectorAll('#panels svg text.meta').length")).toBeGreaterThan(10);
+		}
+		expect(await page.evaluate("document.querySelector('[data-path=yMetric]').value")).toBe("warm_rss_bytes");
+		await page.open(url({ metric: "peak_rss_bytes", filters: { to: "2026-12-26" } }));
+		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Not measured");
+	});
+
 	test("each chart is one tab stop, arrows move inside it and Enter reaches the commit link", async () => {
 		await page.open(url({ filters: { routes: ["book", "list"] } }));
 		expect(await page.evaluate("[...document.querySelectorAll('#panels svg')].map((s) => s.querySelectorAll('.hit[tabindex=\"0\"]').length)")).toEqual([1, 1]);

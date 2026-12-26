@@ -27,6 +27,14 @@ export function summary(data, result) {
 	const { spec } = result;
 	const show = (v) => View.format(spec.metric, v);
 	for (const panel of result.panels) {
+		if (panel.chart === "scatter") {
+			const up = (v) => View.format(spec.yMetric, v);
+			lines.push(`\n${panel.environment} · ${panel.database} · ${panel.route} · ${View.METRICS[spec.metric].label} (${View.METRICS[spec.metric].unit}) against ${View.METRICS[spec.yMetric].label} (${View.METRICS[spec.yMetric].unit})`);
+			for (const p of panel.rows) {
+				lines.push(`  ${p.impl.padEnd(22)} ${show(p.median).padStart(9)}  [${show(p.min)}-${show(p.max)}]  ${up(p.y.median).padStart(9)}  [${up(p.y.min)}-${up(p.y.max)}]  n=${p.n},${p.y.n}  ${p.version}  ${data.runs[p.run].id}${p.failed ? " FAILED" : ""}`);
+			}
+			continue;
+		}
 		const sorted = spec.statistic === "cv" ? ", sorted by spread (cv)" : panel.against ? `, × ${View.ratioName(spec, panel)}` : "";
 		lines.push(`\n${panel.environment} · ${panel.database} · ${panel.route} · ${View.METRICS[spec.metric].label} (${View.METRICS[spec.metric].unit})${sorted}`);
 		for (const p of panel.rows) {

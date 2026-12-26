@@ -1,5 +1,8 @@
-"""Writes results/<run>.json next to a run's TSV. usage: record.py start <json> <failed> | finish <json> <status> <failed>"""
-import datetime, json, os, re, subprocess, sys, tarfile
+"""Writes results/<run>.json next to a run's TSV. usage: record.py start <json> <failed> | finish <json> <status> <failed> | summarize <json>"""
+import collections, datetime, json, os, re, statistics, subprocess, sys, tarfile
+
+SUMMARISED = ("rps", "p99_ms", "binary_bytes")
+FAILURES = ("oom_kills", "limit_hits", "exited")
 
 env = os.environ.get
 
@@ -82,6 +85,8 @@ def start(path, failed):
         "connections": int(env("REC_CONNS")),
         "pool": int(env("REC_POOL")),
         "memory_limit": env("REC_MEM"),
+        "memory_swap": "0",
+        "memory_sampling": {"image": env("REC_SAMPLER_IMAGE"), "interval_ms": 100},
         "app_cpu": env("REC_APP_CPU"),
         "started": now(),
         "finished": None,
@@ -107,10 +112,43 @@ def start(path, failed):
     write(path, record)
 
 
-def finish(path, status, failed):
+def readings(tsv):
+    with open(tsv) as handle:
+        header, *lines = handle.read().splitlines()
+    for line in lines:
+        cells = line.split("\t")
+        if header.startswith("round\t"):
+            turn, name, route, metric, value = cells
+            yield name, route, metric, turn, float(value)
+        else:
+            base, experiment, route, turn, side, value = cells
+            route, _, metric = route.partition("/")
+            if metric:
+                used, requests = map(float, value.split())
+                yield base if side == "base" else f"{base}.{experiment}", route, metric, turn, used / requests
+
+
+def summary(tsv):
+    values = collections.defaultdict(list)
+    failures = []
+    for name, route, metric, turn, value in readings(tsv):
+        if metric in FAILURES:
+            failures.append({"implementation": name, "route": route, "round": int(turn), "reason": metric, "count": int(value)})
+        elif metric.endswith("_bytes") or metric in SUMMARISED:
+            values[name, route, metric].append(value)
+    measured = {}
+    for (name, route, metric), xs in values.items():
+        measured.setdefault(name, {}).setdefault(route, {})[metric] = {"median": statistics.median(xs), "min": min(xs), "max": max(xs), "rounds": len(xs)}
+    return {"measured": measured, "failures": failures}
+
+
+def summarize(path, status=None, failed=None):
     with open(path) as handle:
         record = json.load(handle)
-    record.update(status=status, failed=failed.split(), finished=now())
+    record.update(summary(path.removesuffix(".json") + ".tsv"))
+    if status:
+        broke = [f["implementation"] for f in record["failures"]]
+        record.update(status=status, failed=list(dict.fromkeys(failed.split() + broke)), finished=now())
     write(path, record)
 
 
@@ -120,4 +158,4 @@ def write(path, record):
         handle.write("\n")
 
 
-{"start": start, "finish": finish}[sys.argv[1]](*sys.argv[2:])
+{"start": start, "finish": summarize, "summarize": summarize}[sys.argv[1]](*sys.argv[2:])

@@ -7,10 +7,15 @@
 		"$schema": { "type": "string" },
 		"title": { "type": "string", "default": "Benchmark results", "description": "The question the view answers." },
 		"answer": { "type": "string", "default": "", "description": "Short caption with the answer, shown under the title." },
-		"chart": { "enum": ["trend", "latest", "ratio", "distribution"], "default": "latest", "description": "trend falls back to latest where nothing has two comparable sessions." },
+		"chart": { "enum": ["trend", "latest", "ratio", "distribution", "scatter"], "default": "latest", "description": "trend falls back to latest where nothing has two comparable sessions. scatter draws metric across and yMetric up." },
 		"metric": {
-			"enum": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "warm_rss_bytes", "rss_bytes", "binary_bytes", "image_bytes"],
+			"enum": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
 			"default": "app_cpu_us"
+		},
+		"yMetric": {
+			"enum": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
+			"default": "load_rss_bytes",
+			"description": "The vertical axis of chart scatter. Ignored by other charts."
 		},
 		"statistic": { "enum": ["median", "cv"], "default": "median", "description": "cv draws the spread itself. Only with trend or latest and no baseline." },
 		"baseline": { "type": ["string", "null"], "default": null, "description": "Implementation id. Required by ratio unless filters.kinds is only experiment, which compares each with its own base. Turns trend into a ratio trend." },

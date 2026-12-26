@@ -10,9 +10,13 @@ listing = '. ./versions.sh; printf "%s\\n" "${POSTGRES_VERSIONS[@]}" "${SQLITE_V
 rows = subprocess.run(["bash", "-c", listing], capture_output=True, text=True, check=True).stdout.splitlines()
 label = {r.split("|")[0]: r.split("|")[4] for r in rows}
 med = lambda v, r, m: statistics.median(data[v][r, m])
-order = sorted(data, key=lambda v: med(v, "book", "app_cpu_us"))
+ROUTES = ("health", "book", "list", "write")
+FAILURES = ("oom_kills", "limit_hits", "exited")
+failures = {v: sorted({f"{m} on {r}" for r, m in data[v] if m in FAILURES}) for v in data}
+complete = [v for v in data if all(data[v].get((r, "app_cpu_us")) for r in ROUTES) and data[v].get(("idle", "rss_bytes"))]
+order = sorted(complete, key=lambda v: med(v, "book", "app_cpu_us"))
 
-print(f"\nMedians of {max(len(x['book', 'rps']) for x in data.values())} turns. CPU is app CPU per request, in µs. Memory is process RSS.\n")
+print(f"\nMedians of {max((len(data[v]['book', 'rps']) for v in order), default=0)} turns. CPU is app CPU per request, in µs. Memory is process RSS.\n")
 custom = [v for v in order if "pg-wire.ts" in label.get(v, v)]
 def table(versions):
     print("| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |")
@@ -22,9 +26,37 @@ def table(versions):
         print(f"| {label.get(v, v)} | {cpu} | {med(v, 'book', 'rps'):,.0f} | {med(v, 'book', 'p99_ms'):.2f} ms | {med(v, 'idle', 'rss_bytes') / 1e6:.1f} MB "
               f"| {max(med(v, r, 'warm_rss_bytes') for r in ('health', 'book', 'list', 'write')) / 1e6:.1f} MB | {med(v, 'idle', 'binary_bytes') / 1e6:.1f} MB |")
 table([v for v in order if v not in custom])
+for v in sorted(set(data) - set(order)):
+    print(f"| {label.get(v, v)} | failed: {', '.join(failures[v]) or 'incomplete'} |" + " |" * 8)
 if custom:
     print("\nSame code and this repo's own Postgres driver, pg-wire.ts:\n")
     table(custom)
+
+def megabytes(v, route, metric):
+    xs = data[v].get((route, metric))
+    return f"{statistics.median(xs) / 1e6:.1f}" if xs else "-"
+
+
+def spread(v, route, metric):
+    xs = data[v].get((route, metric))
+    return f"{statistics.median(xs) / 1e6:.1f} ({min(xs) / 1e6:.1f}-{max(xs) / 1e6:.1f})" if xs else "-"
+
+
+if any(m == "load_rss_bytes" for v in data for _, m in data[v]):
+    print("\nMemory in MB, median of the turns. Process RSS (anonymous and mapped file pages): idle after warm-up, then steady/peak under load on each route.")
+    print("The last column is the container's high-water mark (cgroup memory.peak, which adds page cache and kernel memory).\n")
+    print("| Version | idle | health | book | list of 20 | write | book peak, range over turns | container peak |")
+    print("|---|---|---|---|---|---|---|---|")
+    for v in order + sorted(set(data) - set(order)):
+        cells = " | ".join(f"{megabytes(v, r, 'load_rss_bytes')} / {megabytes(v, r, 'peak_rss_bytes')}" for r in ROUTES)
+        print(f"| {label.get(v, v)} | {megabytes(v, 'idle', 'warm_idle_rss_bytes')} | {cells} | {spread(v, 'book', 'peak_rss_bytes')} | {megabytes(v, 'idle', 'cgroup_peak_bytes')} |")
+
+if any(failures.values()):
+    print("\nFailures: a kill at the memory limit, a limit hit or an exit.\n")
+    for v, what in failures.items():
+        if what:
+            print(f"- {label.get(v, v)}: {', '.join(what)}")
+
 
 def middle(xs):
     """95% range of the median: drop the same number of turns from each end (sign test)."""
