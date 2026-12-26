@@ -6,7 +6,7 @@ COPY ts/*.ts ts/tsconfig.json ./
 ARG ENTRY=deno.ts
 RUN bun build --target=node --format=esm --minify $ENTRY --outfile /app.mjs
 
-FROM denoland/deno:2.9.9 AS build
+FROM denoland/deno:2.9.10 AS build
 WORKDIR /src
 COPY --from=bundle /app.mjs .
 ARG FLAGS=

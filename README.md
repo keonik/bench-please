@@ -80,7 +80,7 @@ and the database and load generator should have room. Median over the versions, 
 | Blood | v0.0.19 (measured on 23 December, see [Blood](#blood)) | pkg/http, pkg/pg, pkg/bsqlite, pkg/sql | that tag, commit `2d107f1` |
 | Postgres | 19.0 (`postgres:19-alpine`) | SQLite | whatever each library bundles |
 
-Everything is the latest stable release on 18 December 2026, except Perry's main branch and Blood (released 22 December). Java and GraalVM stay on 25 because no newer GraalVM is out and both Java rows should share a JDK.
+Everything is the latest stable release on 18 December 2026, except Perry's main branch and Blood (released 22 December). Java stays on the 25 LTS so that both Java rows share a JDK. The native row uses Oracle GraalVM 25.0.4; GraalVM Community has newer 25.x releases, which are a different edition and are not measured.
 
 ### Postgres, with drivers you would ship (one core, servers)
 

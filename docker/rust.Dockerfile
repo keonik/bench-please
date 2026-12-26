@@ -1,4 +1,6 @@
 FROM rust:1.100.1-trixie AS build
+ENV RUSTUP_TOOLCHAIN=1.101.0
+RUN rustup toolchain install 1.101.0 --profile minimal
 WORKDIR /src
 COPY rust/ ./
 ARG SERVER=axum

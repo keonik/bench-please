@@ -6,7 +6,7 @@ RUN bun install --frozen-lockfile --production
 FROM debian:trixie-slim AS build
 ENV TSN_NO_TELEMETRY=1 DO_NOT_TRACK=1
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc libc6-dev && rm -rf /var/lib/apt/lists/*
-ARG TSN_VERSION=v0.5.3
+ARG TSN_VERSION=v0.7.0
 RUN A=$(uname -m) && curl -fsSLO "https://github.com/typenoon/tsn/releases/download/$TSN_VERSION/tsn-linux-$A.tar.gz" \
 	&& curl -fsSL "https://github.com/typenoon/tsn/releases/download/$TSN_VERSION/SHA256SUMS.txt" | grep "tsn-linux-$A.tar.gz" | sha256sum -c - \
 	&& mkdir /opt/tsn && tar -xzf "tsn-linux-$A.tar.gz" -C /opt/tsn --strip-components=1 && rm "tsn-linux-$A.tar.gz"

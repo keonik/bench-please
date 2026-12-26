@@ -25,7 +25,7 @@ As of 2026-12-23. Code: `blood/`, built by `docker/blood.Dockerfile`. [Blood](ht
   as the library's docs direct. Statements are named and prepared once per connection.
 - **SQLite:** `sql.sqlite` with its default single connection, WAL and `synchronous = normal`, queried on the server thread.
 - **JSON:** `@derive(std.Json)`.
-- **Build:** release with `--lto=full`. Release builds keep integer overflow checks, which the Rust and Go builds don't have.
+- **Build:** release with `--lto=full`, which compiles through Clang at `-O3`, so `--opt 3` changes nothing. Release builds keep integer overflow checks, which the Rust and Go builds don't have.
 
 ## One change to the database
 
@@ -81,4 +81,4 @@ Change in CPU per request against the applied build, 10 paired turns
 
 ## Not tried
 
-Profile-guided builds, `--opt 3`, prepared `sql.Stmt` values held across requests, the library's lower-level `Handler` server, and `std.sys.Uring`.
+Profile-guided builds, prepared `sql.Stmt` values held across requests, the library's lower-level `Handler` server, and `std.sys.Uring`.
