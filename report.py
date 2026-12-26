@@ -26,6 +26,8 @@ def table(versions):
         print(f"| {label.get(v, v)} | {cpu} | {med(v, 'book', 'rps'):,.0f} | {med(v, 'book', 'p99_ms'):.2f} ms | {med(v, 'idle', 'rss_bytes') / 1e6:.1f} MB "
               f"| {max(med(v, r, 'warm_rss_bytes') for r in ('health', 'book', 'list', 'write')) / 1e6:.1f} MB | {med(v, 'idle', 'binary_bytes') / 1e6:.1f} MB |")
 table([v for v in order if v not in custom])
+for v in sorted(set(data) - set(order)):
+    print(f"| {label.get(v, v)} | failed: {', '.join(failures[v]) or 'incomplete'} |" + " |" * 8)
 if custom:
     print("\nSame code and the same hand-written Postgres client. Compare these rows only with each other:\n")
     table(custom)

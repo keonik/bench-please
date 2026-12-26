@@ -19,6 +19,8 @@ def table(path):
 
 
 def find(container):
+    if not container:
+        return None
     for pattern in (f"system.slice/docker-{container}.scope", f"docker/{container}", f"**/*{container}*"):
         found = glob.glob(f"{CGROUPS}/{pattern}", recursive=True)
         if found:
