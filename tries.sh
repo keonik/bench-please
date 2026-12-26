@@ -34,11 +34,36 @@ REC_SCRIPT=tries.sh REC_COMMAND=$command REC_ROUNDS=$pairs REC_SECONDS=$seconds 
 trap 'finish aborted; cleanup' EXIT
 row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$base" "$id" "$1" "$2" "$3" "$4" >>"$OUT"; }
 slice() {
-	local side=$1 route=$2 before n URL; shift 2
+	local side=$1 route=$2 before n URL memory; shift 2
+	[ -z "$dead" ] || return 0
 	if [ "$side" = base ]; then use 0; else use 1; fi
-	before=$(app_cpu)
+	before=$(app_cpu) || { died "$route" "$pair" "$side"; return 0; }
+	sampler begin >/dev/null
 	n=$(send_load -z "${seconds}s" "${@/\/\/SLOT/$URL}" | python3 -c 'import json, sys; print(sum(json.load(sys.stdin)["statusCodeDistribution"].values()))')
+	memory=$(sampler end)
+	memory_rows "$route" "$pair" "$side" "$memory"
+	if gone "$memory"; then died "$route" "$pair" "$side"; return 0; fi
 	row "$route" "$pair" "$side" "$(($(app_cpu) - before)) $n"
+}
+memory_rows() {
+	local kv
+	for kv in $4; do
+		case $kv in alive=* | limit_hits=0 | oom_kills=0) ;; *) row "$1/${5-}${kv%=*}" "$2" "$3" "${kv#*=} 1" ;; esac
+	done
+}
+died() {
+	row "$1/$(why_gone)" "$2" "$3" "1 1"
+	on_app logs "$APP" 2>&1 | tail -5
+	dead=1
+}
+boot() {
+	local side=$1 memory
+	use "$2"
+	if ! start "$3" "$4"; then died start 0 "$side"; return 0; fi
+	every_route warm
+	memory=$(sampler total)
+	if gone "$memory"; then died warmup 0 "$side"; return 0; fi
+	memory_rows warmup 0 "$side" "${memory% cgroup_peak_bytes=*}"
 }
 take_turns() {
 	for pair in $(seq "$pairs"); do
@@ -50,11 +75,18 @@ for p in "${plan[@]}"; do
 	IFS='|' read -r base id benv env <<<"$p"
 	echo "$(date +%H:%M) $base.$id"
 	if [ "$db" = postgres ]; then sql -c 'truncate reviews' -c checkpoint; fi
-	use 0; start "$base" "$benv" || exit 1; every_route warm
-	use 1; start "$base.$id" "$env" || exit 1; every_route warm
-	URL=//SLOT; every_route take_turns
-	use 0; row memory 0 base "$(mem) 1"
-	use 1; row memory 0 try "$(mem) 1"
+	dead=''
+	boot base 0 "$base" "$benv"
+	[ -n "$dead" ] || boot try 1 "$base.$id" "$env"
+	if [ -z "$dead" ]; then
+		use 0; memory_rows idle 0 base "$(sampler now)" warm_idle_
+		use 1; memory_rows idle 0 try "$(sampler now)" warm_idle_
+		URL=//SLOT; every_route take_turns
+	fi
+	if [ -z "$dead" ]; then
+		use 0; row memory 0 base "$(mem) 1"
+		use 1; row memory 0 try "$(mem) 1"
+	fi
 	on_app rm -f bp-app-0 bp-app-1 >/dev/null
 done
 finish complete
