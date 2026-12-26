@@ -2,17 +2,17 @@
 type: subsystem
 summary: "Blood: a pre-alpha language with its own HTTP server, Postgres client and SQLite, measured on a laptop and on one-core servers."
 status: active
-date: 2026-12-23
+date: 2026-12-26
 ---
 
 # Blood
 
-As of 2026-12-23. Code: `blood/`, built by `docker/blood.Dockerfile`. [Blood](https://blood-lang.org) is
+As of 2026-12-26. Code: `blood/`, built by `docker/blood.Dockerfile`. [Blood](https://blood-lang.org) is
 [pre-alpha](https://github.com/anomalyco/blood): it says itself that nothing is stable and its cryptography and TLS are unaudited.
 
 ## What it offers
 
-- **Compiler:** [v0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), released 2026-12-22, for macOS arm64 and Linux x86-64 and arm64.
+- **Compiler:** [v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), for macOS arm64 and Linux x86-64 and arm64.
   The x86-64 build needs a Haswell or Zen CPU. The Dockerfile pins the version and each archive's SHA-256.
 - **Libraries**, from the compiler's own repository and locked to that tag's commit in `blood/package.lock`: `pkg/http` (server and router),
   `pkg/pg` with `pkg/sql/pg` (Postgres client and pool), and `pkg/bsqlite` with `pkg/sql/sqlite`.
@@ -35,11 +35,12 @@ on Blood's own copy. No other version's database changes. The queries here are p
 
 ## Server results
 
-One-core Hetzner run of 23 December 2026, Blood alone. The rows are in the [README's tables](../README.md#blood), with what differs from the
-18 December session. Data: [Postgres](../results/2026-12-23-1420-postgres-x86_64.tsv),
-[SQLite](../results/2026-12-23-1432-sqlite-x86_64.tsv). The experiments below were not rerun on servers.
+One-core Hetzner run of 26 December 2026 on v0.0.23, interleaved with every other version. The rows are in the [README's tables](../README.md#blood).
+Data: [Postgres](../results/2026-12-26-1024-postgres-x86_64.tsv), [SQLite](../results/2026-12-26-1245-sqlite-x86_64.tsv). The experiments below were not rerun on servers.
 
 ## Laptop results
+
+Measured on v0.0.19, 23 December.
 
 A local smoke test, not a benchmark: an M4 Max (arm64), with the service, Postgres and the load generator in one Docker VM of 8 CPUs, and
 other containers idling on the same machine (load average about 2 to 6). Median of 15 turns of 3 s, service CPU per request in µs, lower is better.

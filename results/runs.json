@@ -442,5 +442,39 @@
 			"blood": "0.0.19"
 		},
 		"note": "From a PR 11 commit that was dropped before merge. The agent-* rows are builds that are not in the repo any more."
+	},
+	"2026-12-26-1024-postgres-x86_64": {
+		"commit": "28c0456",
+		"versions": {
+			"bun": "canary",
+			"deno": "2.9.10",
+			"node": "26.15.1",
+			"tsn": "0.7.0",
+			"scriptc": "0.6.0",
+			"perry": "main e8516c3",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.23"
+		}
+	},
+	"2026-12-26-1245-sqlite-x86_64": {
+		"commit": "28c0456",
+		"versions": {
+			"bun": "canary",
+			"deno": "2.9.10",
+			"node": "26.15.1",
+			"tsn": "0.7.0",
+			"scriptc": "0.6.0",
+			"perry": "main e8516c3",
+			"go": "1.27.5",
+			"rust": "1.100.1",
+			"dotnet": "11.0",
+			"java": "25",
+			"graalvm": "25.0.4",
+			"blood": "0.0.23"
+		}
 	}
 }

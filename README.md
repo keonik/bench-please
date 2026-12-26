@@ -17,23 +17,100 @@ The question it answers: if you compile TypeScript to a single binary, how close
 
 **[Explore every run over time](https://keonik.github.io/bench-please/results/)**; rebuild the page after a run with `bun scripts/results/build.js`.
 
-## Results on servers, one core (Hetzner CCX, 18 December 2026)
-
-**Rows marked † (Blood) were measured on their own on 23 December,** not beside the others. Read [what that changes](#blood) before comparing them.
+## Results on servers, one core (Hetzner CCX, 26 December 2026)
 
 Each service is pinned to **one dedicated CPU** on its own server, with the database and the load generator on other servers, as in
-[the playbook](wiki/playbook-three-servers.md). Run on `keonik/one-core-results` with `./bench.sh --rounds 10` (Postgres) and
-`./bench.sh --db sqlite --rounds 10` (SQLite). **Every number is the median of 10 turns of 3 s per route**, after 15 s of warm-up per route,
-with every version taking short turns in a random order. CPU per request is in µs, lower is better, and tables are sorted by `book`.
+[the playbook](wiki/playbook-three-servers.md). Run with `./bench.sh --rounds 5` and `./bench.sh --db sqlite --rounds 5`.
+**Every number is the median of 5 turns of 3 s per route** (the 18 December run used 10), after 15 s of warm-up per route, with every version,
+Blood included, taking short turns in a random order in one session. CPU per request is in µs, lower is better, and tables are sorted by `book`.
+[The spread of the 5 turns](#how-much-the-numbers-move) shows how much of a gap is noise.
 
 | | Service | Database | Load generator |
 |---|---|---|---|
 | Postgres run | CCX13 (2 dedicated vCPU, 8 GB), pinned to CPU 1, CPU 0 left for the system | CCX23 (4 dedicated vCPU, 16 GB), Postgres 19.0, `shared_buffers=256MB` | CCX13 (2 dedicated vCPU, 8 GB), [oha](https://github.com/hatoo/oha) 1.17.0, 64 connections |
 | SQLite run | CCX13, pinned to CPU 1 | none: the database file is on the service's disk | CCX13 |
 
-All servers are in Helsinki (hel1) on one private network, AMD EPYC-Milan, Ubuntu 24.04, Docker 29.10.2. Only SSH from the machine that drove the run was open to the internet.
-The Hetzner project allows 8 dedicated vCPUs at once, which is why the Postgres run uses 2 + 4 + 2 CPUs and the runs happened one after the other. The images were built
-once, on GitHub's x86-64 runners, checked with `parity.sh` (40 of 40 requests the same as Go's `net/http`, for every version) and loaded onto the service server, so the servers only measured.
+All servers are in Helsinki (hel1) on one private network, AMD EPYC-Milan, Ubuntu 24.04, Docker 29.10.2. Only SSH from the machine that started the run was
+open to the internet, and a fourth small server ran the script. The images were built on GitHub's x86-64 runners, each checked there with `parity.sh`
+against the conformance suite, and loaded onto the service server, so the servers only measured.
+
+**Do not compare these numbers with the 18 December ones directly.** Most rows measure 25% to 45% cheaper, including stacks whose code and
+runtime did not change (Node and Go's `net/http`), so most of that is the new servers or the session, not the version bumps. From this run on, two
+[frozen control images](wiki/subsystem-measurement.md) (Rust with axum, and Node on `node:http`) run in every session and are never rebuilt, so a later
+session can be compared against them.
+
+### How much the numbers move
+
+The frozen controls are built from the same code as the `rust-axum` and `node-portable` rows, so the gap between each pair is noise: **up to 2%.** Across
+the 5 turns of one version, the highest and lowest turn are typically 2% to 3% apart and at worst 11%. Treat gaps smaller than a few percent as ties.
+
+The range below is the lowest and highest of the 5 turns, CPU per request in µs.
+
+<details><summary>Postgres spread</summary>
+
+| Version | book | list of 20 | write | 200s |
+|---|---|---|---|---|
+| Rust: ntex + tokio-postgres | 27.5-28.2 | 41.5-41.9 | 51.9-52.7 | 99.99% |
+| Rust: axum + tokio-postgres | 27.9-28.3 | 40.4-41.3 | 50.6-51.7 | 99.99% |
+| Frozen control: Rust: axum + tokio-postgres | 28.1-28.9 | 41.3-41.6 | 50.4-52.8 | 99.99% |
+| Deno: Deno.serve + postgres (npm) | 33.4-36.7 | 57.4-59.0 | 56.2-58.0 | 99.99% |
+| Java JIT: Vert.x + its Postgres client | 33.6-34.3 | 46.3-51.6 | 63.2-65.2 | 99.99% |
+| Node: uWebSockets.js + postgres (npm) | 34.6-37.9 | 53.9-54.6 | 52.9-54.8 | 99.99% |
+| Bun AOT: node:http + pg-wire.ts | 35.1-35.7 | 49.1-50.6 | 55.3-56.3 | 99.99% |
+| scriptc: node:http + pg-wire.ts | 35.2-36.0 | 57.1-58.1 | 52.0-53.1 | 99.99% |
+| Bun without --aot: Bun.serve + Bun.SQL | 35.2-37.1 | 51.0-52.6 | 54.2-55.2 | 99.99% |
+| Bun AOT: Bun.serve + Bun.SQL | 35.8-36.5 | 49.8-50.5 | 52.8-54.2 | 99.99% |
+| Bun AOT: Hono + Bun.SQL | 36.1-37.1 | 50.8-51.4 | 53.6-54.3 | 99.99% |
+| Bun AOT: Elysia + Bun.SQL | 37.2-37.9 | 52.1-53.6 | 55.4-56.5 | 99.99% |
+| Frozen control: Node: node:http + pg-wire.ts | 37.8-39.2 | 58.5-61.1 | 59.4-62.4 | 99.99% |
+| tsn: node:http + pg-wire.ts | 38.1-38.7 | 61.1-62.9 | 60.0-61.1 | 99.99% |
+| Go: Fiber + pgx | 38.0-38.6 | 62.3-66.2 | 65.7-66.2 | 99.99% |
+| Node: node:http + pg-wire.ts | 37.8-39.1 | 59.8-61.2 | 59.5-62.4 | 99.99% |
+| Java native (GraalVM): Vert.x + its Postgres client | 39.5-39.9 | 60.4-64.4 | 74.0-74.7 | 99.99% |
+| Bun AOT: node:http + postgres (npm) | 40.3-40.5 | 57.0-58.6 | 59.5-61.0 | 99.99% |
+| C# JIT: ASP.NET Core + Npgsql | 40.8-41.8 | 66.4-70.2 | 70.3-76.8 | 99.99% |
+| Node: node:http + postgres (npm) | 41.2-45.4 | 57.1-61.8 | 60.0-62.6 | 99.99% |
+| C# Native AOT: ASP.NET Core + Npgsql | 43.0-44.6 | 75.2-77.8 | 75.4-81.3 | 99.99% |
+| Go: net/http + pgx | 46.6-47.2 | 74.5-76.4 | 75.7-76.6 | 99.99% |
+| tsn: node:http + postgres (npm) | 46.1-47.9 | 74.1-74.7 | 73.9-76.8 | 99.99% |
+| Deno: node:http + pg-wire.ts | 48.0-51.3 | 73.0-75.0 | 75.1-76.4 | 99.99% |
+| Node: node:http + pg | 48.3-51.6 | 92.7-94.3 | 77.2-81.4 | 99.99% |
+| Blood: pkg/http + sql.pg | 60.9-62.1 | 82.1-83.7 | 97.9-98.7 | 99.99% |
+| Perry: node:http + pg-wire.ts | 65.3-65.8 | 131.8-134.1 | 112.8-113.5 | 99.98% |
+| Perry: node:http + pg | 143.5-144.6 | 264.9-268.5 | 266.2-269.9 | 99.99% |
+| Perry: node:http + postgres (npm) | 147.5-149.7 | 638.7-644.4 | 274.9-279.0 | 100.00% |
+
+</details>
+
+<details><summary>SQLite spread</summary>
+
+| Version | book | list of 20 | write | 200s |
+|---|---|---|---|---|
+| Frozen control: Rust: axum + rusqlite | 20.8-21.0 | 35.5-36.1 | 36.7-37.4 | 99.99% |
+| Rust: ntex + rusqlite | 20.7-21.4 | 35.3-36.6 | 35.7-36.6 | 99.99% |
+| Rust: axum + rusqlite | 20.9-21.2 | 35.2-36.1 | 37.0-37.9 | 99.99% |
+| Bun AOT: Bun.serve + bun:sqlite | 22.0-23.0 | 43.6-45.5 | 40.2-41.5 | 99.99% |
+| Node: uWebSockets.js + node:sqlite | 22.4-22.7 | 53.6-54.3 | 41.0-41.9 | 99.99% |
+| Bun without --aot: Bun.serve + bun:sqlite | 22.3-23.2 | 43.8-44.6 | 40.3-42.1 | 99.99% |
+| Blood: pkg/http + sql.sqlite (bsqlite) | 22.4-23.0 | 48.7-49.6 | 55.8-57.2 | 99.99% |
+| Bun AOT: Hono + bun:sqlite | 23.3-23.8 | 46.5-47.0 | 42.0-43.3 | 99.99% |
+| Bun AOT: node:http + node:sqlite | 23.2-23.9 | 46.5-48.8 | 43.2-45.3 | 99.99% |
+| Bun AOT: Elysia + bun:sqlite | 23.7-24.0 | 46.5-47.5 | 43.0-43.6 | 99.99% |
+| scriptc: node:http + node:sqlite | 23.7-24.6 | 56.0-58.3 | 40.0-41.3 | 99.99% |
+| Go: Fiber + zombiezen | 24.0-24.2 | 49.6-51.3 | 43.7-45.2 | 99.99% |
+| Java JIT: Vert.x + sqlite-jdbc | 24.2-25.2 | 59.2-60.8 | 45.5-47.3 | 99.99% |
+| Go: Fiber + mattn (cgo) | 24.6-25.7 | 58.4-59.7 | 44.6-45.5 | 99.99% |
+| Deno: Deno.serve + node:sqlite | 25.1-25.4 | 72.5-75.9 | 46.7-47.1 | 99.99% |
+| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 25.5-26.9 | 59.1-60.7 | 45.4-45.7 | 99.99% |
+| tsn: node:http + node:sqlite | 27.4-27.7 | 45.9-46.8 | 51.5-53.3 | 99.99% |
+| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 27.0-28.5 | 61.7-63.7 | 46.1-47.1 | 99.99% |
+| Frozen control: Node: node:http + node:sqlite | 27.8-29.6 | 58.4-60.1 | 51.4-56.0 | 99.99% |
+| Java native (GraalVM): Vert.x + sqlite-jdbc | 27.5-28.3 | 57.8-59.5 | 53.0-55.7 | 99.99% |
+| Node: node:http + node:sqlite | 27.8-28.6 | 57.9-59.6 | 52.3-54.8 | 99.99% |
+| Go: net/http + zombiezen | 29.4-30.3 | 54.2-55.3 | 52.0-54.0 | 99.99% |
+| Perry: node:http + node:sqlite | 52.6-55.1 | 99.9-103.3 | 109.3-115.3 | 99.99% |
+
+</details>
 
 ### What the checks show
 
@@ -44,71 +121,72 @@ and the database and load generator should have room. Median over the versions, 
 
 | Route | Service | Database | Load generator |
 |---|---|---|---|
-| health | 1.01 (1.01-1.02) | 0.01 (0.01-0.01) | 0.91 (0.37-1.08) |
-| book | 1.02 (1.00-1.03) | 0.81 (0.20-1.29) | 0.45 (0.19-0.66) |
-| list | 1.02 (0.98-1.05) | 0.88 (0.10-1.48) | 0.42 (0.14-0.61) |
-| write | 1.02 (0.38-1.03) | 1.76 (0.43-2.75) | 0.32 (0.16-0.47) |
+| health | 0.92 (0.77-1.01) | 0.01 (0.01-0.01) | 1.13 (0.71-1.15) |
+| book | 1.01 (0.80-1.01) | 1.40 (0.29-1.80) | 0.66 (0.26-0.90) |
+| list | 1.01 (0.92-1.03) | 1.46 (0.12-2.05) | 0.62 (0.16-0.89) |
+| write | 1.01 (0.34-1.02) | 2.70 (0.55-2.87) | 0.49 (0.20-0.55) |
 
 **SQLite** (no database server, load generator 2 CPUs):
 
 | Route | Service | Database | Load generator |
 |---|---|---|---|
-| health | 1.01 (1.01-1.02) | 0.00 (0.00-0.00) | 0.95 (0.37-1.05) |
-| book | 1.02 (0.97-1.02) | 0.00 (0.00-0.00) | 0.67 (0.29-0.85) |
-| list | 1.02 (0.99-1.02) | 0.00 (0.00-0.00) | 0.45 (0.26-0.79) |
-| write | 0.93 (0.86-0.99) | 0.00 (0.00-0.00) | 0.36 (0.22-0.54) |
+| health | 0.91 (0.75-1.01) | 0.00 (0.00-0.00) | 1.13 (0.70-1.15) |
+| book | 1.01 (0.92-1.01) | 0.00 (0.00-0.00) | 1.07 (0.53-1.12) |
+| list | 1.01 (1.00-1.01) | 0.00 (0.00-0.00) | 0.73 (0.43-1.06) |
+| write | 0.97 (0.96-1.00) | 0.00 (0.00-0.00) | 0.60 (0.32-0.74) |
 
-- **The service is the bottleneck.** It runs at 1.0 of its 1 CPU on `health`, `book` and `list` for every version. On `write` it sits at 0.9 to 1.0 on SQLite; on Postgres a few versions (Perry, Java) show 0.4 to 0.9 there, which means they were waiting rather than computing.
-- **The 2-CPU load generator was never close to its limit:** at most 1.08 of 2 CPUs on Postgres and 1.05 on SQLite, so the planned swap to a 4-CPU load generator was not needed. (It is measured as the busy time of the whole machine, so it includes a little for Docker.)
-- **The Postgres server was not the bottleneck either:** at most 2.75 of its 4 CPUs (Rust, which makes the most requests), usually 0.4 to 2.0. This is the difference from the first server run, whose 2-CPU database held most versions back.
-- Compared with the laptop, CPU per request is **roughly 4 to 8 times higher on the servers.** Even `health`, which touches no database, costs 22 to 80 µs here, against 3 to 17 on the laptop: every request now crosses a real network on a 2-CPU virtual machine. That is probably also why, on SQLite, versions sit closer together on `book` than they do on the laptop: a large part of each request is network work. Compare rows within one table, not with the laptop tables.
-- The 95% range of each median is printed by `python3 report.py <file>`. With 10 turns it runs from the second-lowest to the second-highest turn. The median `book` range is about 4% wide on both databases; the widest are Node `pg` on Postgres (12.7%), and C# Native AOT (16.6%) and scriptc (14.4%) on SQLite, so treat gaps smaller than that as ties.
-- On Postgres the memory columns come from the first launch of the run, which measured memory over three starts of each version; the rounds were restarted with `--no-memory` after the first launch was cut short. On SQLite one launch measured both.
+- **On `book` and `list` the service is the bottleneck** at 1.0 of its 1 CPU, except Java (0.80 on a Postgres lookup, 0.89 for its native build).
+- **On `health` many versions were not saturated** (as low as 0.75 of a CPU), while the load generator used about 1.1 of its 2 CPUs. Read the `health`
+  column as measured under less than full load.
+- **On Postgres writes Java shows 0.34 to 0.38 of a CPU,** so it was waiting rather than computing.
+- **The Postgres server used at most 2.87 of its 4 CPUs.**
 
 ### Versions used
 
 | Runtime | Version | Libraries | Version |
 |---|---|---|---|
-| Bun | 1.5.0 (revision `9749a871a`) for the Bun rows. They were built with `1.5.0-canary.1+9749a871a`, the same commit that was released as stable 1.5.0 on the day of the run, so the binaries are the same. Stable 1.5.0 also builds the bundles for Node, Deno, tsn and Perry | Bun.SQL, bun:sqlite | built in |
+| Bun | 1.5.0 (revision `9749a871a`), which also builds the bundles for Node, Deno, tsn and Perry | Bun.SQL, bun:sqlite | built in |
 | Node | 26.15.1 | postgres (npm) / pg / uWebSockets.js | 4.3.0 / 8.23.1 / 20.72.0 |
-| Deno | 2.9.9 | Hono / Elysia | 5.0.3 / 1.4.32 |
-| Go | 1.27.5 | Fiber / pgx / zombiezen / mattn | 3.8.0 / 5.13.0 / 1.4.2 / 1.14.55 |
-| Rust | 1.100.1 | axum / ntex / tokio-postgres / rusqlite / tokio / mimalloc | 0.8.9 / 4.13.2 / 0.7.19 / 0.44.0 / 1.54.2 / 0.1.52 |
+| Deno | 2.9.10 | Hono / Elysia | 5.0.6 / 1.4.34 |
+| Go | 1.27.5 | Fiber / pgx / zombiezen / mattn | 3.8.0 / 5.14.0 / 1.4.2 / 1.14.55 |
+| Rust | 1.101.0 | axum / ntex / tokio-postgres / rusqlite / tokio / mimalloc | 0.8.9 / 4.13.4 / 0.7.19 / 0.44.0 / 1.55.0 / 0.1.52 |
 | .NET | SDK 11.0.101 (Native AOT and JIT) | Npgsql / Microsoft.Data.Sqlite | 11.0.0 / 11.0.1 |
 | Java | Temurin 25.0.5.1 (JIT), GraalVM 25.0.4 (native) | Vert.x / sqlite-jdbc / avaje-jsonb / scram-client | 5.2.5 / 3.55.0.0 / 3.17 / 3.4 |
-| tsn | v0.5.3 | | |
+| tsn | v0.7.0 | | |
 | scriptc | 0.6.0 | | |
-| Perry | main at `0e1107d` (the latest release, v0.5.1665, is much slower, see [its page](wiki/subsystem-perry.md)) | | |
-| Blood | v0.0.19 (measured on 23 December, see [Blood](#blood)) | pkg/http, pkg/pg, pkg/bsqlite, pkg/sql | that tag, commit `2d107f1` |
-| Postgres | 19.0 (`postgres:19-alpine`) | SQLite | whatever each library bundles |
+| Perry | main at `e8516c3` (see [its page](wiki/subsystem-perry.md)) | | |
+| Blood | v0.0.23 | pkg/http, pkg/pg, pkg/bsqlite, pkg/sql | that tag, commit `f3fc22c` |
+| Postgres | 19.0 (`postgres:19-alpine`, pinned by digest) | SQLite | whatever each library bundles |
 
-Everything is the latest stable release on 18 December 2026, except Perry's main branch and Blood (released 22 December). Java stays on the 25 LTS so that both Java rows share a JDK. The native row uses Oracle GraalVM 25.0.4; GraalVM Community has newer 25.x releases, which are a different edition and are not measured.
+Java stays on the 25 LTS so that both Java rows share a JDK. The native row uses Oracle GraalVM 25.0.4; GraalVM Community has newer 25.x releases, which are
+a different edition and are not measured.
 
 ### Postgres, with drivers you would ship (one core, servers)
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| Rust: ntex + tokio-postgres | 22.3 | 40.9 | 59.9 | 64.1 | 24,814 | 3.90 ms | 20.0 MB | 18.0 MB | 3.8 MB |
-| Rust: axum + tokio-postgres | 24.0 | 41.4 | 62.4 | 62.4 | 24,345 | 3.77 ms | 9.4 MB | 11.2 MB | 1.5 MB |
-| Java JIT: Vert.x + its Postgres client | 25.4 | 47.9 | 70.6 | 90.6 | 21,168 | 4.05 ms | 90.5 MB | 118.2 MB | 61.1 MB |
-| Deno: Deno.serve + postgres (npm) | 27.2 | 48.1 | 82.1 | 76.2 | 21,093 | 5.46 ms | 51.6 MB | 128.2 MB | 110.3 MB |
-| Node: uWebSockets.js + postgres (npm) | 22.6 | 56.1 | 88.9 | 86.4 | 18,096 | 5.11 ms | 66.1 MB | 98.0 MB | 161.2 MB |
-| Bun without --aot: Bun.serve + Bun.SQL | 24.6 | 57.8 | 83.4 | 85.0 | 17,600 | 5.58 ms | 26.0 MB | 42.9 MB | 161.5 MB |
-| Bun AOT: Bun.serve + Bun.SQL | 24.5 | 59.9 | 86.2 | 89.5 | 16,968 | 5.34 ms | 25.7 MB | 27.3 MB | 42.9 MB |
-| C# JIT: ASP.NET Core + Npgsql | 26.0 | 60.3 | 98.2 | 104.0 | 16,652 | 5.88 ms | 73.5 MB | 108.4 MB | 113.0 MB |
-| Bun AOT: Elysia + Bun.SQL | 25.4 | 61.9 | 88.3 | 91.7 | 16,426 | 5.46 ms | 34.0 MB | 37.2 MB | 65.4 MB |
-| Bun AOT: Hono + Bun.SQL | 26.1 | 62.2 | 86.5 | 92.4 | 16,372 | 5.60 ms | 26.9 MB | 29.5 MB | 43.2 MB |
-| C# Native AOT: ASP.NET Core + Npgsql | 26.2 | 62.6 | 102.6 | 116.6 | 16,058 | 6.14 ms | 21.7 MB | 41.2 MB | 10.9 MB |
-| Java native (GraalVM): Vert.x + its Postgres client | 32.0 | 63.5 | 98.2 | 125.7 | 15,981 | 5.99 ms | 46.4 MB | 74.3 MB | 87.4 MB |
-| Go: Fiber + pgx | 25.3 | 65.2 | 111.4 | 100.2 | 15,606 | 6.11 ms | 14.1 MB | 21.9 MB | 14.5 MB |
-| Node: node:http + postgres (npm) | 35.4 | 68.5 | 101.0 | 105.7 | 14,850 | 6.25 ms | 70.9 MB | 108.4 MB | 153.8 MB |
-| Bun AOT: node:http + postgres (npm) | 27.9 | 70.8 | 104.4 | 114.8 | 14,365 | 6.21 ms | 31.4 MB | 48.7 MB | 60.9 MB |
-| Go: net/http + pgx | 34.8 | 74.8 | 122.8 | 117.7 | 13,636 | 6.52 ms | 11.6 MB | 18.3 MB | 11.1 MB |
-| Blood: pkg/http + sql.pg † | 22.3 | 75.5 | 100.0 | 119.2 | 13,158 | 9.66 ms | 6.0 MB | 9.2 MB | 2.5 MB |
-| Node: node:http + pg | 36.6 | 83.5 | 140.6 | 141.0 | 12,191 | 9.20 ms | 70.2 MB | 105.1 MB | 153.8 MB |
-| tsn: node:http + postgres (npm) | 37.2 | 87.5 | 129.1 | 141.5 | 11,642 | 7.92 ms | 18.0 MB | 21.0 MB | 12.7 MB |
-| Perry: node:http + pg | 80.3 | 247.2 | 400.5 | 431.7 | 4,148 | 26.84 ms | 25.8 MB | 55.1 MB | 34.3 MB |
-| Perry: node:http + postgres (npm) | 80.5 | 262.5 | 863.6 | 408.2 | 3,904 | 28.77 ms | 25.7 MB | 56.9 MB | 34.0 MB |
+| Rust: ntex + tokio-postgres | 16.5 | 27.9 | 41.7 | 52.5 | 36,137 | 2.35 ms | 19.9 MB | 17.8 MB | 3.8 MB |
+| Rust: axum + tokio-postgres | 16.3 | 28.2 | 41.1 | 51.3 | 35,679 | 2.42 ms | 9.4 MB | 11.2 MB | 1.5 MB |
+| Frozen control: Rust: axum + tokio-postgres | 16.2 | 28.7 | 41.5 | 52.5 | 35,061 | 2.46 ms | 9.4 MB | 11.3 MB | 1.5 MB |
+| Deno: Deno.serve + postgres (npm) | 17.5 | 33.8 | 58.4 | 57.0 | 29,729 | 2.98 ms | 51.3 MB | 125.8 MB | 110.3 MB |
+| Java JIT: Vert.x + its Postgres client | 17.1 | 34.0 | 49.2 | 64.5 | 23,446 | 4.62 ms | 92.7 MB | 121.3 MB | 61.1 MB |
+| Node: uWebSockets.js + postgres (npm) | 15.8 | 35.3 | 54.2 | 53.6 | 28,568 | 3.56 ms | 65.9 MB | 100.1 MB | 161.2 MB |
+| Bun without --aot: Bun.serve + Bun.SQL | 17.0 | 36.2 | 51.4 | 54.7 | 27,784 | 3.76 ms | 23.9 MB | 43.7 MB | 161.1 MB |
+| Bun AOT: Bun.serve + Bun.SQL | 16.9 | 36.3 | 50.1 | 54.0 | 27,751 | 3.61 ms | 25.2 MB | 30.4 MB | 42.9 MB |
+| Bun AOT: Hono + Bun.SQL | 17.4 | 36.7 | 51.1 | 54.0 | 27,446 | 3.28 ms | 26.5 MB | 32.8 MB | 43.2 MB |
+| Bun AOT: Elysia + Bun.SQL | 17.3 | 37.5 | 52.4 | 55.5 | 26,765 | 3.55 ms | 33.3 MB | 42.7 MB | 65.4 MB |
+| Go: Fiber + pgx | 17.2 | 38.4 | 65.8 | 66.2 | 26,213 | 3.88 ms | 13.5 MB | 21.3 MB | 14.3 MB |
+| Java native (GraalVM): Vert.x + its Postgres client | 20.1 | 39.7 | 61.3 | 74.2 | 22,312 | 5.01 ms | 46.1 MB | 64.0 MB | 87.4 MB |
+| Bun AOT: node:http + postgres (npm) | 18.3 | 40.4 | 58.4 | 59.9 | 24,924 | 4.12 ms | 31.5 MB | 49.1 MB | 60.9 MB |
+| C# JIT: ASP.NET Core + Npgsql | 19.3 | 41.4 | 68.6 | 71.4 | 24,257 | 4.39 ms | 73.5 MB | 108.3 MB | 113.0 MB |
+| Node: node:http + postgres (npm) | 21.0 | 42.1 | 58.3 | 60.8 | 23,913 | 5.58 ms | 70.9 MB | 107.0 MB | 153.8 MB |
+| C# Native AOT: ASP.NET Core + Npgsql | 19.9 | 44.1 | 76.2 | 77.5 | 22,822 | 4.52 ms | 21.6 MB | 40.6 MB | 10.9 MB |
+| Go: net/http + pgx | 22.0 | 46.9 | 75.6 | 76.2 | 21,469 | 4.27 ms | 10.7 MB | 17.7 MB | 10.8 MB |
+| tsn: node:http + postgres (npm) | 21.0 | 46.9 | 74.4 | 75.3 | 21,476 | 4.18 ms | 18.3 MB | 21.2 MB | 12.7 MB |
+| Node: node:http + pg | 22.2 | 51.3 | 93.5 | 77.5 | 19,646 | 9.36 ms | 69.9 MB | 107.5 MB | 153.8 MB |
+| Blood: pkg/http + sql.pg | 16.1 | 61.4 | 82.7 | 98.3 | 16,322 | 6.43 ms | 5.4 MB | 9.0 MB | 2.6 MB |
+| Perry: node:http + pg | 38.2 | 144.1 | 266.4 | 267.2 | 7,041 | 14.89 ms | 26.0 MB | 61.6 MB | 36.5 MB |
+| Perry: node:http + postgres (npm) | 37.2 | 148.1 | 641.8 | 277.3 | 6,839 | 15.69 ms | 25.9 MB | 55.0 MB | 36.2 MB |
 
 ### Postgres, same code and same hand-written driver (one core, servers)
 
@@ -116,12 +194,13 @@ Everything is the latest stable release on 18 December 2026, except Perry's main
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| scriptc: node:http + pg-wire.ts | 25.0 | 51.0 | 79.9 | 74.4 | 19,865 | 4.67 ms | 3.5 MB | 5.7 MB | 1.4 MB |
-| Bun AOT: node:http + pg-wire.ts | 27.5 | 55.7 | 82.0 | 88.6 | 18,255 | 4.88 ms | 27.9 MB | 34.4 MB | 42.6 MB |
-| Node: node:http + pg-wire.ts | 36.0 | 64.7 | 98.2 | 101.9 | 15,730 | 5.82 ms | 68.5 MB | 102.9 MB | 153.7 MB |
-| tsn: node:http + pg-wire.ts | 35.9 | 64.8 | 99.9 | 102.1 | 15,708 | 5.64 ms | 13.3 MB | 16.0 MB | 6.4 MB |
-| Deno: node:http + pg-wire.ts | 34.8 | 74.8 | 106.2 | 104.3 | 13,636 | 12.03 ms | 48.4 MB | 146.9 MB | 110.2 MB |
-| Perry: node:http + pg-wire.ts | 79.2 | 111.6 | 186.7 | 207.1 | 9,132 | 11.90 ms | 17.8 MB | 49.4 MB | 22.4 MB |
+| Bun AOT: node:http + pg-wire.ts | 18.4 | 35.6 | 50.0 | 55.7 | 28,284 | 3.48 ms | 27.7 MB | 37.8 MB | 42.6 MB |
+| scriptc: node:http + pg-wire.ts | 17.7 | 36.0 | 57.8 | 52.7 | 27,958 | 2.85 ms | 3.5 MB | 5.3 MB | 1.4 MB |
+| Frozen control: Node: node:http + pg-wire.ts | 21.0 | 38.1 | 59.6 | 59.8 | 26,389 | 4.14 ms | 68.8 MB | 104.3 MB | 153.7 MB |
+| tsn: node:http + pg-wire.ts | 20.9 | 38.4 | 61.7 | 60.4 | 26,234 | 3.48 ms | 13.0 MB | 12.7 MB | 6.4 MB |
+| Node: node:http + pg-wire.ts | 20.8 | 38.8 | 59.9 | 60.7 | 25,959 | 4.01 ms | 68.8 MB | 103.6 MB | 153.7 MB |
+| Deno: node:http + pg-wire.ts | 30.4 | 50.3 | 74.1 | 75.5 | 20,036 | 8.07 ms | 47.8 MB | 145.9 MB | 110.2 MB |
+| Perry: node:http + pg-wire.ts | 38.1 | 65.7 | 133.3 | 113.1 | 15,366 | 6.75 ms | 18.2 MB | 43.2 MB | 24.5 MB |
 
 ### SQLite (one core, servers)
 
@@ -129,46 +208,54 @@ scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is f
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 26.0 | 28.0 | 64.1 | 50.9 | 34,501 | 3.34 ms | 67.9 MB | 103.1 MB | 113.3 MB |
-| Rust: ntex + rusqlite | 22.5 | 28.4 | 42.0 | 40.2 | 35,834 | 2.32 ms | 17.7 MB | 20.9 MB | 5.4 MB |
-| scriptc: node:http + node:sqlite | 24.8 | 29.3 | 67.4 | 46.9 | 34,628 | 3.79 ms | 5.5 MB | 9.3 MB | 3.6 MB |
-| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 26.6 | 29.3 | 67.8 | 53.4 | 32,804 | 3.54 ms | 20.0 MB | 44.2 MB | 10.6 MB |
-| Rust: axum + rusqlite | 24.1 | 34.3 | 60.1 | 61.1 | 29,588 | 2.41 ms | 9.3 MB | 12.9 MB | 3.2 MB |
-| Blood: pkg/http + sql.sqlite (bsqlite) † | 21.9 | 34.4 | 80.8 | 105.7 | 29,510 | 4.14 ms | 8.4 MB | 26.8 MB | 6.2 MB |
-| Bun AOT: Bun.serve + bun:sqlite | 24.4 | 36.2 | 86.4 | 69.7 | 27,992 | 4.40 ms | 23.8 MB | 27.7 MB | 42.2 MB |
-| Bun without --aot: Bun.serve + bun:sqlite | 23.9 | 36.2 | 86.2 | 70.6 | 28,049 | 4.47 ms | 23.1 MB | 37.1 MB | 161.5 MB |
-| Node: uWebSockets.js + node:sqlite | 22.8 | 37.9 | 83.2 | 73.2 | 26,822 | 4.65 ms | 57.2 MB | 75.7 MB | 161.0 MB |
-| Java JIT: Vert.x + sqlite-jdbc | 25.3 | 39.6 | 93.4 | 81.1 | 25,492 | 4.89 ms | 86.9 MB | 116.2 MB | 73.0 MB |
-| Bun AOT: Elysia + bun:sqlite | 25.5 | 39.8 | 95.1 | 76.6 | 25,450 | 4.92 ms | 33.8 MB | 37.0 MB | 65.4 MB |
-| Bun AOT: Hono + bun:sqlite | 25.0 | 40.5 | 95.9 | 80.0 | 25,083 | 5.02 ms | 25.9 MB | 29.7 MB | 42.4 MB |
-| Bun AOT: node:http + node:sqlite | 28.1 | 40.8 | 95.8 | 81.6 | 24,966 | 4.92 ms | 29.1 MB | 36.6 MB | 44.9 MB |
-| Go: Fiber + zombiezen | 25.2 | 42.3 | 83.4 | 80.8 | 24,052 | 5.18 ms | 13.3 MB | 22.3 MB | 14.7 MB |
-| Go: Fiber + mattn (cgo) | 25.4 | 45.2 | 98.5 | 81.3 | 22,498 | 5.56 ms | 13.5 MB | 21.7 MB | 12.6 MB |
-| Deno: Deno.serve + node:sqlite | 26.6 | 46.7 | 113.3 | 91.1 | 21,730 | 3.59 ms | 47.5 MB | 98.4 MB | 110.2 MB |
-| Java native (GraalVM): Vert.x + sqlite-jdbc | 32.2 | 53.8 | 100.4 | 110.0 | 18,866 | 6.69 ms | 49.7 MB | 81.0 MB | 85.5 MB |
-| Go: net/http + zombiezen | 34.3 | 55.5 | 95.9 | 96.6 | 18,314 | 6.86 ms | 10.2 MB | 19.9 MB | 10.7 MB |
-| tsn: node:http + node:sqlite | 36.7 | 56.2 | 87.9 | 103.8 | 18,127 | 6.85 ms | 14.1 MB | 15.6 MB | 7.4 MB |
-| Node: node:http + node:sqlite | 35.5 | 56.9 | 103.8 | 107.6 | 17,860 | 6.92 ms | 69.8 MB | 96.8 MB | 153.7 MB |
-| Perry: node:http + node:sqlite | 79.5 | 115.6 | 203.5 | 187.7 | 8,844 | 28.27 ms | 18.5 MB | 45.1 MB | 24.1 MB |
+| Frozen control: Rust: axum + rusqlite | 16.3 | 20.9 | 35.6 | 37.0 | 44,000 | 1.86 ms | 9.2 MB | 12.8 MB | 3.2 MB |
+| Rust: ntex + rusqlite | 16.6 | 21.0 | 36.2 | 36.2 | 45,248 | 1.82 ms | 17.6 MB | 20.8 MB | 5.4 MB |
+| Rust: axum + rusqlite | 16.2 | 21.1 | 35.9 | 37.4 | 44,244 | 1.85 ms | 9.3 MB | 13.4 MB | 3.2 MB |
+| Bun AOT: Bun.serve + bun:sqlite | 17.0 | 22.5 | 44.6 | 40.9 | 43,062 | 2.43 ms | 23.6 MB | 27.7 MB | 42.2 MB |
+| Node: uWebSockets.js + node:sqlite | 15.7 | 22.5 | 54.0 | 41.4 | 43,236 | 2.43 ms | 57.3 MB | 75.9 MB | 161.0 MB |
+| Bun without --aot: Bun.serve + bun:sqlite | 17.0 | 22.9 | 43.8 | 41.1 | 42,864 | 2.59 ms | 21.0 MB | 35.7 MB | 161.1 MB |
+| Blood: pkg/http + sql.sqlite (bsqlite) | 15.8 | 22.9 | 49.1 | 56.3 | 43,123 | 2.56 ms | 9.8 MB | 27.3 MB | 6.4 MB |
+| Bun AOT: Hono + bun:sqlite | 17.6 | 23.4 | 46.7 | 43.0 | 42,141 | 2.72 ms | 25.3 MB | 29.2 MB | 42.4 MB |
+| Bun AOT: node:http + node:sqlite | 18.0 | 23.8 | 47.4 | 43.8 | 42,115 | 2.78 ms | 28.9 MB | 41.2 MB | 44.9 MB |
+| Bun AOT: Elysia + bun:sqlite | 17.4 | 23.9 | 47.0 | 43.3 | 41,924 | 2.85 ms | 33.1 MB | 36.3 MB | 65.4 MB |
+| scriptc: node:http + node:sqlite | 17.6 | 24.1 | 57.3 | 41.0 | 41,742 | 2.21 ms | 5.5 MB | 9.1 MB | 3.6 MB |
+| Go: Fiber + zombiezen | 17.2 | 24.1 | 49.7 | 44.4 | 41,564 | 2.88 ms | 13.2 MB | 22.2 MB | 14.8 MB |
+| Java JIT: Vert.x + sqlite-jdbc | 17.2 | 24.3 | 60.6 | 46.2 | 41,226 | 2.89 ms | 93.1 MB | 115.1 MB | 73.0 MB |
+| Go: Fiber + mattn (cgo) | 17.1 | 25.1 | 59.0 | 45.0 | 40,083 | 3.05 ms | 13.4 MB | 21.8 MB | 12.6 MB |
+| Deno: Deno.serve + node:sqlite | 17.5 | 25.4 | 74.1 | 46.9 | 39,678 | 1.85 ms | 47.5 MB | 132.9 MB | 110.2 MB |
+| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 19.4 | 26.2 | 59.6 | 45.5 | 38,205 | 2.78 ms | 68.0 MB | 103.6 MB | 113.3 MB |
+| tsn: node:http + node:sqlite | 20.9 | 27.5 | 46.2 | 52.5 | 36,655 | 3.34 ms | 14.1 MB | 17.6 MB | 7.4 MB |
+| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 20.5 | 27.7 | 62.7 | 46.6 | 36,367 | 2.66 ms | 20.1 MB | 40.6 MB | 10.6 MB |
+| Frozen control: Node: node:http + node:sqlite | 20.9 | 28.1 | 58.5 | 53.3 | 35,842 | 3.44 ms | 69.7 MB | 96.8 MB | 153.7 MB |
+| Java native (GraalVM): Vert.x + sqlite-jdbc | 20.1 | 28.2 | 58.5 | 54.2 | 35,755 | 3.49 ms | 49.4 MB | 62.9 MB | 85.5 MB |
+| Node: node:http + node:sqlite | 20.9 | 28.3 | 58.9 | 53.7 | 35,591 | 3.49 ms | 69.7 MB | 97.7 MB | 153.7 MB |
+| Go: net/http + zombiezen | 21.7 | 29.8 | 54.6 | 53.5 | 33,758 | 3.70 ms | 10.2 MB | 19.9 MB | 10.7 MB |
+| Perry: node:http + node:sqlite | 38.4 | 54.2 | 101.8 | 112.6 | 18,639 | 11.92 ms | 18.7 MB | 33.5 MB | 26.2 MB |
 
 ### What stands out on servers
 
-- **Rust uses the least CPU on Postgres,** 41 µs per lookup against 48 for the next best (Java on the JVM and Deno, which tie) and 56 to 62 for Node with uWebSockets.js, Bun and C#. That is a gap of 15% to 30%, smaller than on the laptop, where Rust was 35% ahead. On SQLite Rust ntex ties C# JIT on lookups (28.4 and 28.0 µs), and keeps the lead on lists (42 against 60 to 67) and writes (40 against 47 to 53).
-- **Bun with its built-in drivers beats Go on Postgres:** 8% to 12% less CPU than Fiber on a lookup, and 20% to 23% less than `net/http`. On SQLite Bun uses 14% less than Fiber on lookups.
-- **Deno ties Java and sits ahead of Bun on Postgres lookups** (48 µs against 58 to 60) but falls behind on SQLite (47 against 36), where `node:sqlite` is slower than `bun:sqlite`. It needs three to four times Bun's memory on Postgres.
-- **A framework on Bun costs 3% to 4% on a Postgres lookup and 10% to 12% on SQLite.** Hono and Elysia cost about the same, and neither adds much memory.
-- **`--aot` still did not make Bun faster under load.** The two builds tie on Postgres and SQLite, and `--aot` cuts the binary from 161 to 43 MB.
-- **Java on the JVM is third on Postgres lookups,** and its GraalVM native build costs 33% more CPU on a Postgres lookup and 36% more on SQLite, for about a third less memory after load.
-- **C# ties the front of the pack on SQLite lookups** (JIT 28.0 µs, Native AOT 29.3, scriptc 29.3) and is in the middle on Postgres (60 and 63). Native AOT uses less than half of JIT's memory after load (44 against 103 MB on SQLite).
-- **Node's HTTP server matters more than anything else about it.** With uWebSockets.js Node uses 56 µs per Postgres lookup against 68.5 on `node:http` (18% less), and 38 against 57 on SQLite (33% less).
-- **With the same code and driver, scriptc uses about 8% less CPU than Bun on a Postgres lookup,** 20% less than Node, and 5.7 MB of memory against Bun's 34 and Node's 103. tsn ties Node on Postgres. Deno on `node:http` is the slowest of the established runtimes, and Perry is about twice Bun.
-- **tsn with a real Postgres driver is behind:** 87.5 µs on a lookup, 28% more than Node with the same driver and 17% more than Go's `net/http`. With its own driver code it ties Node.
-- **Perry is still far behind,** about 4 times Bun on a Postgres lookup with a real driver and about 3 times on SQLite, even built from main. See [its page](wiki/subsystem-perry.md).
-- **The `pg` driver costs Node 22% more CPU on a lookup than `postgres` (npm),**.
+- **Rust uses the least CPU on Postgres,** 28 µs per lookup against 34 for the next best (Deno and Java on the JVM). On SQLite it leads lookups by less
+  (21 µs against 22.5 for Bun and Node with uWebSockets.js) and lists by about 20% (36 against 44 and up).
+- **Bun with its built-in drivers beats Go on lookups:** on Postgres 5% less CPU than Fiber and 23% less than `net/http`; on SQLite 7% less than Fiber.
+- **Deno is ahead of Bun on Postgres lookups** (33.8 µs against 36.3) but behind on SQLite (25.4 against 22.5, and 74 against 45 on lists). It needs about
+  four times Bun's memory on Postgres.
+- **A framework on Bun costs 1% to 3% on a Postgres lookup and 4% to 6% on SQLite.**
+- **`--aot` still did not make Bun faster under load,** and cuts the binary from 161 to 43 MB.
+- **GraalVM's native build costs about 16% more CPU than the JVM on a lookup** on both databases, for about half the memory after load.
+- **C# Native AOT costs 6% to 7% more CPU on a lookup than the JIT build,** for less than half the memory.
+- **Node's HTTP server matters more than anything else about it.** With uWebSockets.js Node uses 16% less CPU per Postgres lookup and 20% less on SQLite.
+- **With the same code and driver, scriptc ties Bun on a Postgres lookup** (36.0 µs against 35.6) in 5.3 MB of memory against Bun's 38 and Node's 104.
+- **tsn with a real Postgres driver ties Go's `net/http`** (46.9 µs both), 11% behind Node with the same driver.
+- **Perry is still far behind with a real driver,** about 3.7 times Bun on a Postgres lookup with `postgres` (npm). With the hand-written driver it is 1.8 times,
+  and on SQLite 2.3 times.
+- **The `pg` driver costs Node 22% more CPU on a lookup than `postgres` (npm).**
 
-Raw data: [Postgres](results/2026-12-18-1214-postgres-x86_64.tsv), [SQLite](results/2026-12-18-1748-sqlite-x86_64.tsv); Blood: [Postgres](results/2026-12-23-1420-postgres-x86_64.tsv), [SQLite](results/2026-12-23-1432-sqlite-x86_64.tsv). Each file holds one row per turn, including the CPU of the service, the database and the load generator.
+Raw data: [Postgres](results/2026-12-26-1024-postgres-x86_64.tsv), [SQLite](results/2026-12-26-1245-sqlite-x86_64.tsv), each with a `.json` beside it
+recording the commit, image digests, versions and servers. The previous server results are on the [results page](https://keonik.github.io/bench-please/results/).
 
 ### SQLite tuning experiments on the servers
+
+From 18 December 2026, on the versions of that day; not rerun.
 
 `./tries.sh --db sqlite` on the same one-core servers (10 paired turns of 2 s, each experiment next to the version it changes). Change in CPU per request, minus is better; the range is the 95% range of the median.
 
@@ -186,8 +273,6 @@ Raw data: [Postgres](results/2026-12-18-1214-postgres-x86_64.tsv), [SQLite](resu
 - **Rust's system allocator costs 9% on lists** and nothing elsewhere, so mimalloc stays.
 
 Raw data: [`results/2026-12-18-2145-sqlite-tries-x86_64.tsv`](results/2026-12-18-2145-sqlite-tries-x86_64.tsv). The Postgres experiments in the wiki are from the laptop and were not rerun.
-
-> The first server run, with a 2-CPU database that held most versions back and only 4 turns, is superseded by this one. Its data is still in [`results/2026-12-18-0327-postgres-x86_64.tsv`](results/2026-12-18-0327-postgres-x86_64.tsv).
 
 A **multi-core run** (the same servers with more cores for the service) will only happen if [support covers it](#supporting-the-runs). It is where Go, Rust, C# and Java should pull ahead.
 
@@ -297,7 +382,7 @@ Rust ntex used 9 MB after load in one run and 18 MB in this one.
 You need Docker with at least 4 CPUs, Bash, curl and Python 3.
 
 ```sh
-./bench.sh                              # Postgres, every version, 15 turns of 3 s per route (the server results use --rounds 10)
+./bench.sh                              # Postgres, every version, 15 turns of 3 s per route (the server results use --rounds 5)
 ./bench.sh --db sqlite                  # the same on SQLite
 ./bench.sh --only bun,go-fiber --rounds 5
 ./tries.sh --only go-fiber                # does a tuning option help? Runs it next to the version it changes
@@ -314,22 +399,20 @@ To run the service, the database and the load generator on separate machines, se
 
 ## Blood
 
-[Blood](https://blood-lang.org) is a pre-alpha language with its own HTTP server, Postgres client and SQLite. Its server rows, marked †, come from
-`./bench.sh --only blood --rounds 10 --no-build` and `./bench.sh --db sqlite --only sqlite-blood --rounds 10 --no-build` on 23 December 2026.
+[Blood](https://blood-lang.org) is a pre-alpha language with its own HTTP server, Postgres client and SQLite. Since 26 December 2026 its server rows come from
+the same interleaved session as every other version.
 
-- **A separate session.** Same server types, location, CPU model, Docker, Postgres and oha versions and harness as 18 December, but new servers, with
-  Blood alone and so taking its turns back to back. No other version was rerun as a control, so treat small gaps as ties. Its 95% range on a
-  Postgres lookup is also wide: 69.8 to 78.2 µs.
 - **`bsqlite` is not C SQLite.** It is SQLite rewritten in Blood. It can't write to a database that has `ANALYZE` statistics, so Blood's copy, and
   only Blood's, has them dropped.
 - **`sql.pg` does not pipeline.** It waits for each answer and hands the request to a worker thread. tokio-postgres sends several queries down one
   connection at once.
-- **Release builds keep integer overflow checks,** which the Rust and Go builds don't have.
+- **Release builds keep integer overflow checks,** which the Rust and Go builds don't have. This costs Blood something.
+- **Blood's x86-64 build targets x86-64-v3** (Haswell or Zen), while the Rust and Go builds use their compiler's baseline target. This favours Blood.
 
-On Postgres a Blood lookup costs 75.5 µs: level with Go's `net/http` (74.8), 16% more than Go Fiber (65.2) and 1.8 times Rust with axum (41.4).
-Its list costs 100 µs against Fiber's 111, its write 119 against 100, and its 9.2 MB after load is the least in that table. On SQLite a lookup ties
-Rust with axum (34.4 and 34.3 µs) and the write, 105.7 µs, costs 31% more than Go Fiber's with zombiezen. Its service used 0.94 to 1.02 CPUs, the
-database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](wiki/subsystem-blood.md) has the laptop results and experiments.
+On Postgres a Blood lookup costs 61.4 µs: 31% more than Go's `net/http` (46.9), 60% more than Go Fiber (38.4) and 2.2 times Rust with axum (28.2).
+Its `health` route ties the leaders (16.1 µs), its list costs 83 µs against Fiber's 66, its write 98 against `net/http`'s 76, and its 9.0 MB after load is the
+least of any row with a real driver. On SQLite a lookup (22.9 µs) is level with Bun (22.5) and 9% more than Rust with axum (21.1), and the write, 56.3 µs,
+costs 27% more than Go Fiber's with zombiezen. [Its page](wiki/subsystem-blood.md) has the laptop results and experiments.
 
 ## What is measured
 
@@ -346,10 +429,9 @@ database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](
   it moves less than requests per second when the machine is busy.
 - Memory is the process's resident memory (RSS), the median of three starts. "After load" is the highest reading after 15 seconds of steady load on each route.
 - Every version gets 15 seconds of warm-up per route first, so JIT compilers have settled.
-- Every version stays up, and they take 3-second turns on the same CPU in a random order. Tables show the median of 15 turns on the laptop and 10 on the servers.
+- Every version stays up, and they take 3-second turns on the same CPU in a random order. Tables show the median of 15 turns on the laptop and 5 on the servers.
 - Every version passes the conformance suite in `parity.sh`: status, content type and body must match `conformance/expected.txt` byte for byte,
-  errors included, and it checks what the database sees. (Until 24 December 2026 it was 40 requests compared with Go's `net/http`, so
-  the server results above were measured before [some versions were fixed](wiki/decision-harness-checks.md#the-conformance-suite).)
+  errors included, and it checks what the database sees.
 
 ## Keeping it fair
 
@@ -364,8 +446,8 @@ database at most 1.54 of 4 and the load generator at most 1.10 of 2. [Its page](
   foreign keys on and one connection.
 - **The `postgres` (npm) rows use 4.x.** 3.x slows down the longer it runs under constant load.
 - **tsn, scriptc and Perry are young.** None should be taken as production-ready because it does well here. Perry is built from its
-  main branch (commit `0e1107d` for the server results, `713eac5` for the laptop's), which is newer than its last release; the release is measured against it on [its page](wiki/subsystem-perry.md).
-- **The Bun rows use `--aot`,** which is in Bun 1.5.0. The server results were built with `1.5.0-canary.1+9749a871a`, the commit released as 1.5.0 that day, and `docker/bun.Dockerfile` now pins the release by digest (the laptop results used `1.5.0-canary.1+9ffa33620`); `BUN_IMAGE` picks another.
+  main branch (commit `e8516c3` for the server results, `713eac5` for the laptop's), which is newer than its last release; the release is measured against it on [its page](wiki/subsystem-perry.md).
+- **The Bun rows use `--aot`,** which is in Bun 1.5.0. `docker/bun.Dockerfile` pins the release by digest (the laptop results used `1.5.0-canary.1+9ffa33620`); `BUN_IMAGE` picks another.
 
 ## Add a version
 
