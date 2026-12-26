@@ -72,7 +72,7 @@
 	}
 
 	function control(c) {
-		if (c.group) return el("details", { "data-group": c.group }, el("summary", {}, c.group), el("div", { class: "menu" }, c.items.map(control)));
+		if (c.group) return el("details", { "data-group": c.group, ontoggle: (e) => place(e.target) }, el("summary", {}, c.group), el("div", { class: "menu" }, c.items.map(control)));
 		const value = get(spec, c.path);
 		if (c.checks) {
 			const boxes = c.checks.map((option) => el("label", { class: "check" }, el("input", {
@@ -86,7 +86,9 @@
 		const attributes = { "data-path": c.path };
 		if (c.options) {
 			input = el("select", { ...attributes, onchange: (e) => change(c.path, e.target.value || null) },
-				c.options.map((o) => el("option", { value: o, selected: (value ?? "") === o }, c.text?.(o) ?? o)));
+				c.options.map((o) => el("option", {
+					value: o, selected: (value ?? "") === o, disabled: c.path === "chart" && o === "trend" && value !== "trend" && !result.trendable,
+				}, c.path === "chart" && o === "trend" && !result.trendable ? "trend (needs 2+ sessions)" : c.text?.(o) ?? o)));
 		} else if (c.date) input = el("input", { ...attributes, type: "date", value: value ?? "", onchange: (e) => change(c.path, e.target.value || null) });
 		else if (c.number) input = el("input", { ...attributes, type: "number", min: 1, step: 1, value, onchange: (e) => change(c.path, Math.max(1, Math.round(Number(e.target.value) || 1))) });
 		else if (c.slider) {
@@ -105,24 +107,36 @@
 		return el("label", {}, typeof c.label === "string" ? c.label : null, input);
 	}
 
+	function place(details) {
+		if (!details.open) return;
+		const menu = details.querySelector(".menu");
+		menu.style.left = "0px";
+		const { left, right } = menu.getBoundingClientRect();
+		const over = right - (document.documentElement.clientWidth - 8);
+		if (over > 0) menu.style.left = `${-Math.min(over, left - 8)}px`;
+	}
+
 	function drawControls() {
 		const open = new Set([...document.querySelectorAll("#controls details[open]")].map((d) => d.dataset.group));
 		const focused = document.activeElement?.closest?.("#controls") ? [document.activeElement.dataset.path, document.activeElement.value] : null;
 		$("controls").replaceChildren(...controls.map(control));
-		for (const d of document.querySelectorAll("#controls details")) d.open = open.has(d.dataset.group);
+		for (const d of document.querySelectorAll("#controls details")) {
+			d.open = open.has(d.dataset.group);
+			place(d);
+		}
 		if (focused) [...document.querySelectorAll("#controls [data-path]")].find((n) => n.dataset.path === focused[0] && (n.type !== "checkbox" || n.value === focused[1]))?.focus();
 	}
 
 	const commitLink = (commit) => el("a", { href: `https://github.com/${data.repo}/commit/${commit}`, target: "_blank", rel: "noopener" }, commit);
 	const show = (value) => View.format(spec.metric, value);
 	const unit = () => View.METRICS[spec.metric].unit;
-	const axisText = (value) => {
+	const axisText = (panel, value) => {
 		if (spec.statistic === "cv") return `${Number(value.toFixed(1))}%`;
-		return View.isRatio(spec) ? `×${Number(value.toFixed(2))}` : show(value);
+		return panel.against ? `×${Number(value.toFixed(2))}` : show(value);
 	};
-	const what = () => {
+	const what = (panel) => {
 		if (spec.statistic === "cv") return `${View.METRICS[spec.metric].label}, spread (CV)`;
-		if (View.isRatio(spec)) return `${View.METRICS[spec.metric].label}, × ${spec.baseline}`;
+		if (panel.against) return `${View.METRICS[spec.metric].label}, × ${View.ratioName(spec, panel)}`;
 		return `${View.METRICS[spec.metric].label}${unit() ? ` (${unit()})` : ""}`;
 	};
 	const label = (p) => {
@@ -131,7 +145,10 @@
 	};
 	const longLabel = (p) => data.implementations[p.impl.split(".")[0]].labels[p.database] ?? p.impl;
 	const runTime = (run) => data.runs[run].time.slice(5).replace("T", " ");
+	const day = (run) => data.runs[run].time.slice(5, 10);
 	const highlighted = (p) => spec.highlight.includes(p.impl) || spec.highlight.includes(p.impl.split(".")[0]);
+	const ratioValue = (p) => `×${(p.median / p.ratio.base.median).toFixed(2)}`;
+	const hollowRun = (p) => !data.runs[p.run].interleaved || data.runs[p.run].superseded;
 
 	function details(p) {
 		const run = data.runs[p.run];
@@ -139,43 +156,69 @@
 			el("b", {}, `${longLabel(p)}${p.impl.includes(".") ? ` (${label(p)})` : ""}`),
 			el("div", {}, `${show(p.median)} ${unit()} median · ${show(p.min)}–${show(p.max)} · IQR ${show(p.q1)}–${show(p.q3)} · CV ${p.cv.toFixed(1)}%`),
 			el("div", {}, `${p.version} · ${p.n} rounds · ${environmentName[p.environment]} · ${p.database} ${p.route}`),
-			el("div", {}, `${run.time.replace("T", " ")} · commit `, commitLink(run.commit), run.interleaved ? "" : " · not interleaved"),
+			el("div", {}, `${run.time.replace("T", " ")} · commit `, commitLink(run.commit), run.interleaved ? "" : " · not interleaved", run.superseded ? " · superseded" : "", run.reconstructed ? " · metadata reconstructed from git" : ""),
 		];
-		if (p.ratio) lines.push(el("div", {}, `× ${(p.median / p.ratio.base.median).toFixed(2)} of ${p.base ? "its own base" : spec.baseline}${p.ratio.crossSession ? " (other session)" : ""}`));
+		if (p.ratio) lines.push(el("div", {}, `${ratioValue(p)} of ${p.base ? "its own base" : spec.baseline}${p.ratio.crossSession ? ` (other session, ${day(p.ratio.baseRun)})` : ""}`));
 		if (run.note) lines.push(el("div", {}, run.note));
 		return lines;
 	}
 
-	let pinned = false;
-	function tip(event, p) {
+	let pinned = null;
+	function tip(node, event, p) {
 		const box = $("tooltip");
 		box.replaceChildren(...details(p));
 		box.hidden = false;
-		const at = event.clientX ? [event.clientX, event.clientY] : (({ left, top }) => [left, top])(event.target.getBoundingClientRect());
-		box.style.left = `${Math.min(at[0] + 14, window.innerWidth - box.offsetWidth - 8)}px`;
-		box.style.top = `${Math.min(at[1] + 14, window.innerHeight - box.offsetHeight - 8)}px`;
+		const at = event.clientX ? [event.clientX, event.clientY] : (({ left, bottom }) => [left, bottom])(node.getBoundingClientRect());
+		box.style.left = `${Math.max(8, Math.min(at[0] + 14, document.documentElement.clientWidth - box.offsetWidth - 8))}px`;
+		box.style.top = `${Math.max(8, Math.min(at[1] + 14, window.innerHeight - box.offsetHeight - 8))}px`;
 	}
 	const unpin = () => {
-		pinned = false;
+		pinned = null;
 		$("tooltip").hidden = true;
 		$("tooltip").className = "";
 	};
 
-	function hover(node, p) {
-		const open = (e) => { if (!pinned) tip(e, p); };
+	function hover(p, ...marks) {
+		const node = el("svg:g", {
+			class: "hit", role: "button", tabindex: -1,
+			"aria-label": `${label(p)}, ${show(p.median)} ${unit()}${p.ratio ? `, ${ratioValue(p)}` : ""}, ${data.runs[p.run].time.replace("T", " ")}, ${p.version}`,
+		}, marks);
+		const open = (e) => { if (!pinned) tip(node, e, p); };
 		const close = () => { if (!pinned) $("tooltip").hidden = true; };
 		const pin = (e) => {
 			e.stopPropagation();
-			pinned = true;
+			pinned = node;
 			$("tooltip").className = "pinned";
-			tip(e, p);
+			tip(node, e, p);
 		};
-		for (const [type, handler] of [["pointerenter", open], ["pointerleave", close], ["focus", open], ["blur", close], ["click", pin], ["keydown", (e) => { if (e.key === "Enter") pin(e); }]]) node.addEventListener(type, handler);
-		node.setAttribute("tabindex", "0");
-		node.setAttribute("aria-label", `${label(p)} ${show(p.median)} ${unit()} ${data.runs[p.run].time}`);
+		for (const [type, handler] of [["pointerenter", open], ["pointerleave", close], ["focus", open], ["blur", close], ["click", pin], ["keydown", (e) => {
+			if (e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			pin(e);
+			$("tooltip").querySelector("a")?.focus();
+		}]]) node.addEventListener(type, handler);
 		return node;
 	}
 
+	function roving(svg) {
+		const points = [...svg.querySelectorAll(".hit")];
+		points[0]?.setAttribute("tabindex", "0");
+		svg.addEventListener("keydown", (e) => {
+			const at = points.indexOf(e.target);
+			const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: points.length - 1 }[e.key];
+			if (at < 0 || to === undefined) return;
+			e.preventDefault();
+			const next = points[Math.max(0, Math.min(points.length - 1, to))];
+			points[at].setAttribute("tabindex", "-1");
+			next.setAttribute("tabindex", "0");
+			next.focus();
+		});
+		return svg;
+	}
+
+	const chartSvg = (width, height, name) => el("svg:svg", {
+		viewBox: `0 0 ${width} ${height}`, width, height, role: "group", "aria-label": `${name}. Arrow keys move between points.`,
+	});
 	const text = (x, y, content, extra = {}) => el("svg:text", { x, y, ...extra }, content);
 	const line = (x1, y1, x2, y2, cls, extra = {}) => el("svg:line", { x1, y1, x2, y2, class: cls, ...extra });
 	const dot = (x, y, color, hollow, r = 4.5) => el("svg:circle", {
@@ -191,56 +234,75 @@
 		return out;
 	}
 
+	const moment = (time) => Date.parse(`${time.length > 10 ? time.slice(0, 16) : `${time}T00:00`}:00Z`);
+
+	function markLines(marks, x, top, bottom) {
+		const clusters = [];
+		for (const { at, number, mark } of marks) {
+			const last = clusters.at(-1);
+			if (last && at - last.at < 18) last.items.push({ number, mark });
+			else clusters.push({ at, items: [{ number, mark }] });
+		}
+		return clusters.flatMap(({ at, items }) => [
+			line(at, top, at, bottom, `mark ${items[0].mark.type}`),
+			el("svg:text", { x: at, y: 11, "text-anchor": "middle" }, items.length > 1 ? `${items[0].number}–${items.at(-1).number}` : String(items[0].number),
+				el("svg:title", {}, items.map((i) => i.mark.text).join(". "))),
+		]);
+	}
+
 	function trendChart(panel, series, colors, domain, width, height) {
-		const margin = { left: 48, right: 10, top: 18, bottom: 34 };
-		const runs = panel.runs;
-		const x = (run) => margin.left + ((runs.indexOf(run) + 0.5) * (width - margin.left - margin.right)) / runs.length;
-		const marks = ticks(domain[0], domain[1], 4);
-		const y = (v) => height - margin.bottom - ((v - marks[0]) / (marks.at(-1) - marks[0])) * (height - margin.top - margin.bottom);
-		const svg = el("svg:svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": `Trend: ${what()}` });
-		for (const t of marks) svg.append(line(margin.left, y(t), width - margin.right, y(t), t === (View.isRatio(spec) ? 1 : 0) ? "axis" : "grid"), text(margin.left - 6, y(t) + 4, axisText(t), { "text-anchor": "end" }));
-		const every = Math.max(1, Math.ceil(runs.length / ((width - margin.left) / 46)));
-		runs.forEach((run, i) => {
-			if (i % every) return;
-			const [day, time] = runTime(run).split(" ");
-			svg.append(text(x(run), height - 19, day, { "text-anchor": "middle" }), text(x(run), height - 6, time, { "text-anchor": "middle" }));
-		});
-		const slots = new Map();
-		panel.marks.forEach((mark, i) => {
-			const found = runs.findIndex((run) => data.runs[run].time >= mark.date);
-			const after = found < 0 ? runs.length : found;
-			let at = width - margin.right - 24;
-			if (after === 0) at = margin.left + 2;
-			else if (after < runs.length) at = (x(runs[after]) + x(runs[after - 1])) / 2;
-			const offset = slots.get(after) ?? 0;
-			slots.set(after, offset + 1);
-			svg.append(
-				line(at + offset * 3, margin.top, at + offset * 3, height - margin.bottom, `mark ${mark.type}`),
-				el("svg:text", { x: at + offset * 14, y: 11, "text-anchor": "middle" }, String(i + 1), el("svg:title", {}, mark.text)),
-			);
-		});
+		const margin = { left: 48, right: 14, top: 18, bottom: 22 };
+		const times = panel.runs.map((run) => moment(data.runs[run].time));
+		const [first, last] = [Math.min(...times), Math.max(...times)];
+		const inner = width - margin.left - margin.right - 16;
+		const x = (time) => margin.left + 8 + (last === first ? inner / 2 : ((time - first) / (last - first)) * inner);
+		const at = (run) => x(moment(data.runs[run].time));
+		const grid = ticks(domain[0], domain[1], 4);
+		const y = (v) => height - margin.bottom - ((v - grid[0]) / (grid.at(-1) - grid[0])) * (height - margin.top - margin.bottom);
+		const svg = chartSvg(width, height, `Trend: ${what(panel)}`);
+		for (const t of grid) svg.append(line(margin.left, y(t), width - margin.right, y(t), t === (panel.against ? 1 : 0) ? "axis" : "grid"), text(margin.left - 6, y(t) + 4, axisText(panel, t), { "text-anchor": "end" }));
+		const oneDay = 86400000;
+		const days = [];
+		for (let t = Math.ceil(first / oneDay) * oneDay; t <= last; t += oneDay) days.push(t);
+		const labels = days.length > 1 ? days : [first, last];
+		let drawnTo = -Infinity;
+		for (const t of labels) {
+			const iso = new Date(t).toISOString();
+			svg.append(line(x(t), height - margin.bottom, x(t), height - margin.bottom + 4, "axis"));
+			if (x(t) - drawnTo < 44) continue;
+			drawnTo = x(t);
+			svg.append(text(x(t), height - 5, days.length > 1 ? iso.slice(5, 10) : iso.slice(11, 16), { "text-anchor": "middle" }));
+		}
+		const inPlot = panel.marks.map((mark, i) => ({ mark, number: i + 1, at: x(moment(mark.date)) }))
+			.filter(({ mark }) => !mark.after && moment(mark.date) >= first);
+		svg.append(...markLines(inPlot, x, margin.top, height - margin.bottom));
 		for (const [impl, points] of series) {
 			const color = colors.get(impl);
 			const emphasis = spec.highlight.length && !highlighted(points[0]) ? 0.45 : 1;
 			const group = el("svg:g", { opacity: emphasis });
-			const connected = points.filter((p) => !data.runs[p.run].superseded);
-			if (connected.length > 1) {
-				const upper = connected.map((p) => `${x(p.run)},${y(View.drawn(spec, p).high)}`);
-				const lower = connected.map((p) => `${x(p.run)},${y(View.drawn(spec, p).low)}`).reverse();
+			const connected = new Map();
+			for (const p of points.filter((q) => !hollowRun(q))) {
+				const harness = View.lineage(data.runs[p.run]);
+				if (!connected.has(harness)) connected.set(harness, []);
+				connected.get(harness).push(p);
+			}
+			for (const chain of [...connected.values()].filter((c) => c.length > 1)) {
+				const upper = chain.map((p) => `${at(p.run)},${y(View.drawn(spec, p).high)}`);
+				const lower = chain.map((p) => `${at(p.run)},${y(View.drawn(spec, p).low)}`).reverse();
 				group.append(el("svg:polygon", { points: [...upper, ...lower].join(" "), style: `fill:${color};opacity:0.14` }));
-				group.append(el("svg:polyline", { points: connected.map((p) => `${x(p.run)},${y(View.drawn(spec, p).value)}`).join(" "), style: `fill:none;stroke:${color};stroke-width:${highlighted(points[0]) ? 3 : 2}` }));
+				group.append(el("svg:polyline", { points: chain.map((p) => `${at(p.run)},${y(View.drawn(spec, p).value)}`).join(" "), style: `fill:none;stroke:${color};stroke-width:${highlighted(points[0]) ? 3 : 2}` }));
 			}
 			for (const p of points) {
 				const { value, low, high } = View.drawn(spec, p);
-				group.append(line(x(p.run), y(low), x(p.run), y(high), "", { style: `stroke:${color};stroke-width:2;opacity:0.55` }));
-				group.append(hover(dot(x(p.run), y(value), color, !data.runs[p.run].interleaved || data.runs[p.run].superseded), p));
+				group.append(line(at(p.run), y(low), at(p.run), y(high), "", { style: `stroke:${color};stroke-width:2;opacity:0.55` }));
+				group.append(hover(p, el("svg:circle", { cx: at(p.run), cy: y(value), r: 12, class: "target" }), dot(at(p.run), y(value), color, hollowRun(p))));
 			}
 			svg.append(group);
 		}
-		return svg;
+		return roving(svg);
 	}
 
-	function trend(panel) {
+	function trend(panel, width) {
 		const series = new Map();
 		for (const p of panel.rows) {
 			if (!series.has(p.impl)) series.set(p.impl, []);
@@ -248,98 +310,125 @@
 		}
 		const all = panel.rows.map((p) => View.drawn(spec, p));
 		const high = Math.max(...all.map((d) => d.high));
-		const domain = View.isRatio(spec) ? [Math.min(1, ...all.map((d) => d.low)) * 0.95, Math.max(1, high)] : [0, high];
+		const domain = panel.against ? [Math.min(1, ...all.map((d) => d.low)) * 0.95, Math.max(1, high)] : [0, high];
 		const names = [...series.keys()].sort();
 		if (names.length <= 8) {
 			const colors = new Map(names.map((impl, i) => [impl, `var(--s${i + 1})`]));
 			return [
 				names.length > 1 ? el("div", { class: "legend" }, names.map((impl) => el("span", {}, el("i", { style: `background:${colors.get(impl)}` }), label(series.get(impl)[0])))) : null,
-				trendChart(panel, series, colors, domain, 1060, 320),
+				trendChart(panel, series, colors, domain, width, width < 640 ? 240 : 320),
 			];
 		}
 		names.sort((a, b) => highlighted(series.get(b)[0]) - highlighted(series.get(a)[0]) || View.drawn(spec, series.get(a).at(-1)).value - View.drawn(spec, series.get(b).at(-1)).value);
-		return [el("p", { class: "hint" }, "More than 8 implementations: one small chart each, all on the same scale."), el("div", { class: "multiples" }, names.map((impl) => {
+		const columns = Math.max(1, Math.floor((width + 12) / 262));
+		const cell = Math.floor((width - (columns - 1) * 12) / columns);
+		return [el("p", { class: "hint" }, "More than 8 implementations: one small chart each, all on the same scale."), el("div", { class: "multiples", style: `grid-template-columns:repeat(${columns},${cell}px)` }, names.map((impl) => {
 			const colors = new Map([[impl, highlighted(series.get(impl)[0]) ? "var(--s2)" : "var(--s1)"]]);
 			return el("div", {}, el("h3", { class: highlighted(series.get(impl)[0]) ? "strong" : null }, label(series.get(impl)[0])),
-				trendChart(panel, new Map([[impl, series.get(impl)]]), colors, domain, 250, 170));
+				trendChart(panel, new Map([[impl, series.get(impl)]]), colors, domain, cell, 170));
 		}))];
 	}
 
-	function rowsChart(panel, kind) {
+	function rowsChart(panel, width) {
 		const rows = panel.rows;
-		const width = 1060;
-		const left = 190;
-		const right = 130;
-		const step = 24;
-		const height = rows.length * step + 34;
+		const kind = panel.chart;
 		const ratio = kind === "ratio";
+		const narrow = width < 640;
+		const [left, right] = narrow ? [8, 8] : [250, 150];
+		const step = narrow ? 54 : 34;
+		const height = rows.length * step + 30;
 		const extent = rows.flatMap((p) => {
 			const d = View.drawn(spec, p);
 			return kind === "distribution" ? [p.min, p.max] : [d.low, d.high, d.value, ratio ? 1 : 0];
 		});
 		const low = ratio || kind === "distribution" ? Math.min(...extent) * 0.95 : 0;
-		const marks = ticks(low, Math.max(...extent), 8);
-		const x = (v) => left + ((v - marks[0]) / (marks.at(-1) - marks[0])) * (width - left - right);
-				const svg = el("svg:svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": `${kind}: ${what()}` });
-		for (const t of marks) svg.append(line(x(t), 4, x(t), height - 24, "grid"), text(x(t), height - 8, axisText(t), { "text-anchor": "middle" }));
-		if (ratio) svg.append(line(x(1), 4, x(1), height - 24, "axis", { style: "stroke:var(--ink-2);stroke-width:2" }));
+		const grid = ticks(low, Math.max(...extent), Math.max(2, Math.floor((width - left - right) / 90)));
+		const x = (v) => left + ((v - grid[0]) / (grid.at(-1) - grid[0])) * (width - left - right);
+		const svg = chartSvg(width, height, `${kind}: ${what(panel)}`);
+		grid.forEach((t, i) => {
+			const anchor = narrow && i === 0 ? "start" : narrow && i === grid.length - 1 ? "end" : "middle";
+			svg.append(line(x(t), 4, x(t), height - 22, "grid"), text(x(t), height - 8, axisText(panel, t), { "text-anchor": anchor }));
+		});
+		if (ratio) svg.append(line(x(1), 4, x(1), height - 22, "axis", { style: "stroke:var(--ink-2);stroke-width:2" }));
 		rows.forEach((p, i) => {
-			const y = 4 + i * step + step / 2;
+			const top = 4 + i * step;
+			const y = top + (narrow ? 40 : 15);
 			const strong = highlighted(p);
+			const tie = View.isTie(spec, p);
 			let color = strong ? "var(--s2)" : "var(--s1)";
 			if (ratio) {
 				const worse = View.METRICS[spec.metric].better === "lower" ? p.ratio.value > 1 : p.ratio.value < 1;
-				color = worse ? "var(--s8)" : "var(--s1)";
-			}
-			svg.append(text(left - 10, y + 4, label(p), { "text-anchor": "end", class: strong ? "name strong" : "name" }));
-			const { value: at, low: from, high: to } = View.drawn(spec, p);
-			if (kind === "distribution") {
-				p.values.forEach((v, j) => svg.append(el("svg:circle", { cx: x(v), cy: y + ((j % 3) - 1) * 3, r: 3, style: `fill:${color};opacity:0.55` })));
-				svg.append(line(x(p.median), y - 8, x(p.median), y + 8, "", { style: "stroke:var(--ink);stroke-width:2" }));
-				svg.append(hover(el("svg:rect", { x: x(p.min) - 5, y: y - 10, width: x(p.max) - x(p.min) + 10, height: 20, fill: "transparent" }), p));
-			} else {
-				svg.append(line(x(from), y, x(to), y, "", { style: `stroke:${color};stroke-width:2;opacity:0.6` }));
-				svg.append(line(x(from), y - 4, x(from), y + 4, "", { style: `stroke:${color}` }), line(x(to), y - 4, x(to), y + 4, "", { style: `stroke:${color}` }));
-				const hollow = !data.runs[p.run].interleaved || data.runs[p.run].superseded || p.ratio?.crossSession;
-				svg.append(hover(dot(x(at), y, color, hollow, 5), p));
+				color = tie ? "var(--tie)" : worse ? "var(--s8)" : "var(--s1)";
 			}
 			let value = `${show(p.median)} ${unit()}`;
 			if (spec.statistic === "cv") value = `CV ${p.cv.toFixed(1)}%`;
-			if (ratio) value = `×${p.ratio.value.toFixed(2)}${p.ratio.crossSession ? " other session" : ""}`;
-			svg.append(text(width - right + 10, y + 4, value, { class: strong ? "name strong" : "name" }));
+			if (ratio) value = `${ratioValue(p)}${tie ? " tie" : ""}${p.ratio.crossSession ? (narrow ? " other" : " other session") : ""}`;
+			const nameClass = strong ? "name strong" : "name";
+			const meta = `${day(p.run)} · ${p.version}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
+			if (narrow) svg.append(text(0, top + 12, label(p), { class: nameClass }), text(0, top + 26, meta, { class: "meta" }), text(width, top + 12, value, { "text-anchor": "end", class: nameClass }));
+			else svg.append(text(left - 12, top + 13, label(p), { "text-anchor": "end", class: nameClass }), text(left - 12, top + 26, meta, { "text-anchor": "end", class: "meta" }), text(width - right + 10, y + 4, value, { class: nameClass }));
+			const { value: center, low: from, high: to } = View.drawn(spec, p);
+			const marks = [el("svg:rect", { x: left - 6, y: y - 12, width: width - left - right + 12, height: 24, class: "target" })];
+			if (kind === "distribution") {
+				marks.push(...p.values.map((v, j) => el("svg:circle", { cx: x(v), cy: y + ((j % 3) - 1) * 3, r: 3, style: `fill:${color};opacity:0.55` })));
+				marks.push(line(x(p.median), y - 8, x(p.median), y + 8, "", { style: "stroke:var(--ink);stroke-width:2" }));
+			} else {
+				const whisker = { style: `stroke:${color};stroke-width:2;opacity:0.6` };
+				marks.push(line(x(from), y, x(to), y, "", whisker), line(x(from), y - 4, x(from), y + 4, "", whisker), line(x(to), y - 4, x(to), y + 4, "", whisker));
+				marks.push(dot(x(center), y, color, hollowRun(p) || p.ratio?.crossSession, 5));
+			}
+			svg.append(hover(p, ...marks));
 		});
+		roving(svg);
 		if (!ratio) return [svg];
 		const better = View.METRICS[spec.metric].better;
-		return [el("p", { class: "hint" }, `×1 is ${spec.baseline}; ${better} is better. Blue is better than the baseline, red is worse. Hollow marks compare different sessions.`), svg];
+		return [el("p", { class: "hint" }, `×1 is ${View.ratioName(spec, panel)}; ${better} is better. Blue is better, red is worse, grey is a range that includes ×1: a tie. Hollow marks compare different sessions.`), svg];
 	}
 
 	function table(panel) {
 		const ratio = panel.rows.some((p) => p.ratio);
-		const head = ["Implementation", `median ${unit()}`, "min", "max", "CV", "rounds", ...(ratio ? ["× baseline"] : []), "version", "session", "commit"];
+		const head = ["Implementation", `median ${unit()}`, "min", "max", "CV", "rounds", ...(ratio ? [panel.against === "own" ? "× own base" : "× baseline"] : []), "version", "session", "metadata", "commit"];
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
 			[label(p), show(p.median), show(p.min), show(p.max), `${p.cv.toFixed(1)}%`, String(p.n),
-				...(ratio ? [p.ratio ? `×${(p.median / p.ratio.base.median).toFixed(2)}${p.ratio.crossSession ? " *" : ""}` : "–"] : []),
-				p.version, runTime(p.run), commitLink(data.runs[p.run].commit)].map((cell) => el("td", {}, cell))));
-		return el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body));
+				...(ratio ? [p.ratio ? `${ratioValue(p)}${p.ratio.crossSession ? " *" : ""}` : "–"] : []),
+				p.version, runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run].commit)].map((cell) => el("td", {}, cell))));
+		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.database} ${panel.route}` },
+			el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body)));
+	}
+
+	let result;
+	let drawnWidth = 0;
+
+	function drawPanels() {
+		unpin();
+		drawnWidth = $("panels").clientWidth;
+		const width = Math.max(260, drawnWidth - 30);
+		const open = new Set([...document.querySelectorAll("#panels details[open]")].map((d) => d.dataset.panel));
+		const first = !$("panels").childElementCount;
+		$("panels").replaceChildren(...result.panels.map((panel, index) => {
+			const key = `${panel.environment} ${panel.database} ${panel.route}`;
+			const heading = `${environmentName[panel.environment]} · ${panel.database} · ${panel.route} · ${what(panel)}`;
+			const chart = panel.chart === "trend" ? trend(panel, width) : rowsChart(panel, width);
+			const numbered = panel.marks.map((mark, i) => ({ mark, number: i + 1 }));
+			const listed = numbered.filter(({ mark }) => mark.type === "note" || (panel.chart === "trend" && !mark.after));
+			const later = panel.chart === "trend" ? numbered.filter(({ mark }) => mark.after && mark.type !== "note") : [];
+			const item = ({ mark, number }) => el("li", { value: number }, `${mark.date.slice(0, 10)} ${mark.text}`);
+			return el("section", { "aria-labelledby": `panel-${index}` }, el("h2", { id: `panel-${index}` }, heading), el("div", {}, chart),
+				listed.length ? el("ol", { class: "marks" }, listed.map(item)) : null,
+				later.length ? el("div", { class: "later" }, el("p", { class: "hint" }, "Changed after the last run shown, so no point here reflects it:"), el("ol", { class: "marks" }, later.map(item))) : null,
+				el("details", { "data-panel": key, open: first ? false : open.has(key) }, el("summary", {}, "Table"), table(panel)));
+		}));
 	}
 
 	function draw() {
-		unpin();
+		result = View.query(given, data);
 		drawControls();
-		const result = View.query(given, data);
 		$("title").textContent = spec.title;
 		$("answer").textContent = spec.answer;
 		document.title = `${spec.title} · bench-please`;
 		const errors = [...(loadError ? [loadError] : []), ...result.errors];
 		$("messages").replaceChildren(...errors.map((m) => el("p", { class: "error" }, m)), ...result.warnings.map((m) => el("p", {}, m)));
-		$("panels").replaceChildren(...result.panels.map((panel) => {
-			const heading = `${environmentName[panel.environment]} · ${panel.database} · ${panel.route} · ${what()}`;
-			const chart = spec.chart === "trend" ? trend(panel) : rowsChart(panel, spec.chart);
-			const listed = panel.marks.filter((m) => spec.chart === "trend" || m.type === "note");
-			const marks = listed.length ? el("ol", { class: "marks" }, listed.map((m) => el("li", { value: panel.marks.indexOf(m) + 1 }, `${m.date.slice(0, 10)} ${m.text}`))) : null;
-			return el("section", {}, el("h2", {}, heading), el("div", {}, chart), marks,
-				el("details", { open: spec.chart === "latest" }, el("summary", {}, "Table"), table(panel)));
-		}));
+		drawPanels();
 	}
 
 	async function fromLocation() {
@@ -408,7 +497,19 @@
 		if (!e.target.closest("#tooltip")) unpin();
 		for (const d of document.querySelectorAll("#controls details[open]")) if (!e.composedPath().includes(d) && e.target.isConnected) d.open = false;
 	});
-	document.addEventListener("keydown", (e) => { if (e.key === "Escape") unpin(); });
+	document.addEventListener("keydown", (e) => {
+		if (e.key !== "Escape" || !pinned) return;
+		pinned.focus();
+		unpin();
+	});
+	let resizing;
+	window.addEventListener("resize", () => {
+		clearTimeout(resizing);
+		resizing = setTimeout(() => {
+			for (const d of document.querySelectorAll("#controls details[open]")) place(d);
+			if (result && $("panels").clientWidth !== drawnWidth) drawPanels();
+		}, 150);
+	});
 	window.addEventListener("hashchange", async () => use(await fromLocation()));
 	fromLocation().then(use);
 })();

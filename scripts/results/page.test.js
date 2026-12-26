@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { render } from "./build.js";
+import { collect } from "./data.js";
+
+const chromePath = [process.env.CHROME, "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => p && existsSync(p));
+const root = resolve(import.meta.dirname, "../..");
+
+async function browser(directory) {
+	const chrome = Bun.spawn([chromePath, "--headless=new", "--no-sandbox", "--remote-debugging-port=0", `--user-data-dir=${join(directory, "profile")}`, "--no-first-run", "about:blank"], { stdout: "ignore", stderr: "pipe" });
+	let log = "";
+	for await (const chunk of chrome.stderr) {
+		log += new TextDecoder().decode(chunk);
+		if (/DevTools listening on ws:\/\/\S+\n/.test(log)) break;
+	}
+	const port = log.match(/DevTools listening on ws:\/\/[\d.]+:(\d+)/)[1];
+	let target;
+	while (!target) {
+		target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page");
+		if (!target) await Bun.sleep(100);
+	}
+	const socket = new WebSocket(target.webSocketDebuggerUrl);
+	await new Promise((done) => socket.addEventListener("open", done));
+	const waiting = new Map();
+	const exceptions = [];
+	let id = 0;
+	socket.addEventListener("message", ({ data }) => {
+		const message = JSON.parse(data);
+		if (message.id) waiting.get(message.id)(message.result);
+		if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.exception?.description);
+	});
+	const send = (method, params = {}) => new Promise((done) => {
+		waiting.set(++id, done);
+		socket.send(JSON.stringify({ id, method, params }));
+	});
+	await send("Runtime.enable");
+	await send("Page.enable");
+	const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
+	return {
+		exceptions,
+		evaluate,
+		send,
+		async open(url, width = 1180) {
+			await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+			await send("Page.navigate", { url: "about:blank" });
+			await send("Page.navigate", { url });
+			while (!(await evaluate("document.querySelector('#controls')?.childElementCount > 0"))) await Bun.sleep(50);
+		},
+		async press(key) {
+			const code = { Enter: 13, ArrowRight: 39, End: 35, Home: 36, Tab: 9, Escape: 27 }[key];
+			for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key, windowsVirtualKeyCode: code, ...(key === "Enter" && type === "keyDown" ? { text: "\r" } : {}) });
+		},
+		close() {
+			socket.close();
+			chrome.kill();
+		},
+	};
+}
+
+describe.skipIf(!chromePath)("page in a browser", () => {
+	let directory;
+	let page;
+	const url = (spec) => `file://${join(directory, "index.html")}${spec ? `#view=${encodeURIComponent(JSON.stringify(spec))}` : ""}`;
+
+	beforeAll(async () => {
+		directory = mkdtempSync(join(tmpdir(), "results-page-"));
+		writeFileSync(join(directory, "index.html"), render(collect(root, { record: false }), {}));
+		page = await browser(directory);
+	}, 30000);
+
+	afterAll(() => {
+		page?.close();
+		rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+	});
+
+	test("opens on the latest results with trend switched off", async () => {
+		await page.open(url());
+		expect(await page.evaluate("document.querySelector('option[value=trend]').disabled")).toBe(true);
+		expect(await page.evaluate("document.querySelectorAll('#panels .multiples').length")).toBe(0);
+		expect(await page.evaluate("document.querySelectorAll('#panels svg .hit').length")).toBeGreaterThan(20);
+	});
+
+	test("a null annotation shows an error and keeps the controls", async () => {
+		await page.open(url({ annotations: [null] }));
+		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Each entry of annotations");
+		expect(await page.evaluate("document.querySelectorAll('#controls details').length")).toBeGreaterThan(5);
+	});
+
+	test("fits a 390 px screen, with every menu inside it and text at full size", async () => {
+		for (const spec of [null, { chart: "ratio", baseline: "rust-axum" }, { chart: "trend", filters: { environments: ["laptop"] } }]) {
+			await page.open(url(spec), 390);
+			expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(390);
+			expect(await page.evaluate("Math.min(...[...document.querySelectorAll('#panels svg')].map((s) => s.getBoundingClientRect().width / s.viewBox.baseVal.width))")).toBeGreaterThan(0.95);
+		}
+		const outside = await page.evaluate(`(async () => {
+			const names = [...document.querySelectorAll("#controls details")].map((d) => d.dataset.group);
+			const out = [];
+			for (const name of names) {
+				const details = document.querySelector('#controls details[data-group="' + name + '"]');
+				details.open = true;
+				await new Promise((done) => setTimeout(done, 50));
+				const { left, right } = details.querySelector(".menu").getBoundingClientRect();
+				if (left < 0 || right > 390) out.push([name, left, right]);
+				details.open = false;
+			}
+			return out;
+		})()`);
+		expect(outside).toEqual([]);
+	}, 20000);
+
+	test("each chart is one tab stop, arrows move inside it and Enter reaches the commit link", async () => {
+		await page.open(url({ filters: { routes: ["book", "list"] } }));
+		expect(await page.evaluate("[...document.querySelectorAll('#panels svg')].map((s) => s.querySelectorAll('.hit[tabindex=\"0\"]').length)")).toEqual([1, 1]);
+		const focused = "[...document.querySelector('#panels svg').querySelectorAll('.hit')].indexOf(document.activeElement)";
+		await page.evaluate("document.querySelector('#panels svg .hit[tabindex=\"0\"]').focus()");
+		await page.press("ArrowRight");
+		expect(await page.evaluate(focused)).toBe(1);
+		await page.press("Home");
+		expect(await page.evaluate(focused)).toBe(0);
+		await page.press("Enter");
+		expect(await page.evaluate("document.activeElement.closest('#tooltip') !== null && document.activeElement.tagName")).toBe("A");
+		await page.press("Escape");
+		expect(await page.evaluate(focused)).toBe(0);
+	});
+
+	test("ties are grey and each row carries its date and version", async () => {
+		await page.open(url({ chart: "ratio", filters: { kinds: ["experiment"], environments: ["laptop"], to: "2026-12-24" } }));
+		expect(await page.evaluate("document.querySelector('#panels h2').textContent")).toContain("its own base");
+		expect(await page.evaluate("[...document.querySelectorAll('#panels .hit')].filter((g) => g.innerHTML.includes('var(--tie)')).length")).toBeGreaterThan(0);
+		expect(await page.evaluate("document.querySelector('#panels svg text.meta').textContent")).toMatch(/^12-\d\d · \w+ /);
+	});
+
+	test("nothing threw", () => {
+		expect(page.exceptions).toEqual([]);
+	});
+});
