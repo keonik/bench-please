@@ -36,10 +36,10 @@ export function versionsAt(root, commit) {
 	return Object.fromEntries(Object.entries(found).filter(([, v]) => v));
 }
 
-function describe(root, path) {
+function describe(root, path, built) {
 	const added = git(root, "log", "--diff-filter=A", "--format=%h", "--abbrev=7", "--", path).trim().split("\n").pop();
-	const commit = added || git(root, "rev-parse", "--short=7", "HEAD").trim();
-	return { commit, versions: versionsAt(root, added) };
+	const commit = built?.slice(0, 7) || added || git(root, "rev-parse", "--short=7", "HEAD").trim();
+	return { commit, versions: versionsAt(root, built || added) };
 }
 
 function runtimeOf(base) {
@@ -49,11 +49,13 @@ function runtimeOf(base) {
 }
 
 function identify(version) {
-	const specBuild = version.startsWith("agent-");
-	const stripped = version.replace(/^agent-/, "").replace(/^sqlite-/, "");
-	const impl = specBuild ? `agent-${stripped}` : stripped;
-	const family = stripped.split("-")[0];
-	return { impl, info: { language: LANGUAGES[family] ?? family, runtime: runtimeOf(stripped), kind: specBuild ? "spec-build" : "benchmark" } };
+	const unprefixed = version.replace(/^sqlite-/, "");
+	const prefix = unprefixed.match(/^(agent|control)-(?:sqlite-)?/);
+	const stripped = prefix ? unprefixed.slice(prefix[0].length) : unprefixed;
+	const impl = prefix ? `${prefix[1]}-${stripped}` : stripped;
+	const family = stripped.split(/[-.]/)[0];
+	const kind = prefix ? { agent: "spec-build", control: "control" }[prefix[1]] : "benchmark";
+	return { impl, info: { language: LANGUAGES[family] ?? family, runtime: runtimeOf(stripped.split(".")[0]), kind } };
 }
 
 function labels(root) {
@@ -98,6 +100,54 @@ function readTries(lines) {
 	});
 }
 
+const BUILT = {
+	bun: /^bun ([\d.]+)/,
+	deno: /^deno ([\d.]+)/,
+	node: /^node ([\d.]+)/,
+	tsn: /^tsn v?([\d.]+)/,
+	scriptc: /^(?:scriptc )+v?([\d.]+)/,
+	go: /^go version go([\d.]+)/,
+	rust: /^rustc ([\d.]+)/,
+	dotnet: /^sdk ([\d.]+)/,
+	java: /^(?:openjdk|java) ([\d.]+)/,
+	graalvm: /^native-image ([\d.]+)/,
+	blood: /^blood v?([\d.]+)/,
+};
+
+function recorded(root, id) {
+	const path = join(root, `results/${id}.json`);
+	return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
+}
+
+function builtVersions(meta) {
+	const out = {};
+	for (const [image, { versions = [] }] of Object.entries(meta?.images ?? {})) {
+		const { impl, info } = identify(image);
+		const found = versions.map((line) => line.match(BUILT[info.runtime] ?? /(?!)/)?.[1]).find(Boolean);
+		if (found) out[impl] = { runtime: info.runtime, version: found };
+	}
+	return out;
+}
+
+function fromMetadata(meta, built, mined) {
+	const versions = { ...mined?.versions };
+	for (const [impl, { runtime, version }] of Object.entries(built).reverse()) if (!impl.startsWith("control-") && !impl.includes(".")) versions[runtime] = version;
+	const builds = Object.fromEntries(Object.entries(built).filter(([, b]) => versions[b.runtime] !== b.version).map(([impl, b]) => [impl, b.version]));
+	const stopped = meta.status && meta.status !== "complete";
+	const server = meta.hosts?.app?.server_type;
+	return {
+		commit: meta.commit?.slice(0, 7) ?? mined?.commit,
+		versions,
+		builds,
+		harness: meta.harness,
+		environmentId: meta.environment,
+		...(meta.hosts ? { environment: server ? "server" : "laptop" } : {}),
+		...(meta.dirty ? { dirty: true } : {}),
+		...(stopped ? { superseded: true, note: `The run stopped early (status ${meta.status}).` } : {}),
+		reconstructed: false,
+	};
+}
+
 export function collect(root, { record = true } = {}) {
 	const manifest = join(root, "results/runs.json");
 	const known = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : {};
@@ -115,8 +165,12 @@ export function collect(root, { record = true } = {}) {
 		if (!match) throw new Error(`${file.path}: expected a name like 2026-12-18-1214-postgres-x86_64.tsv`);
 		const [, date, hour, minute, database = "postgres", tries, arch] = match;
 		const id = file.name.replace(/\.tsv$/, "");
-		if (!known[id]) {
-			known[id] = describe(root, file.path);
+		const meta = recorded(root, id);
+		const built = builtVersions(meta);
+		const planned = Object.keys(meta?.images ?? {});
+		const complete = Boolean(meta?.commit && planned.length && planned.every((image) => built[identify(image).impl]));
+		if (!known[id] && !complete) {
+			known[id] = describe(root, file.path, meta?.commit);
 			added = true;
 		}
 		const [header, ...lines] = readFileSync(join(root, file.path), "utf8").trim().split("\n");
@@ -131,7 +185,9 @@ export function collect(root, { record = true } = {}) {
 			kind: tries ? "tries" : "compare",
 			rounds,
 			interleaved: true,
+			...(meta ? {} : { reconstructed: true }),
 			...known[id],
+			...(meta ? fromMetadata(meta, built, known[id]) : {}),
 		}) - 1;
 		for (const row of rows) {
 			const { impl, info } = identify(row.version);

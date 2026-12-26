@@ -31,3 +31,4 @@ jobs:
           bun-version: 1.5.0
       - run: bun test ./scripts/results
       - run: bun scripts/results/build.js
+      - run: git diff --exit-code docs/results/index.html results/runs.json

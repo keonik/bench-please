@@ -3,7 +3,7 @@ globalThis.BenchView = (() => {
 	const ENVIRONMENTS = ["server", "laptop"];
 	const DATABASES = ["postgres", "sqlite"];
 	const ROUTES = ["health", "book", "list", "write"];
-	const KINDS = ["benchmark", "experiment", "spec-build"];
+	const KINDS = ["benchmark", "experiment", "spec-build", "control"];
 	const BANDS = ["minmax", "iqr"];
 	const STATISTICS = ["median", "cv"];
 	const METRICS = {
@@ -23,7 +23,7 @@ globalThis.BenchView = (() => {
 	const DEFAULTS = {
 		title: "Benchmark results",
 		answer: "",
-		chart: "trend",
+		chart: "latest",
 		metric: "app_cpu_us",
 		statistic: "median",
 		baseline: null,
@@ -86,7 +86,7 @@ globalThis.BenchView = (() => {
 
 	const versionOf = (data, run, impl) => {
 		const runtime = data.implementations[impl.split(".")[0]].runtime;
-		return `${runtime} ${data.runs[run].versions[runtime] ?? "unrecorded"}`;
+		return `${runtime} ${data.runs[run].builds?.[impl] ?? data.runs[run].versions[runtime] ?? "unrecorded"}`;
 	};
 
 	const allVersions = (data) => unique(data.series.map((s) => versionOf(data, s[0], s[1]))).sort();
@@ -128,15 +128,14 @@ globalThis.BenchView = (() => {
 		if (spec.noise.maxCv !== null && !(typeof spec.noise.maxCv === "number" && spec.noise.maxCv > 0)) {
 			errors.push("noise.maxCv is a percentage above 0, for example 5, or null for no limit.");
 		}
-		for (const a of spec.annotations) {
-			if (!isObject(a) || !/^\d{4}-\d{2}-\d{2}/.test(a.date ?? "") || typeof a.text !== "string") {
-				errors.push('Each entry of annotations needs {"date": "2026-12-23", "text": "..."}.');
-			}
-		}
+		const isNote = (a) => isObject(a) && /^\d{4}-\d{2}-\d{2}/.test(a.date ?? "") && typeof a.text === "string";
+		if (!spec.annotations.every(isNote)) errors.push('Each entry of annotations needs {"date": "2026-12-23", "text": "..."}.');
+		spec.annotations = spec.annotations.filter(isNote);
 		if (f.environments.length > 1 && !f.splitEnvironments) {
 			errors.push('Mixed environments: laptop and server CPU times differ 4 to 8 times and are never drawn on one axis. Pick one in filters.environments, or set "splitEnvironments": true to draw them as separate panels.');
 		}
-		if (spec.chart === "ratio" && !spec.baseline) errors.push('chart "ratio" needs a baseline, for example "baseline": "rust-axum".');
+		const onlyExperiments = f.kinds.length === 1 && f.kinds[0] === "experiment";
+		if (spec.chart === "ratio" && !spec.baseline && !onlyExperiments) errors.push('chart "ratio" needs a baseline, for example "baseline": "rust-axum".');
 		if (spec.baseline !== null && !implementations.includes(spec.baseline)) errors.push(unknown("baseline implementation", spec.baseline, implementations));
 		return { spec, errors };
 	}
@@ -237,21 +236,55 @@ globalThis.BenchView = (() => {
 			}
 		}
 		const first = runs.length ? data.runs[runs[0]].time : "";
-		return marks.filter((m) => m.type === "note" || m.date > first).sort((a, b) => a.date.localeCompare(b.date));
+		const last = runs.length ? data.runs[runs.at(-1)].time : "";
+		return marks
+			.filter((m) => m.type === "note" || m.date > first)
+			.map((m) => ({ ...m, after: m.date > last }))
+			.sort((a, b) => a.date.localeCompare(b.date));
 	}
 
-	const isRatio = (spec) => spec.chart === "ratio" || (spec.chart === "trend" && spec.baseline !== null);
+	const comparable = (run) => run.interleaved && !run.superseded;
+	const lineage = (run) => `${run.harness ?? ""} ${run.environmentId ?? ""}`;
+
+	function trendable(data, points) {
+		const sessions = new Map();
+		for (const p of points) {
+			const run = data.runs[p.run];
+			if (!comparable(run)) continue;
+			const key = `${p.impl}|${lineage(run)}`;
+			if (!sessions.has(key)) sessions.set(key, new Set());
+			sessions.get(key).add(p.run);
+		}
+		return new Set([...sessions].filter(([, runs]) => runs.size > 1).map(([key]) => key.split("|")[0]));
+	}
+
+	const isRatioRow = (p) => p.ratio?.value !== undefined;
 
 	function drawn(spec, p) {
 		if (spec.statistic === "cv") return { value: p.cv, low: p.cv, high: p.cv };
-		const of = isRatio(spec) ? p.ratio : p;
+		const of = isRatioRow(p) ? p.ratio : p;
 		const [low, high] = spec.noise.band === "iqr" ? [of.q1, of.q3] : [of.min, of.max];
-		return { value: isRatio(spec) ? of.value : of.median, low, high };
+		return { value: isRatioRow(p) ? of.value : of.median, low, high };
+	}
+
+	function isTie(spec, p) {
+		const { low, high } = drawn(spec, p);
+		return isRatioRow(p) && low <= 1 && high >= 1;
+	}
+
+	function withRatios(spec, data, rows, pool) {
+		return rows.map((p) => (spec.baseline || p.base ? { ...p, ratio: against(data, p, pool, spec.baseline) } : p));
+	}
+
+	function ratioRows(spec, rows) {
+		return rows
+			.filter((p) => p.ratio && (p.impl !== spec.baseline || p.base))
+			.map((p) => ({ ...p, ratio: { ...p.ratio, ...stats(p.ratio.rounds), rounds: p.ratio.rounds, value: p.median / p.ratio.base.median } }));
 	}
 
 	function query(given, data) {
 		const { spec, errors } = normalize(given, data);
-		const result = { spec, errors, warnings: [], panels: [] };
+		const result = { spec, errors, warnings: [], panels: [], trendable: false };
 		if (errors.length) return result;
 		const { points, error } = select(spec, data);
 		if (error) {
@@ -268,49 +301,72 @@ globalThis.BenchView = (() => {
 			const { environment, database, route } = all[0];
 			const where = `${environment} ${database} ${route}`;
 			let pool = all;
+			let common = [];
 			if (spec.noise.sameSession) {
-				const common = sessionsInCommon(spec, data, all);
+				common = sessionsInCommon(spec, data, all);
 				if (!common.length) {
 					result.warnings.push(`${where}: no interleaved session measured all of the selected implementations together, so noise.sameSession hides this panel.`);
 					continue;
 				}
 				pool = all.filter((p) => common.includes(p.run));
-				if (spec.chart !== "trend") {
-					const last = common.sort((a, b) => data.runs[a].time.localeCompare(data.runs[b].time)).at(-1);
-					pool = pool.filter((p) => p.run === last);
-				}
 			}
-			const runs = unique([...pool].sort(byTime(data)).map((p) => p.run));
-			for (const run of runs.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is drawn hollow and unconnected. ${data.runs[run].note}`);
-			let rows = spec.chart === "trend" ? [...pool].sort(byTime(data)) : latestPerImplementation(data, pool, spec.baseline);
-			if (spec.baseline) rows = rows.map((p) => ({ ...p, ratio: against(data, p, pool, spec.baseline) }));
-			if (spec.chart === "ratio" || (spec.chart === "trend" && spec.baseline)) {
-				rows = rows.filter((p) => p.ratio && (p.impl !== spec.baseline || p.base));
-				if (spec.chart === "trend") {
-					if (rows.some((p) => p.ratio.crossSession)) result.warnings.push(`${where}: sessions that did not measure ${spec.baseline} are left out of the ratio trend.`);
+			const series = trendable(data, pool);
+			if (series.size) result.trendable = true;
+			let chart = spec.chart;
+			if (chart === "trend" && !series.size) {
+				chart = spec.baseline ? "ratio" : "latest";
+				result.warnings.push(`${where}: nothing has two comparable sessions, so there is no trend to draw; showing the latest results instead.`);
+			}
+			if (chart !== "trend" && common.length) {
+				const last = [...common].sort((a, b) => data.runs[a].time.localeCompare(data.runs[b].time)).at(-1);
+				pool = pool.filter((p) => p.run === last);
+			}
+			let rows = chart === "trend" ? [...pool].sort(byTime(data)).filter((p) => series.has(p.impl)) : latestPerImplementation(data, pool, spec.baseline);
+			if (chart === "trend") {
+				const left = unique(pool.map((p) => p.impl)).filter((impl) => !series.has(impl));
+				if (left.length) result.warnings.push(`${where}: left out of the trend for having fewer than two comparable sessions: ${left.sort().join(", ")}.`);
+			}
+			rows = withRatios(spec, data, rows, pool);
+			if (chart === "ratio" || (chart === "trend" && spec.baseline)) {
+				rows = ratioRows(spec, rows);
+				if (chart === "trend" && rows.some((p) => p.ratio.crossSession)) {
+					result.warnings.push(`${where}: sessions that did not measure ${spec.baseline} are left out of the ratio trend.`);
 					rows = rows.filter((p) => !p.ratio.crossSession);
 				}
 				if (!rows.length) {
 					result.warnings.push(`${where}: nothing to compare with the baseline ${spec.baseline}.`);
 					continue;
 				}
-				for (const p of rows) p.ratio = { ...p.ratio, ...stats(p.ratio.rounds), rounds: p.ratio.rounds, value: p.median / p.ratio.base.median };
-				if (spec.chart === "ratio") rows.sort((a, b) => a.ratio.value - b.ratio.value);
-				if (rows.some((p) => p.ratio.crossSession)) result.warnings.push(`${where}: some ratios compare two different sessions (marked "other session"), so treat small gaps as ties.`);
-			} else if (spec.chart !== "trend") {
+				if (chart === "ratio") rows.sort((a, b) => a.ratio.value - b.ratio.value);
+			} else if (chart !== "trend") {
 				const sign = spec.statistic === "cv" || METRICS[spec.metric].better !== "lower" ? -1 : 1;
 				rows.sort((a, b) => sign * (drawn(spec, a).value - drawn(spec, b).value));
-				if (unique(rows.map((p) => p.run)).length > 1) result.warnings.push(`${where}: rows come from different sessions; turn on noise.sameSession to compare only neighbours.`);
 			}
+			if (chart !== "trend") {
+				const sessions = unique(rows.flatMap((p) => (isRatioRow(p) ? [p.run, p.ratio.baseRun] : [p.run])));
+				const crossed = rows.some((p) => isRatioRow(p) && p.ratio.crossSession) ? ' Ratios marked "other session" divide by a different session.' : "";
+				if (sessions.length > 1) result.warnings.push(`${where}: rows come from ${sessions.length} different sessions (the date is on each row), so treat small gaps as ties; noise.sameSession compares only neighbours.${crossed}`);
+			}
+			const runs = unique([...rows].sort(byTime(data)).map((p) => p.run));
+			for (const run of runs.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is superseded and drawn hollow. ${data.runs[run].note}`);
 			for (const impl of spec.filters.implementations) {
-				const expected = !(spec.chart === "ratio" && impl === spec.baseline);
-				if (expected && !rows.some((p) => p.impl === impl || p.impl.split(".")[0] === impl)) result.warnings.push(`${where}: no ${impl} results pass the filters.`);
+				const expected = !(chart === "ratio" && impl === spec.baseline);
+				if (expected && !rows.some((p) => p.impl === impl || p.impl.split(".")[0] === impl)) result.warnings.push(`${where}: no ${impl} results ${chart === "trend" ? "can be trended" : "pass the filters"}.`);
 			}
-			result.panels.push({ environment, database, route: METRICS[spec.metric].idle ? "idle" : route, runs, rows, marks: marksFor(spec, data, runs, pool) });
+			const own = rows.filter((p) => isRatioRow(p) && p.base).length;
+			const ratios = rows.filter(isRatioRow).length;
+			const reference = own === 0 ? "baseline" : own === ratios ? "own" : "mixed";
+			result.panels.push({ environment, database, route: METRICS[spec.metric].idle ? "idle" : route, chart, against: ratios ? reference : null, runs, rows, marks: marksFor(spec, data, runs, pool) });
 		}
 		result.warnings = unique(result.warnings);
 		if (!result.panels.length) errors.push(`Nothing to draw. ${result.warnings.join(" ")}`);
 		return result;
+	}
+
+	function ratioName(spec, panel) {
+		if (panel.against === "own") return "its own base";
+		if (panel.against === "mixed") return `${spec.baseline} (experiments: their own base)`;
+		return spec.baseline;
 	}
 
 	const scale = (metric) => (METRICS[metric].unit === "MB" ? 1e-6 : 1);
@@ -321,5 +377,5 @@ globalThis.BenchView = (() => {
 		return v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v < 10 ? 2 : 1);
 	}
 
-	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, normalize, stats, query, format, scale, versionOf, allVersions, drawn, isRatio };
+	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, normalize, stats, query, format, scale, versionOf, allVersions, drawn, isTie, ratioName, lineage };
 })();

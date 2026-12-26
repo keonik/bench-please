@@ -7,13 +7,13 @@
 		"$schema": { "type": "string" },
 		"title": { "type": "string", "default": "Benchmark results", "description": "The question the view answers." },
 		"answer": { "type": "string", "default": "", "description": "Short caption with the answer, shown under the title." },
-		"chart": { "enum": ["trend", "latest", "ratio", "distribution"], "default": "trend" },
+		"chart": { "enum": ["trend", "latest", "ratio", "distribution"], "default": "latest", "description": "trend falls back to latest where nothing has two comparable sessions." },
 		"metric": {
 			"enum": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "warm_rss_bytes", "rss_bytes", "binary_bytes", "image_bytes"],
 			"default": "app_cpu_us"
 		},
 		"statistic": { "enum": ["median", "cv"], "default": "median", "description": "cv draws the spread itself. Only with trend or latest and no baseline." },
-		"baseline": { "type": ["string", "null"], "default": null, "description": "Implementation id. Required by ratio. Turns trend into a ratio trend." },
+		"baseline": { "type": ["string", "null"], "default": null, "description": "Implementation id. Required by ratio unless filters.kinds is only experiment, which compares each with its own base. Turns trend into a ratio trend." },
 		"filters": {
 			"type": "object",
 			"additionalProperties": false,
@@ -26,7 +26,7 @@
 				"languages": { "type": "array", "items": { "enum": ["TypeScript", "Go", "Rust", "C#", "Java", "Blood"] }, "default": [] },
 				"versions": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Runtime and version, for example go 1.27.5." },
 				"runs": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Run ids, the results file names without .tsv." },
-				"kinds": { "type": "array", "items": { "enum": ["benchmark", "experiment", "spec-build"] }, "minItems": 1, "default": ["benchmark"] },
+				"kinds": { "type": "array", "items": { "enum": ["benchmark", "experiment", "spec-build", "control"] }, "minItems": 1, "default": ["benchmark"] },
 				"from": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "default": null },
 				"to": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "default": null }
 			}

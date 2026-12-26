@@ -27,10 +27,10 @@ export function summary(data, result) {
 	const { spec } = result;
 	const show = (v) => View.format(spec.metric, v);
 	for (const panel of result.panels) {
-		const sorted = spec.statistic === "cv" ? ", sorted by spread (cv)" : "";
+		const sorted = spec.statistic === "cv" ? ", sorted by spread (cv)" : panel.against ? `, × ${View.ratioName(spec, panel)}` : "";
 		lines.push(`\n${panel.environment} · ${panel.database} · ${panel.route} · ${View.METRICS[spec.metric].label} (${View.METRICS[spec.metric].unit})${sorted}`);
 		for (const p of panel.rows) {
-			const ratio = p.ratio ? `  ×${(p.median / p.ratio.base.median).toFixed(2)} (rounds ${Math.min(...p.ratio.rounds).toFixed(2)}-${Math.max(...p.ratio.rounds).toFixed(2)})${p.ratio.crossSession ? " other session" : ""}` : "";
+			const ratio = p.ratio ? `  ×${(p.median / p.ratio.base.median).toFixed(2)} (rounds ${Math.min(...p.ratio.rounds).toFixed(2)}-${Math.max(...p.ratio.rounds).toFixed(2)})${p.ratio.crossSession ? " other session" : ""}${View.isTie(spec, p) ? " tie" : ""}` : "";
 			lines.push(`  ${p.impl.padEnd(22)} ${show(p.median).padStart(9)}  [${show(p.min)}-${show(p.max)}]  cv ${p.cv.toFixed(1)}%  n=${p.n}  ${p.version}  ${data.runs[p.run].id}${ratio}`);
 		}
 	}
@@ -44,8 +44,8 @@ function main(args) {
 		if (!["--view", "--check", "-o"].includes(flag) || value === undefined) throw new Error(USAGE);
 		options[flag] = value;
 	}
-	const data = collect(root);
 	const file = options["--view"] ?? options["--check"];
+	const data = collect(root, { record: !file });
 	if (!file) {
 		const out = options["-o"] ?? join(root, "docs/results/index.html");
 		writeFileSync(out, render(data, {}));
@@ -72,7 +72,7 @@ function main(args) {
 		console.log(`\nwrote ${relative(process.cwd(), out)}`);
 	} else {
 		console.log(`\nlocal:  ${linkFor(spec, resolve(root, "docs/results/index.html").replace(/^/, "file://"))}`);
-		console.log(`pages:  ${linkFor(spec, PAGES)}  (works once GitHub Pages is enabled)`);
+		console.log(`pages:  ${linkFor(spec, PAGES)}`);
 	}
 	return 0;
 }
