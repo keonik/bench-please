@@ -588,5 +588,2354 @@
 			"sqlite-control-rust-axum",
 			"sqlite-control-node"
 		]
-	}
+	},
+	"measured": {
+		"sqlite-bun": {
+			"idle": {
+				"rss_bytes": {
+					"median": 23588864.0,
+					"min": 23547904.0,
+					"max": 23670784.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 253873990.0,
+					"min": 253873990.0,
+					"max": 253873990.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 42170448.0,
+					"min": 42170448.0,
+					"max": 42170448.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 23887872.0,
+					"min": 23777280.0,
+					"max": 25018368.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 51263.0,
+					"min": 45307.0,
+					"max": 53239.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.115,
+					"min": 1.654,
+					"max": 2.221,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 25649152.0,
+					"min": 25464832.0,
+					"max": 30879744.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 43062.0,
+					"min": 42172.0,
+					"max": 45568.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.426,
+					"min": 2.09,
+					"max": 2.639,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 25513984.0,
+					"min": 25501696.0,
+					"max": 26320896.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 22558.0,
+					"min": 22082.0,
+					"max": 23099.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 5.467,
+					"min": 5.326,
+					"max": 5.628,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 27746304.0,
+					"min": 27697152.0,
+					"max": 30167040.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 23678.0,
+					"min": 23281.0,
+					"max": 24012.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.115,
+					"min": 6.986,
+					"max": 7.403,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-bun-jit": {
+			"idle": {
+				"rss_bytes": {
+					"median": 20963328.0,
+					"min": 20885504.0,
+					"max": 20987904.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 491827523.0,
+					"min": 491827523.0,
+					"max": 491827523.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 161147408.0,
+					"min": 161147408.0,
+					"max": 161147408.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 26218496.0,
+					"min": 26152960.0,
+					"max": 26382336.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 50070.0,
+					"min": 48127.0,
+					"max": 54168.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.122,
+					"min": 1.511,
+					"max": 2.297,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 31592448.0,
+					"min": 31592448.0,
+					"max": 33804288.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 42864.0,
+					"min": 42496.0,
+					"max": 43808.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.589,
+					"min": 2.504,
+					"max": 2.714,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 32198656.0,
+					"min": 31985664.0,
+					"max": 32305152.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 23005.0,
+					"min": 22599.0,
+					"max": 23018.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 5.365,
+					"min": 5.337,
+					"max": 5.496,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 35741696.0,
+					"min": 35254272.0,
+					"max": 37535744.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 23599.0,
+					"min": 23004.0,
+					"max": 23829.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.426,
+					"min": 7.224,
+					"max": 8.512,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-bun-portable": {
+			"idle": {
+				"rss_bytes": {
+					"median": 28942336.0,
+					"min": 28930048.0,
+					"max": 28991488.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 259264326.0,
+					"min": 259264326.0,
+					"max": 259264326.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 44865616.0,
+					"min": 44865616.0,
+					"max": 44865616.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 35065856.0,
+					"min": 34926592.0,
+					"max": 36401152.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 48554.0,
+					"min": 44419.0,
+					"max": 53414.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.053,
+					"min": 1.739,
+					"max": 6.37,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 36446208.0,
+					"min": 36368384.0,
+					"max": 37720064.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 42115.0,
+					"min": 41629.0,
+					"max": 42451.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.779,
+					"min": 2.661,
+					"max": 2.877,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 39403520.0,
+					"min": 37756928.0,
+					"max": 39862272.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21241.0,
+					"min": 20620.0,
+					"max": 21649.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 5.853,
+					"min": 5.765,
+					"max": 6.061,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 41226240.0,
+					"min": 39931904.0,
+					"max": 41586688.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21894.0,
+					"min": 21300.0,
+					"max": 22395.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.507,
+					"min": 7.26,
+					"max": 8.401,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-bun-hono": {
+			"idle": {
+				"rss_bytes": {
+					"median": 25317376.0,
+					"min": 25223168.0,
+					"max": 25391104.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 254431042.0,
+					"min": 254431042.0,
+					"max": 254431042.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 42448976.0,
+					"min": 42448976.0,
+					"max": 42448976.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 25346048.0,
+					"min": 25300992.0,
+					"max": 26206208.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 54261.0,
+					"min": 46521.0,
+					"max": 54488.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.913,
+					"min": 1.545,
+					"max": 2.221,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 26648576.0,
+					"min": 26509312.0,
+					"max": 26906624.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 42141.0,
+					"min": 41206.0,
+					"max": 43049.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.716,
+					"min": 2.635,
+					"max": 2.785,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 27111424.0,
+					"min": 26882048.0,
+					"max": 28463104.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21559.0,
+					"min": 21473.0,
+					"max": 21687.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 5.761,
+					"min": 5.693,
+					"max": 5.775,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 29224960.0,
+					"min": 29204480.0,
+					"max": 29478912.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 22633.0,
+					"min": 22431.0,
+					"max": 23037.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.395,
+					"min": 6.928,
+					"max": 7.492,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-bun-elysia": {
+			"idle": {
+				"rss_bytes": {
+					"median": 33124352.0,
+					"min": 33116160.0,
+					"max": 33132544.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 300298050.0,
+					"min": 300298050.0,
+					"max": 300298050.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 65382480.0,
+					"min": 65382480.0,
+					"max": 65382480.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 33034240.0,
+					"min": 33030144.0,
+					"max": 34955264.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 52789.0,
+					"min": 45953.0,
+					"max": 57355.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.859,
+					"min": 1.583,
+					"max": 2.139,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 34103296.0,
+					"min": 34091008.0,
+					"max": 34123776.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 41924.0,
+					"min": 41799.0,
+					"max": 42516.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.847,
+					"min": 2.772,
+					"max": 2.867,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 34381824.0,
+					"min": 34263040.0,
+					"max": 36753408.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21438.0,
+					"min": 21225.0,
+					"max": 21698.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 5.809,
+					"min": 5.689,
+					"max": 5.921,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 36306944.0,
+					"min": 36298752.0,
+					"max": 37261312.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 22162.0,
+					"min": 21575.0,
+					"max": 22380.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.656,
+					"min": 7.271,
+					"max": 8.86,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-deno": {
+			"idle": {
+				"rss_bytes": {
+					"median": 47513600.0,
+					"min": 47423488.0,
+					"max": 47734784.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 389998919.0,
+					"min": 389998919.0,
+					"max": 389998919.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 110232104.0,
+					"min": 110232104.0,
+					"max": 110232104.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 59400192.0,
+					"min": 59375616.0,
+					"max": 59473920.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 51030.0,
+					"min": 47343.0,
+					"max": 52007.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.1,
+					"min": 1.941,
+					"max": 2.193,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 88252416.0,
+					"min": 88006656.0,
+					"max": 88981504.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 39678.0,
+					"min": 39574.0,
+					"max": 39963.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.853,
+					"min": 1.82,
+					"max": 1.965,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 132866048.0,
+					"min": 129024000.0,
+					"max": 134889472.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 13621.0,
+					"min": 13348.0,
+					"max": 13914.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 8.777,
+					"min": 8.439,
+					"max": 8.989,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 127008768.0,
+					"min": 125894656.0,
+					"max": 127172608.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 20698.0,
+					"min": 20477.0,
+					"max": 20808.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.355,
+					"min": 7.255,
+					"max": 7.585,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-tsn": {
+			"idle": {
+				"rss_bytes": {
+					"median": 14065664.0,
+					"min": 13942784.0,
+					"max": 14229504.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 184414533.0,
+					"min": 184414533.0,
+					"max": 184414533.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 7441256.0,
+					"min": 7441256.0,
+					"max": 7441256.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 11833344.0,
+					"min": 11735040.0,
+					"max": 12099584.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 44096.0,
+					"min": 42675.0,
+					"max": 46480.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.074,
+					"min": 1.952,
+					"max": 2.365,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 12853248.0,
+					"min": 12771328.0,
+					"max": 13099008.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 36655.0,
+					"min": 36412.0,
+					"max": 36773.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 3.338,
+					"min": 3.287,
+					"max": 3.349,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 14524416.0,
+					"min": 14385152.0,
+					"max": 14581760.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21835.0,
+					"min": 21565.0,
+					"max": 22000.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 5.677,
+					"min": 5.586,
+					"max": 5.696,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 17588224.0,
+					"min": 17457152.0,
+					"max": 17604608.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18526.0,
+					"min": 18329.0,
+					"max": 18971.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.995,
+					"min": 7.548,
+					"max": 8.505,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-perry": {
+			"idle": {
+				"rss_bytes": {
+					"median": 18677760.0,
+					"min": 18071552.0,
+					"max": 18685952.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 221948230.0,
+					"min": 221948230.0,
+					"max": 221948230.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 26207120.0,
+					"min": 26207120.0,
+					"max": 26207120.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 31186944.0,
+					"min": 30867456.0,
+					"max": 32468992.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 26269.0,
+					"min": 26087.0,
+					"max": 26615.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.711,
+					"min": 7.587,
+					"max": 7.854,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 29528064.0,
+					"min": 29511680.0,
+					"max": 29999104.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18639.0,
+					"min": 18322.0,
+					"max": 19207.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 11.917,
+					"min": 11.322,
+					"max": 11.972,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 30437376.0,
+					"min": 30408704.0,
+					"max": 31092736.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 9940.0,
+					"min": 9792.0,
+					"max": 10129.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 24.242,
+					"min": 23.888,
+					"max": 24.46,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 33472512.0,
+					"min": 32706560.0,
+					"max": 34246656.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 8838.0,
+					"min": 8639.0,
+					"max": 9114.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 27.328,
+					"min": 26.212,
+					"max": 28.412,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-scriptc": {
+			"idle": {
+				"rss_bytes": {
+					"median": 5525504.0,
+					"min": 5464064.0,
+					"max": 5541888.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 176705349.0,
+					"min": 176705349.0,
+					"max": 176705349.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 3586536.0,
+					"min": 3586536.0,
+					"max": 3586536.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 6078464.0,
+					"min": 6045696.0,
+					"max": 6148096.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 51530.0,
+					"min": 48533.0,
+					"max": 55178.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.878,
+					"min": 1.489,
+					"max": 1.972,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 7217152.0,
+					"min": 7188480.0,
+					"max": 7225344.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 41742.0,
+					"min": 40915.0,
+					"max": 42385.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.205,
+					"min": 2.133,
+					"max": 2.281,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 7901184.0,
+					"min": 7880704.0,
+					"max": 8065024.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17588.0,
+					"min": 17308.0,
+					"max": 17975.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 4.614,
+					"min": 4.189,
+					"max": 4.906,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 9093120.0,
+					"min": 9089024.0,
+					"max": 9216000.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 23463.0,
+					"min": 23336.0,
+					"max": 24183.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.651,
+					"min": 7.001,
+					"max": 7.869,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-node": {
+			"idle": {
+				"rss_bytes": {
+					"median": 69722112.0,
+					"min": 69554176.0,
+					"max": 69828608.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 477439482.0,
+					"min": 477439482.0,
+					"max": 477439482.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 153674500.0,
+					"min": 153674500.0,
+					"max": 153674500.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 93110272.0,
+					"min": 92041216.0,
+					"max": 94658560.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 44385.0,
+					"min": 41343.0,
+					"max": 45642.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.286,
+					"min": 2.033,
+					"max": 3.339,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 94629888.0,
+					"min": 93081600.0,
+					"max": 96059392.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 35591.0,
+					"min": 35243.0,
+					"max": 36232.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 3.488,
+					"min": 3.379,
+					"max": 3.62,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 95195136.0,
+					"min": 93663232.0,
+					"max": 96182272.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17137.0,
+					"min": 16916.0,
+					"max": 17413.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.276,
+					"min": 7.131,
+					"max": 7.405,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 97710080.0,
+					"min": 96456704.0,
+					"max": 98586624.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18070.0,
+					"min": 17653.0,
+					"max": 18680.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 8.289,
+					"min": 7.97,
+					"max": 9.912,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-node-uws": {
+			"idle": {
+				"rss_bytes": {
+					"median": 57262080.0,
+					"min": 56737792.0,
+					"max": 57344000.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 492219898.0,
+					"min": 492219898.0,
+					"max": 492219898.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 161044505.0,
+					"min": 161044505.0,
+					"max": 161044505.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 64188416.0,
+					"min": 63987712.0,
+					"max": 64196608.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 47339.0,
+					"min": 45752.0,
+					"max": 53593.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.11,
+					"min": 1.565,
+					"max": 2.306,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 67072000.0,
+					"min": 66842624.0,
+					"max": 67379200.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 43236.0,
+					"min": 42053.0,
+					"max": 44124.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.429,
+					"min": 2.261,
+					"max": 2.638,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 74440704.0,
+					"min": 73691136.0,
+					"max": 74461184.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18689.0,
+					"min": 18598.0,
+					"max": 18820.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.607,
+					"min": 6.554,
+					"max": 6.633,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 75915264.0,
+					"min": 75870208.0,
+					"max": 76652544.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 23409.0,
+					"min": 22863.0,
+					"max": 23711.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.015,
+					"min": 6.816,
+					"max": 7.166,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-go-nethttp": {
+			"idle": {
+				"rss_bytes": {
+					"median": 10223616.0,
+					"min": 10223616.0,
+					"max": 10223616.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 190932806.0,
+					"min": 190932806.0,
+					"max": 190932806.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 10698912.0,
+					"min": 10698912.0,
+					"max": 10698912.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 16240640.0,
+					"min": 16191488.0,
+					"max": 16388096.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 44983.0,
+					"min": 44011.0,
+					"max": 45463.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.556,
+					"min": 2.452,
+					"max": 2.614,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 17485824.0,
+					"min": 17440768.0,
+					"max": 17674240.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 33758.0,
+					"min": 33272.0,
+					"max": 34227.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 3.698,
+					"min": 3.649,
+					"max": 3.737,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 17645568.0,
+					"min": 17600512.0,
+					"max": 17805312.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18481.0,
+					"min": 18262.0,
+					"max": 18631.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.74,
+					"min": 6.704,
+					"max": 6.852,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 19865600.0,
+					"min": 19591168.0,
+					"max": 19955712.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18075.0,
+					"min": 17918.0,
+					"max": 18785.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 10.019,
+					"min": 9.6,
+					"max": 10.725,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-go-fiber": {
+			"idle": {
+				"rss_bytes": {
+					"median": 13217792.0,
+					"min": 13217792.0,
+					"max": 13221888.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 199067974.0,
+					"min": 199067974.0,
+					"max": 199067974.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 14766240.0,
+					"min": 14766240.0,
+					"max": 14766240.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 14352384.0,
+					"min": 14352384.0,
+					"max": 14360576.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 47208.0,
+					"min": 45256.0,
+					"max": 50312.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.149,
+					"min": 2.098,
+					"max": 2.226,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 20037632.0,
+					"min": 19931136.0,
+					"max": 20045824.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 41564.0,
+					"min": 40663.0,
+					"max": 41619.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.875,
+					"min": 2.77,
+					"max": 2.887,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 20279296.0,
+					"min": 20275200.0,
+					"max": 20340736.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 20274.0,
+					"min": 19636.0,
+					"max": 20347.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.177,
+					"min": 6.149,
+					"max": 6.444,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 22241280.0,
+					"min": 22237184.0,
+					"max": 22437888.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21705.0,
+					"min": 21499.0,
+					"max": 22115.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 9.008,
+					"min": 8.743,
+					"max": 9.365,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-go-fiber-mattn": {
+			"idle": {
+				"rss_bytes": {
+					"median": 13438976.0,
+					"min": 13414400.0,
+					"max": 13549568.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 194817350.0,
+					"min": 194817350.0,
+					"max": 194817350.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 12641736.0,
+					"min": 12641736.0,
+					"max": 12641736.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 14557184.0,
+					"min": 14532608.0,
+					"max": 14667776.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 54777.0,
+					"min": 47425.0,
+					"max": 55755.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.689,
+					"min": 1.518,
+					"max": 2.219,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 20172800.0,
+					"min": 20152320.0,
+					"max": 20439040.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 40083.0,
+					"min": 39221.0,
+					"max": 40566.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 3.053,
+					"min": 2.966,
+					"max": 3.128,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 20664320.0,
+					"min": 20590592.0,
+					"max": 20815872.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17107.0,
+					"min": 16910.0,
+					"max": 17283.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.214,
+					"min": 7.138,
+					"max": 7.329,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 21766144.0,
+					"min": 21762048.0,
+					"max": 21872640.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21484.0,
+					"min": 21250.0,
+					"max": 21801.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 9.177,
+					"min": 8.931,
+					"max": 9.316,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-rust-axum": {
+			"idle": {
+				"rss_bytes": {
+					"median": 9338880.0,
+					"min": 9297920.0,
+					"max": 9359360.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 175838020.0,
+					"min": 175838020.0,
+					"max": 175838020.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 3153408.0,
+					"min": 3153408.0,
+					"max": 3153408.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 11436032.0,
+					"min": 11399168.0,
+					"max": 11456512.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 53397.0,
+					"min": 49928.0,
+					"max": 55476.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.047,
+					"min": 1.502,
+					"max": 2.186,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 12386304.0,
+					"min": 12349440.0,
+					"max": 12406784.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 44244.0,
+					"min": 43721.0,
+					"max": 47208.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.852,
+					"min": 1.803,
+					"max": 1.889,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 12443648.0,
+					"min": 12406784.0,
+					"max": 12464128.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 28055.0,
+					"min": 27899.0,
+					"max": 28556.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.519,
+					"min": 2.509,
+					"max": 2.567,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 13361152.0,
+					"min": 13320192.0,
+					"max": 13381632.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 25868.0,
+					"min": 25326.0,
+					"max": 26146.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.886,
+					"min": 6.758,
+					"max": 7.453,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-rust-ntex": {
+			"idle": {
+				"rss_bytes": {
+					"median": 17551360.0,
+					"min": 17477632.0,
+					"max": 17674240.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 180310853.0,
+					"min": 180310853.0,
+					"max": 180310853.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 5389696.0,
+					"min": 5389696.0,
+					"max": 5389696.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 18788352.0,
+					"min": 18714624.0,
+					"max": 18911232.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 54089.0,
+					"min": 46166.0,
+					"max": 56247.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.858,
+					"min": 1.523,
+					"max": 2.104,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 19767296.0,
+					"min": 19693568.0,
+					"max": 19890176.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 45248.0,
+					"min": 43974.0,
+					"max": 47950.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.822,
+					"min": 1.774,
+					"max": 1.894,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 19763200.0,
+					"min": 19689472.0,
+					"max": 19820544.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 27865.0,
+					"min": 27538.0,
+					"max": 28509.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.958,
+					"min": 2.913,
+					"max": 3.004,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 20807680.0,
+					"min": 20733952.0,
+					"max": 20918272.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 26562.0,
+					"min": 26149.0,
+					"max": 26996.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.765,
+					"min": 6.667,
+					"max": 7.119,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-blood": {
+			"idle": {
+				"rss_bytes": {
+					"median": 9764864.0,
+					"min": 9687040.0,
+					"max": 9773056.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 182417440.0,
+					"min": 182417440.0,
+					"max": 182417440.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 6443008.0,
+					"min": 6443008.0,
+					"max": 6443008.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 9768960.0,
+					"min": 9691136.0,
+					"max": 9777152.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 49503.0,
+					"min": 43723.0,
+					"max": 57529.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.185,
+					"min": 1.448,
+					"max": 2.305,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 10485760.0,
+					"min": 10412032.0,
+					"max": 10493952.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 43123.0,
+					"min": 42802.0,
+					"max": 44308.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.56,
+					"min": 2.339,
+					"max": 2.679,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 10571776.0,
+					"min": 10551296.0,
+					"max": 10575872.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 20558.0,
+					"min": 20295.0,
+					"max": 20712.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.003,
+					"min": 5.94,
+					"max": 6.046,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 27267072.0,
+					"min": 27246592.0,
+					"max": 27295744.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17041.0,
+					"min": 16874.0,
+					"max": 17368.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 9.391,
+					"min": 9.229,
+					"max": 9.983,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-csharp": {
+			"idle": {
+				"rss_bytes": {
+					"median": 20074496.0,
+					"min": 20045824.0,
+					"max": 20111360.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 346135961.0,
+					"min": 346135961.0,
+					"max": 346135961.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 10568629.0,
+					"min": 10568629.0,
+					"max": 10568629.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 37507072.0,
+					"min": 37322752.0,
+					"max": 37552128.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 47183.0,
+					"min": 44802.0,
+					"max": 47672.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.803,
+					"min": 1.776,
+					"max": 1.878,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 38522880.0,
+					"min": 38420480.0,
+					"max": 38719488.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 36367.0,
+					"min": 35354.0,
+					"max": 37376.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.661,
+					"min": 2.583,
+					"max": 2.977,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 39456768.0,
+					"min": 39350272.0,
+					"max": 39571456.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 16102.0,
+					"min": 15824.0,
+					"max": 16160.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.508,
+					"min": 6.109,
+					"max": 10.115,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 40587264.0,
+					"min": 40542208.0,
+					"max": 40747008.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21010.0,
+					"min": 20712.0,
+					"max": 21105.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.702,
+					"min": 7.484,
+					"max": 10.834,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-csharp-jit": {
+			"idle": {
+				"rss_bytes": {
+					"median": 67960832.0,
+					"min": 67510272.0,
+					"max": 67997696.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 552381852.0,
+					"min": 552381852.0,
+					"max": 552381852.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 113253307.0,
+					"min": 113253307.0,
+					"max": 113253307.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 89952256.0,
+					"min": 89563136.0,
+					"max": 90660864.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 51413.0,
+					"min": 47012.0,
+					"max": 54245.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.68,
+					"min": 1.669,
+					"max": 1.814,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 94777344.0,
+					"min": 94306304.0,
+					"max": 94846976.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 38205.0,
+					"min": 37342.0,
+					"max": 39501.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.78,
+					"min": 2.438,
+					"max": 3.543,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 98492416.0,
+					"min": 97390592.0,
+					"max": 100593664.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 16820.0,
+					"min": 16531.0,
+					"max": 16865.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 6.464,
+					"min": 5.952,
+					"max": 8.465,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 103620608.0,
+					"min": 102490112.0,
+					"max": 106029056.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21424.0,
+					"min": 21303.0,
+					"max": 21752.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.886,
+					"min": 7.453,
+					"max": 8.924,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-java": {
+			"idle": {
+				"rss_bytes": {
+					"median": 93126656.0,
+					"min": 93007872.0,
+					"max": 93306880.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 315999018.0,
+					"min": 315999018.0,
+					"max": 315999018.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 73033926.0,
+					"min": 73033926.0,
+					"max": 73033926.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 106782720.0,
+					"min": 106049536.0,
+					"max": 108371968.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 51445.0,
+					"min": 45492.0,
+					"max": 55432.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.015,
+					"min": 1.548,
+					"max": 2.246,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 109584384.0,
+					"min": 109527040.0,
+					"max": 110735360.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 41226.0,
+					"min": 39981.0,
+					"max": 41537.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.89,
+					"min": 2.803,
+					"max": 3.507,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 113483776.0,
+					"min": 110350336.0,
+					"max": 113758208.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 16661.0,
+					"min": 16621.0,
+					"max": 17061.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.394,
+					"min": 7.283,
+					"max": 7.469,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 115097600.0,
+					"min": 113815552.0,
+					"max": 117198848.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 21016.0,
+					"min": 20517.0,
+					"max": 21416.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.538,
+					"min": 7.42,
+					"max": 9.167,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-java-native": {
+			"idle": {
+				"rss_bytes": {
+					"median": 49401856.0,
+					"min": 49397760.0,
+					"max": 49479680.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 340649767.0,
+					"min": 340649767.0,
+					"max": 340649767.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 85526848.0,
+					"min": 85526848.0,
+					"max": 85526848.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 62881792.0,
+					"min": 61911040.0,
+					"max": 65495040.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 47048.0,
+					"min": 44694.0,
+					"max": 49557.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.174,
+					"min": 2.021,
+					"max": 2.548,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 55140352.0,
+					"min": 55107584.0,
+					"max": 55148544.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 35755.0,
+					"min": 35594.0,
+					"max": 36623.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 3.487,
+					"min": 3.408,
+					"max": 3.51,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 55455744.0,
+					"min": 55414784.0,
+					"max": 55463936.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17257.0,
+					"min": 16966.0,
+					"max": 17454.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.324,
+					"min": 7.153,
+					"max": 7.458,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 56827904.0,
+					"min": 56766464.0,
+					"max": 56844288.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17998.0,
+					"min": 17491.0,
+					"max": 18420.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 8.323,
+					"min": 7.809,
+					"max": 8.698,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-control-rust-axum": {
+			"idle": {
+				"rss_bytes": {
+					"median": 9211904.0,
+					"min": 9211904.0,
+					"max": 9293824.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 175838020.0,
+					"min": 175838020.0,
+					"max": 175838020.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 3153408.0,
+					"min": 3153408.0,
+					"max": 3153408.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 11313152.0,
+					"min": 11313152.0,
+					"max": 11390976.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 51248.0,
+					"min": 45311.0,
+					"max": 55553.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.107,
+					"min": 1.519,
+					"max": 2.26,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 11714560.0,
+					"min": 11714560.0,
+					"max": 12341248.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 44000.0,
+					"min": 42107.0,
+					"max": 46545.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 1.856,
+					"min": 1.768,
+					"max": 1.981,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 11882496.0,
+					"min": 11829248.0,
+					"max": 12398592.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 28252.0,
+					"min": 27904.0,
+					"max": 28283.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.54,
+					"min": 2.473,
+					"max": 2.59,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 12828672.0,
+					"min": 12767232.0,
+					"max": 13307904.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 25997.0,
+					"min": 25789.0,
+					"max": 26242.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.614,
+					"min": 6.58,
+					"max": 7.705,
+					"rounds": 5
+				}
+			}
+		},
+		"sqlite-control-node": {
+			"idle": {
+				"rss_bytes": {
+					"median": 69664768.0,
+					"min": 69328896.0,
+					"max": 69931008.0,
+					"rounds": 3
+				},
+				"image_bytes": {
+					"median": 477439482.0,
+					"min": 477439482.0,
+					"max": 477439482.0,
+					"rounds": 1
+				},
+				"binary_bytes": {
+					"median": 153674500.0,
+					"min": 153674500.0,
+					"max": 153674500.0,
+					"rounds": 1
+				}
+			},
+			"health": {
+				"warm_rss_bytes": {
+					"median": 93138944.0,
+					"min": 92422144.0,
+					"max": 94167040.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 44123.0,
+					"min": 42563.0,
+					"max": 47287.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 2.296,
+					"min": 1.961,
+					"max": 3.203,
+					"rounds": 5
+				}
+			},
+			"book": {
+				"warm_rss_bytes": {
+					"median": 94408704.0,
+					"min": 93544448.0,
+					"max": 95035392.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 35842.0,
+					"min": 33990.0,
+					"max": 36209.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 3.44,
+					"min": 3.394,
+					"max": 3.767,
+					"rounds": 5
+				}
+			},
+			"list": {
+				"warm_rss_bytes": {
+					"median": 94785536.0,
+					"min": 94027776.0,
+					"max": 95850496.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 17242.0,
+					"min": 16803.0,
+					"max": 17313.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 7.217,
+					"min": 7.186,
+					"max": 7.51,
+					"rounds": 5
+				}
+			},
+			"write": {
+				"warm_rss_bytes": {
+					"median": 96800768.0,
+					"min": 96448512.0,
+					"max": 98557952.0,
+					"rounds": 3
+				},
+				"rps": {
+					"median": 18230.0,
+					"min": 17392.0,
+					"max": 18911.0,
+					"rounds": 5
+				},
+				"p99_ms": {
+					"median": 8.265,
+					"min": 7.97,
+					"max": 10.398,
+					"rounds": 5
+				}
+			}
+		}
+	},
+	"failures": []
 }

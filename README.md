@@ -549,6 +549,9 @@ results and experiments.
 - **CPU per request** is the container's own CPU counter divided by the requests served. It is the number to compare:
   it moves less than requests per second when the machine is busy.
 - Memory is the process's resident memory (RSS), the median of three starts. "After load" is the highest reading after 15 seconds of steady load on each route.
+  Since harness 3, `bench.sh` also samples memory during every turn (median and peak RSS per route, and the container's cgroup numbers) and
+  records a kill or a hit at the 512 MB limit, with swap off, as a failure. The tables above predate it.
+  [What each memory number counts](wiki/decision-memory-measurement.md).
 - Every version gets 15 seconds of warm-up per route first, so JIT compilers have settled.
 - Every version stays up, and they take 3-second turns on the same CPU in a random order. Tables show the median of 15 turns on the laptop and 5 on the servers.
 - Every version passes the conformance suite in `parity.sh`: status, content type and body must match `conformance/expected.txt` byte for byte,

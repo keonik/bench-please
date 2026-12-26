@@ -40,11 +40,35 @@ REC_SCRIPT=bench.sh REC_COMMAND=$command REC_ROUNDS=$rounds REC_SECONDS=$seconds
 	REC_PLANNED="${planned[*]}" REC_SKIPPED="${skipped[*]-}" REC_IMAGES="${names[*]}" record start "$RUN" "${failed[*]-}"
 trap 'finish aborted; cleanup' EXIT
 row() { printf '%s\t%s\t%s\t%s\t%s\n' "$round" "$name" "$1" "$2" "$3" >>"$OUT"; }
+memory_rows() {
+	local kv
+	for kv in $2; do
+		case $kv in alive=* | limit_hits=0 | oom_kills=0) ;; *) row "$1" "${3-}${kv%=*}" "${kv#*=}" ;; esac
+	done
+	if [[ " $2 " == *" limit_hits="[1-9]* || " $2 " == *" oom_kills="[1-9]* ]]; then failed+=("$name"); fi
+}
+died() {
+	row "$1" "$(why_gone)" 1
+	on_app logs "$APP" 2>&1 | tail -5
+	on_app rm -f "$APP" >/dev/null 2>&1 || true
+	dead=1 failed+=("$name")
+}
+drop() {
+	local x left=()
+	for x in ${alive[@]+"${alive[@]}"}; do [ "$x" = "$1" ] || left+=("$x"); done
+	alive=(${left[@]+"${left[@]}"})
+}
 load() {
 	local route=$1; shift
-	local b0 a0 b1 a1 l0 l1 json
-	a0=$(app_cpu) b0=$(db_cpu) l0=$(load_cpu)
+	local b0 a0 b1 a1 l0 l1 json memory
+	[ -z "$dead" ] || return 0
+	a0=$(app_cpu) || { died "$route"; return 0; }
+	b0=$(db_cpu) l0=$(load_cpu)
+	sampler begin >/dev/null
 	json=$(send_load -z "${seconds}s" "$@")
+	memory=$(sampler end)
+	memory_rows "$route" "$memory"
+	if gone "$memory"; then died "$route"; return 0; fi
 	l1=$(load_cpu) a1=$(app_cpu) b1=$(db_cpu)
 	python3 - "$json" "$((a1 - a0))" "$((b1 - b0))" "$((l1 - l0))" <<'PY' | while IFS=$'\t' read -r m v; do row "$route" "$m" "$v"; done
 import json, sys
@@ -66,7 +90,12 @@ wait_for_quiet() {
 		sleep 30
 	done
 }
-warm_up() { warm "$@"; row "$1" warm_rss_bytes "$(mem)"; }
+warm_up() {
+	local rss
+	warm "$@"
+	rss=$(mem) && [ -n "$rss" ] && row "$1" warm_rss_bytes "$rss"
+	true
+}
 alive=()
 for i in "${!names[@]}"; do
 	name=${names[$i]}
@@ -75,9 +104,15 @@ for i in "${!names[@]}"; do
 	for round in $(seq $starts); do
 		wait_for_quiet
 		echo "$(date +%H:%M) starting and warming up $name, $round of $starts"
-		if ! start "$name" "${envs[$i]}"; then failed+=("$name"); ok=''; break; fi
+		if ! start "$name" "${envs[$i]}"; then
+			if [ "$(why_gone)" = oom_kills ]; then row start oom_kills 1; fi
+			failed+=("$name"); ok=''; break
+		fi
 		sleep 3
 		if [ "$starts" = 3 ]; then row idle rss_bytes "$(mem)"; every_route warm_up; else every_route warm; fi
+		memory=$(sampler total)
+		if gone "$memory"; then died warmup; ok=''; break; fi
+		memory_rows warmup "${memory% cgroup_peak_bytes=*}"
 	done
 	if [ -z "$ok" ]; then on_app rm -f "$APP" >/dev/null 2>&1 || true; continue; fi
 	alive+=("$i")
@@ -90,11 +125,21 @@ for ((round = 1; round <= rounds; round++)); do
 	busy=$(host_load | sed 's/.*averages*: *//')
 	echo "$(date +%H:%M) round $round of $rounds, load $busy"
 	if [ "$db" = postgres ]; then sql -c 'truncate reviews' -c checkpoint; fi
-	for i in $(printf '%s\n' "${alive[@]}" | sort -R); do
-		name=${names[$i]}
+	for i in $(printf '%s\n' ${alive[@]+"${alive[@]}"} | sort -R); do
+		name=${names[$i]} dead=''
 		wait_for_quiet
-		use "$i"; every_route load
+		use "$i"
+		memory=$(sampler now)
+		if gone "$memory"; then died idle; else memory_rows idle "$memory" warm_idle_; fi
+		every_route load
+		if [ -n "$dead" ]; then drop "$i"; fi
 	done
+done
+for i in ${alive[@]+"${alive[@]}"}; do
+	name=${names[$i]}
+	use "$i"
+	memory=$(sampler total)
+	for kv in $memory; do [[ $kv != cgroup_peak_bytes=* ]] || row idle cgroup_peak_bytes "${kv#*=}"; done
 done
 finish complete
 trap cleanup EXIT

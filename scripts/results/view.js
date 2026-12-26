@@ -1,5 +1,5 @@
 globalThis.BenchView = (() => {
-	const CHARTS = ["trend", "latest", "ratio", "distribution"];
+	const CHARTS = ["trend", "latest", "ratio", "distribution", "scatter"];
 	const ENVIRONMENTS = ["server", "laptop"];
 	const DATABASES = ["postgres", "sqlite"];
 	const ROUTES = ["health", "book", "list", "write"];
@@ -14,8 +14,15 @@ globalThis.BenchView = (() => {
 		p50_ms: { label: "Median latency", unit: "ms", better: "lower" },
 		p99_ms: { label: "99th percentile latency", unit: "ms", better: "lower" },
 		ok_share: { label: "Share of 200 responses", unit: "", better: "higher" },
-		warm_rss_bytes: { label: "Memory after load (RSS)", unit: "MB", better: "lower" },
-		rss_bytes: { label: "Idle memory (RSS)", unit: "MB", better: "lower", idle: true },
+		rss_bytes: { label: "Idle memory before warm-up (RSS)", unit: "MB", better: "lower", idle: true, memory: true },
+		warm_rss_bytes: { label: "Memory after load (RSS)", unit: "MB", better: "lower", memory: true },
+		warm_idle_rss_bytes: { label: "Idle memory after warm-up (RSS)", unit: "MB", better: "lower", idle: true, memory: true },
+		load_rss_bytes: { label: "Memory under load, steady (RSS)", unit: "MB", better: "lower", memory: true },
+		peak_rss_bytes: { label: "Memory under load, peak (RSS)", unit: "MB", better: "lower", memory: true },
+		load_anon_bytes: { label: "Anonymous memory under load (cgroup)", unit: "MB", better: "lower", memory: true },
+		load_mem_bytes: { label: "Container memory under load, steady (cgroup)", unit: "MB", better: "lower", memory: true },
+		peak_mem_bytes: { label: "Container memory under load, peak (cgroup)", unit: "MB", better: "lower", memory: true },
+		cgroup_peak_bytes: { label: "Container memory high-water mark, whole run (cgroup)", unit: "MB", better: "lower", idle: true, memory: true },
 		binary_bytes: { label: "Binary size", unit: "MB", better: "lower", idle: true },
 		image_bytes: { label: "Image size", unit: "MB", better: "lower", idle: true },
 	};
@@ -25,6 +32,7 @@ globalThis.BenchView = (() => {
 		answer: "",
 		chart: "latest",
 		metric: "app_cpu_us",
+		yMetric: "load_rss_bytes",
 		statistic: "median",
 		baseline: null,
 		filters: {
@@ -106,6 +114,8 @@ globalThis.BenchView = (() => {
 		for (const key of ["title", "answer"]) if (typeof spec[key] !== "string") errors.push(`${key} must be a string.`);
 		choice(spec.chart, "chart", CHARTS);
 		choice(spec.metric, "metric", Object.keys(METRICS));
+		choice(spec.yMetric, "yMetric", Object.keys(METRICS));
+		if (spec.chart === "scatter" && (spec.baseline || spec.statistic === "cv")) errors.push('chart "scatter" draws two medians: use no baseline and statistic "median".');
 		choice(spec.noise.band, "noise.band", BANDS);
 		choice(spec.statistic, "statistic", STATISTICS);
 		if (spec.statistic === "cv" && (spec.baseline || spec.chart === "ratio" || spec.chart === "distribution")) {
@@ -154,9 +164,9 @@ globalThis.BenchView = (() => {
 	const panelKey = (p) => `${p.environment}|${p.database}|${p.route}`;
 	const byTime = (data) => (a, b) => data.runs[a.run].time.localeCompare(data.runs[b.run].time);
 
-	function select(spec, data) {
+	function select(spec, data, metric = spec.metric) {
 		const f = spec.filters;
-		const idle = METRICS[spec.metric].idle;
+		const idle = METRICS[metric].idle;
 		const named = f.implementations.length ? unique([...f.implementations, ...(spec.baseline ? [spec.baseline] : [])]) : [];
 		let points = data.series.map(([run, impl, route, metric, values, base]) => {
 			const r = data.runs[run];
@@ -168,7 +178,7 @@ globalThis.BenchView = (() => {
 			[`filters.environments ${f.environments.join(", ")}`, (p) => f.environments.includes(p.environment)],
 			[`filters.databases ${f.databases.join(", ")}`, (p) => f.databases.includes(p.database)],
 			[`filters.kinds ${f.kinds.join(", ")}`, (p) => f.kinds.includes(p.kind)],
-			[`metric ${spec.metric}`, (p) => p.metric === spec.metric],
+			[`metric ${metric}`, (p) => p.metric === metric],
 			[`filters.routes ${f.routes.join(", ")}`, (p) => idle || f.routes.includes(p.route)],
 			["filters.implementations", (p) => !named.length || named.includes(p.impl.split(".")[0]) || named.includes(p.impl)],
 			["filters.languages", (p) => !f.languages.length || f.languages.includes(p.language)],
@@ -180,6 +190,9 @@ globalThis.BenchView = (() => {
 		];
 		for (const [name, keep] of steps) {
 			const next = points.filter(keep);
+			if (!next.length && name === `metric ${metric}` && METRICS[metric].memory) {
+				return { points: [], error: `Not measured: no run that passes filters.environments, filters.databases and filters.kinds has ${metric}. Older runs did not record it; that is not zero.` };
+			}
 			if (!next.length) {
 				const where = unique(points.map((p) => `${data.runs[p.run].id} (${unique(points.filter((q) => q.run === p.run).map((q) => q.impl)).slice(0, 6).join(", ")})`));
 				return { points: [], error: `No results left after ${name}. Before that filter there were ${points.length} points, in: ${where.slice(0, 6).join("; ") || "no runs"}.` };
@@ -216,6 +229,88 @@ globalThis.BenchView = (() => {
 			if (!held || shared || !held.shared) out.set(p.impl, { ...p, shared });
 		}
 		return [...out.values()];
+	}
+
+	function measuredImplementations(spec, data, metric) {
+		const { points } = select({ ...spec, noise: DEFAULTS.noise }, data, metric);
+		return new Set(points.map((p) => `${p.environment}|${p.database}|${p.impl}`));
+	}
+
+	function unmeasured(spec, data, metric, environment, database) {
+		if (!METRICS[metric].memory) return [];
+		const measured = measuredImplementations(spec, data, metric);
+		const prefix = `${environment}|${database}|`;
+		return [...measuredImplementations(spec, data, "app_cpu_us")]
+			.filter((key) => key.startsWith(prefix) && !measured.has(key))
+			.map((key) => key.slice(prefix.length))
+			.sort();
+	}
+
+	function failuresIn(spec, data, environment, database, route) {
+		const f = spec.filters;
+		return (data.failures ?? []).filter((failure) => {
+			const run = data.runs[failure.run];
+			const base = failure.impl.split(".")[0];
+			const day = run.time.slice(0, 10);
+			return run.environment === environment && run.database === database
+				&& (route === "idle" || failure.route === route || !ROUTES.includes(failure.route))
+				&& (!f.implementations.length || f.implementations.includes(base) || f.implementations.includes(failure.impl))
+				&& (!f.languages.length || f.languages.includes(data.implementations[base].language))
+				&& (!f.runs.length || f.runs.includes(run.id))
+				&& (!f.from || day >= f.from) && (!f.to || day <= f.to);
+		});
+	}
+
+	const failureText = (data, f) => {
+		const what = { oom_kills: "was killed at the memory limit", limit_hits: "hit the memory limit", exited: "exited" }[f.reason];
+		return `${f.impl} ${what} (${f.route}, ${data.runs[f.run].id})`;
+	};
+
+	function annotate(spec, data, panel, metrics, result) {
+		const where = `${panel.environment} ${panel.database} ${panel.route}`;
+		panel.unmeasured = [...new Set(metrics.flatMap((metric) => unmeasured(spec, data, metric, panel.environment, panel.database)))].sort();
+		if (panel.unmeasured.length) result.warnings.push(`${where}: not measured (not zero): ${panel.unmeasured.join(", ")}.`);
+		panel.failures = failuresIn(spec, data, panel.environment, panel.database, panel.route);
+		for (const failure of panel.failures) result.warnings.push(`${where}: ${failureText(data, failure)}.`);
+		panel.rows = panel.rows.map((p) => (panel.failures.some((f) => f.run === p.run && f.impl === p.impl) ? { ...p, failed: true } : p));
+	}
+
+	function scatter(spec, data, result) {
+		const [x, y] = [select(spec, data, spec.metric), select(spec, data, spec.yMetric)];
+		for (const { error } of [x, y]) if (error) result.errors.push(error);
+		if (result.errors.length) return;
+		const idle = METRICS[spec.metric].idle && METRICS[spec.yMetric].idle;
+		const routes = idle ? ["idle"] : ROUTES.filter((r) => spec.filters.routes.includes(r));
+		const at = (points, metric, route) => points.filter((p) => METRICS[metric].idle || p.route === route);
+		for (const environment of ENVIRONMENTS) {
+			for (const database of DATABASES) {
+				for (const route of routes) {
+					const here = (p) => p.environment === environment && p.database === database;
+					const across = at(x.points.filter(here), spec.metric, route);
+					const down = new Map(at(y.points.filter(here), spec.yMetric, route).map((p) => [`${p.run}|${p.impl}`, p]));
+					let joined = across.flatMap((p) => (down.has(`${p.run}|${p.impl}`) ? [{ ...p, y: down.get(`${p.run}|${p.impl}`) }] : []));
+					if (!joined.length) continue;
+					const where = `${environment} ${database} ${route}`;
+					if (spec.noise.sameSession) {
+						const common = sessionsInCommon(spec, data, joined);
+						if (!common.length) {
+							result.warnings.push(`${where}: no interleaved session measured all of the selected implementations together, so noise.sameSession hides this panel.`);
+							continue;
+						}
+						const last = [...common].sort((a, b) => data.runs[a].time.localeCompare(data.runs[b].time)).at(-1);
+						joined = joined.filter((p) => p.run === last);
+					}
+					const rows = latestPerImplementation(data, joined, null).sort((a, b) => a.median - b.median);
+					const runs = unique([...rows].sort(byTime(data)).map((p) => p.run));
+					if (runs.length > 1) result.warnings.push(`${where}: rows come from ${runs.length} different sessions (the date is on each row), so treat small gaps as ties; noise.sameSession compares only neighbours.`);
+					for (const run of runs.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is superseded and drawn hollow. ${data.runs[run].note}`);
+					const panel = { environment, database, route, chart: "scatter", against: null, runs, rows, marks: [] };
+					annotate(spec, data, panel, [spec.metric, spec.yMetric], result);
+					result.panels.push(panel);
+				}
+			}
+		}
+		if (!result.panels.length) result.errors.push(`Nothing to draw: no run has both ${spec.metric} and ${spec.yMetric} for the same implementation. ${result.warnings.join(" ")}`);
 	}
 
 	function marksFor(spec, data, runs, points) {
@@ -260,10 +355,12 @@ globalThis.BenchView = (() => {
 
 	const isRatioRow = (p) => p.ratio?.value !== undefined;
 
+	const range = (spec, of) => (spec.noise.band === "iqr" ? [of.q1, of.q3] : [of.min, of.max]);
+
 	function drawn(spec, p) {
 		if (spec.statistic === "cv") return { value: p.cv, low: p.cv, high: p.cv };
 		const of = isRatioRow(p) ? p.ratio : p;
-		const [low, high] = spec.noise.band === "iqr" ? [of.q1, of.q3] : [of.min, of.max];
+		const [low, high] = range(spec, of);
 		return { value: isRatioRow(p) ? of.value : of.median, low, high };
 	}
 
@@ -286,6 +383,11 @@ globalThis.BenchView = (() => {
 		const { spec, errors } = normalize(given, data);
 		const result = { spec, errors, warnings: [], panels: [], trendable: false };
 		if (errors.length) return result;
+		if (spec.chart === "scatter") {
+			scatter(spec, data, result);
+			result.warnings = unique(result.warnings);
+			return result;
+		}
 		const { points, error } = select(spec, data);
 		if (error) {
 			errors.push(error);
@@ -356,7 +458,9 @@ globalThis.BenchView = (() => {
 			const own = rows.filter((p) => isRatioRow(p) && p.base).length;
 			const ratios = rows.filter(isRatioRow).length;
 			const reference = own === 0 ? "baseline" : own === ratios ? "own" : "mixed";
-			result.panels.push({ environment, database, route: METRICS[spec.metric].idle ? "idle" : route, chart, against: ratios ? reference : null, runs, rows, marks: marksFor(spec, data, runs, pool) });
+			const panel = { environment, database, route: METRICS[spec.metric].idle ? "idle" : route, chart, against: ratios ? reference : null, runs, rows, marks: marksFor(spec, data, runs, pool) };
+			annotate(spec, data, panel, [spec.metric], result);
+			result.panels.push(panel);
 		}
 		result.warnings = unique(result.warnings);
 		if (!result.panels.length) errors.push(`Nothing to draw. ${result.warnings.join(" ")}`);
@@ -377,5 +481,5 @@ globalThis.BenchView = (() => {
 		return v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v < 10 ? 2 : 1);
 	}
 
-	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, normalize, stats, query, format, scale, versionOf, allVersions, drawn, isTie, ratioName, lineage };
+	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, normalize, stats, query, format, scale, versionOf, allVersions, drawn, range, isTie, ratioName, lineage, failureText };
 })();

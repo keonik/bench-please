@@ -67,37 +67,54 @@ function labels(root) {
 }
 
 const round = (x) => Number(x.toPrecision(6));
+const FAILURES = ["oom_kills", "limit_hits", "exited"];
+const ordered = (turns) => turns.sort((a, b) => a[0] - b[0]).map((t) => t[1]);
 
 function readBench(lines) {
 	const series = new Map();
+	const failures = [];
 	for (const line of lines) {
-		const [turn, version, route, metric, value] = line.split("\t");
-		if (metric === "load1") continue;
+		const [turn, version, route, named, value] = line.split("\t");
+		if (named === "load1") continue;
+		if (FAILURES.includes(named)) {
+			failures.push({ version, route, reason: named, round: Number(turn) });
+			continue;
+		}
+		const metric = named === "rss_bytes" && route !== "idle" ? "warm_rss_bytes" : named;
 		const key = `${version}\t${route}\t${metric}`;
 		if (!series.has(key)) series.set(key, []);
 		series.get(key).push([Number(turn), round(Number(value))]);
 	}
-	return [...series].map(([key, turns]) => {
+	const rows = [...series].map(([key, turns]) => {
 		const [version, route, metric] = key.split("\t");
-		return { version, route, metric, values: turns.sort((a, b) => a[0] - b[0]).map((t) => t[1]) };
+		return { version, route, metric, values: ordered(turns) };
 	});
+	return { rows, failures };
 }
 
 function readTries(lines) {
 	const series = new Map();
+	const failures = [];
 	for (const line of lines) {
-		const [base, name, route, pair, side, value] = line.split("\t");
+		const [base, name, path, pair, side, value] = line.split("\t");
+		const [route, sampled] = path.split("/");
+		if (FAILURES.includes(sampled)) {
+			failures.push({ version: base, name: side === "try" ? name : undefined, route, reason: sampled, round: Number(pair) });
+			continue;
+		}
 		const memory = route === "memory";
+		const metric = sampled ?? (memory ? "rss_bytes" : "app_cpu_us");
 		const [used, requests] = value.split(" ").map(Number);
-		const key = `${base}\t${name}\t${memory ? "idle" : route}\t${memory ? "rss_bytes" : "app_cpu_us"}`;
-		if (!series.has(key)) series.set(key, { base: [], try: [] });
-		series.get(key)[side].push([Number(pair), round(used / requests)]);
+		const key = `${base}\t${name}\t${memory ? "idle" : route}\t${metric}`;
+		if (!series.has(key)) series.set(key, { base: new Map(), try: new Map() });
+		series.get(key)[side].set(Number(pair), round(used / requests));
 	}
-	const ordered = (turns) => turns.sort((a, b) => a[0] - b[0]).map((t) => t[1]);
-	return [...series].map(([key, sides]) => {
+	const rows = [...series].flatMap(([key, sides]) => {
 		const [version, name, route, metric] = key.split("\t");
-		return { version, name, route, metric, values: ordered(sides.try), base: ordered(sides.base) };
+		const pairs = [...sides.try].filter(([pair]) => sides.base.has(pair));
+		return pairs.length ? [{ version, name, route, metric, values: ordered(pairs), base: ordered(pairs.map(([pair]) => [pair, sides.base.get(pair)])) }] : [];
 	});
+	return { rows, failures };
 }
 
 const BUILT = {
@@ -158,6 +175,7 @@ export function collect(root, { record = true } = {}) {
 		.sort((a, b) => a.name.localeCompare(b.name));
 	const runs = [];
 	const series = [];
+	const failures = [];
 	const implementations = {};
 	let added = false;
 	for (const file of files) {
@@ -174,7 +192,7 @@ export function collect(root, { record = true } = {}) {
 			added = true;
 		}
 		const [header, ...lines] = readFileSync(join(root, file.path), "utf8").trim().split("\n");
-		const rows = header.startsWith("round\t") ? readBench(lines) : readTries(lines);
+		const { rows, failures: broke } = header.startsWith("round\t") ? readBench(lines) : readTries(lines);
 		const rounds = Math.max(0, ...rows.filter((r) => r.metric === "app_cpu_us").map((r) => r.values.length));
 		const index = runs.push({
 			id,
@@ -198,7 +216,16 @@ export function collect(root, { record = true } = {}) {
 			if (row.base) point.push(row.base);
 			series.push(point);
 		}
+		for (const { version, name, route, reason, round: turn } of broke) {
+			const { impl, info } = identify(version);
+			implementations[impl] ??= { ...info, labels: {} };
+			implementations[impl].labels[database] ??= names[impl]?.[database] ?? impl;
+			const id = name ? `${impl}.${name}` : impl;
+			const known = failures.find((f) => f.run === index && f.impl === id && f.route === route && f.reason === reason);
+			if (known) known.rounds.push(turn);
+			else failures.push({ run: index, impl: id, route, reason, rounds: [turn] });
+		}
 	}
 	if (added && record) writeFileSync(manifest, `${JSON.stringify(Object.fromEntries(Object.entries(known).sort()), null, "\t")}\n`);
-	return { repo: REPO, runs, implementations, annotations, series };
+	return { repo: REPO, runs, implementations, annotations, series, failures };
 }

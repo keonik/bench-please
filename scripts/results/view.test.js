@@ -138,6 +138,55 @@ describe("annotations", () => {
 	});
 });
 
+describe("memory", () => {
+	test("a memory metric no run recorded is called not measured, never drawn as zero", () => {
+		const result = View.query({ metric: "peak_rss_bytes", filters: { to: "2026-12-26" } }, data);
+		expect(result.panels).toEqual([]);
+		expect(result.errors.join()).toContain("Not measured");
+	});
+
+	test("the 16 December runs' after-load readings are not counted as idle memory", () => {
+		const points = data.series.filter(([run, impl]) => data.runs[run].id === "2026-12-16-0407-postgres-arm64" && impl === "rust-axum");
+		const metricAt = points.filter((p) => p[3].endsWith("rss_bytes")).map((p) => `${p[2]} ${p[3]}`).sort();
+		expect(metricAt).toEqual(["book warm_rss_bytes", "health warm_rss_bytes", "idle rss_bytes", "list warm_rss_bytes", "write warm_rss_bytes"]);
+	});
+
+	test("scatter pairs each implementation's CPU with its memory from the same run", () => {
+		const view = readJson("docs/results/views/memory-against-cpu.json");
+		const [panel] = View.query(view, data).panels;
+		const axum = panel.rows.find((p) => p.impl === "rust-axum");
+		expect([axum.median.toFixed(1), (axum.y.median / 1e6).toFixed(2), axum.y.run]).toEqual(["28.2", "9.31", axum.run]);
+	});
+
+	test("an implementation without the memory metric is listed, and a failure is reported", () => {
+		const copy = mkdtempSync(join(tmpdir(), "results-"));
+		for (const path of ["versions.sh", "results/annotations.json"]) cpSync(join(root, path), join(copy, path));
+		const rows = [
+			"1\tbun\tbook\tapp_cpu_us\t9", "1\tbun\tbook\tpeak_rss_bytes\t30000000",
+			"1\tgo-fiber\tbook\tapp_cpu_us\t12",
+			"1\tjava\tbook\tapp_cpu_us\t8", "1\tjava\tbook\tpeak_rss_bytes\t500000000", "1\tjava\tbook\toom_kills\t1",
+		];
+		writeFileSync(join(copy, "results/2026-12-27-1000-postgres-arm64.tsv"), `round\tversion\troute\tmetric\tvalue\n${rows.join("\n")}\n`);
+		const made = collect(copy, { record: false });
+		const result = View.query({ chart: "scatter", yMetric: "peak_rss_bytes", filters: { environments: ["laptop"] } }, made);
+		expect(result.panels[0].rows.map((p) => [p.impl, Boolean(p.failed)])).toEqual([["java", true], ["bun", false]]);
+		expect(result.panels[0].unmeasured).toEqual(["go-fiber"]);
+		expect(result.warnings.join(" ")).toContain("java was killed at the memory limit");
+		rmSync(copy, { recursive: true });
+	});
+
+	test("tries memory keeps only the pairs both sides have", () => {
+		const copy = mkdtempSync(join(tmpdir(), "results-"));
+		for (const path of ["versions.sh", "results/annotations.json"]) cpSync(join(root, path), join(copy, path));
+		const rows = ["bun\tsmol\tbook/peak_rss_bytes\t1\tbase\t40 1", "bun\tsmol\tbook/peak_rss_bytes\t1\ttry\t30 1", "bun\tsmol\tbook/peak_rss_bytes\t2\tbase\t50 1", "bun\tsmol\tbook/oom_kills\t2\ttry\t1 1"];
+		writeFileSync(join(copy, "results/2026-12-27-1000-postgres-tries-arm64.tsv"), `base\ttry\troute\tpair\tside\tcpu_us requests\n${rows.join("\n")}\n`);
+		const made = collect(copy, { record: false });
+		expect(made.series).toEqual([[0, "bun.smol", "book", "peak_rss_bytes", [30], [40]]]);
+		expect(made.failures).toEqual([{ run: 0, impl: "bun.smol", route: "book", reason: "oom_kills", rounds: [2] }]);
+		rmSync(copy, { recursive: true });
+	});
+});
+
 describe("files", () => {
 	test("a run metadata file replaces the reconstructed values", () => {
 		const copy = mkdtempSync(join(tmpdir(), "results-"));

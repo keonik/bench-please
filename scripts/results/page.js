@@ -33,6 +33,7 @@
 	const controls = [
 		{ path: "chart", label: "Chart", options: View.CHARTS },
 		{ path: "metric", label: "Metric", options: Object.keys(View.METRICS), text: (m) => View.METRICS[m].label },
+		{ path: "yMetric", label: "Up", options: Object.keys(View.METRICS), text: (m) => View.METRICS[m].label, only: () => spec.chart === "scatter" },
 		{ path: "statistic", label: "Draw", options: View.STATISTICS, text: (s) => (s === "cv" ? "spread (CV)" : "median") },
 		{ path: "baseline", label: "Baseline", options: ["", ...implementations], text: (v) => v || "none" },
 		{ group: "Environment", items: [
@@ -66,6 +67,10 @@
 
 	function change(path, value) {
 		set(given, path, value);
+		if (path === "chart" && value === "scatter") {
+			delete given.baseline;
+			delete given.statistic;
+		}
 		spec = fill(given);
 		history.replaceState(null, "", `#view=${encodeURIComponent(JSON.stringify(given))}`);
 		draw();
@@ -119,7 +124,7 @@
 	function drawControls() {
 		const open = new Set([...document.querySelectorAll("#controls details[open]")].map((d) => d.dataset.group));
 		const focused = document.activeElement?.closest?.("#controls") ? [document.activeElement.dataset.path, document.activeElement.value] : null;
-		$("controls").replaceChildren(...controls.map(control));
+		$("controls").replaceChildren(...controls.filter((c) => !c.only || c.only()).map(control));
 		for (const d of document.querySelectorAll("#controls details")) {
 			d.open = open.has(d.dataset.group);
 			place(d);
@@ -139,6 +144,9 @@
 		if (panel.against) return `${View.METRICS[spec.metric].label}, × ${View.ratioName(spec, panel)}`;
 		return `${View.METRICS[spec.metric].label}${unit() ? ` (${unit()})` : ""}`;
 	};
+	const showUp = (value) => View.format(spec.yMetric, value);
+	const unitUp = () => View.METRICS[spec.yMetric].unit;
+	const titled = (metric) => `${View.METRICS[metric].label}${View.METRICS[metric].unit ? ` (${View.METRICS[metric].unit})` : ""}`;
 	const label = (p) => {
 		const [base, experiment] = p.impl.split(".");
 		return experiment ? `${base} + ${experiment}` : p.impl;
@@ -155,12 +163,14 @@
 		const lines = [
 			el("b", {}, `${longLabel(p)}${p.impl.includes(".") ? ` (${label(p)})` : ""}`),
 			el("div", {}, `${show(p.median)} ${unit()} median · ${show(p.min)}–${show(p.max)} · IQR ${show(p.q1)}–${show(p.q3)} · CV ${p.cv.toFixed(1)}%`),
+			p.y ? el("div", {}, `${View.METRICS[spec.yMetric].label}: ${showUp(p.y.median)} ${unitUp()} median · ${showUp(p.y.min)}–${showUp(p.y.max)} · ${p.y.n} rounds`) : null,
+			p.failed ? el("div", { class: "error" }, "Failed in this run: see the notes under the chart.") : null,
 			el("div", {}, `${p.version} · ${p.n} rounds · ${environmentName[p.environment]} · ${p.database} ${p.route}`),
 			el("div", {}, `${run.time.replace("T", " ")} · commit `, commitLink(run.commit), run.interleaved ? "" : " · not interleaved", run.superseded ? " · superseded" : "", run.reconstructed ? " · metadata reconstructed from git" : ""),
 		];
 		if (p.ratio) lines.push(el("div", {}, `${ratioValue(p)} of ${p.base ? "its own base" : spec.baseline}${p.ratio.crossSession ? ` (other session, ${day(p.ratio.baseRun)})` : ""}`));
 		if (run.note) lines.push(el("div", {}, run.note));
-		return lines;
+		return lines.filter(Boolean);
 	}
 
 	let pinned = null;
@@ -181,7 +191,7 @@
 	function hover(p, ...marks) {
 		const node = el("svg:g", {
 			class: "hit", role: "button", tabindex: -1,
-			"aria-label": `${label(p)}, ${show(p.median)} ${unit()}${p.ratio ? `, ${ratioValue(p)}` : ""}, ${data.runs[p.run].time.replace("T", " ")}, ${p.version}`,
+			"aria-label": `${label(p)}, ${show(p.median)} ${unit()}${p.y ? `, ${showUp(p.y.median)} ${unitUp()}` : ""}${p.failed ? ", failed" : ""}${p.ratio ? `, ${ratioValue(p)}` : ""}, ${data.runs[p.run].time.replace("T", " ")}, ${p.version}`,
 		}, marks);
 		const open = (e) => { if (!pinned) tip(node, e, p); };
 		const close = () => { if (!pinned) $("tooltip").hidden = true; };
@@ -364,7 +374,7 @@
 			if (spec.statistic === "cv") value = `CV ${p.cv.toFixed(1)}%`;
 			if (ratio) value = `${ratioValue(p)}${tie ? " tie" : ""}${p.ratio.crossSession ? (narrow ? " other" : " other session") : ""}`;
 			const nameClass = strong ? "name strong" : "name";
-			const meta = `${day(p.run)} · ${p.version}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
+			const meta = `${p.failed ? "FAILED · " : ""}${day(p.run)} · ${p.version}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
 			if (narrow) svg.append(text(0, top + 12, label(p), { class: nameClass }), text(0, top + 26, meta, { class: "meta" }), text(width, top + 12, value, { "text-anchor": "end", class: nameClass }));
 			else svg.append(text(left - 12, top + 13, label(p), { "text-anchor": "end", class: nameClass }), text(left - 12, top + 26, meta, { "text-anchor": "end", class: "meta" }), text(width - right + 10, y + 4, value, { class: nameClass }));
 			const { value: center, low: from, high: to } = View.drawn(spec, p);
@@ -385,11 +395,63 @@
 		return [el("p", { class: "hint" }, `×1 is ${View.ratioName(spec, panel)}; ${better} is better. Blue is better, red is worse, grey is a range that includes ×1: a tie. Hollow marks compare different sessions.`), svg];
 	}
 
+	function scatterChart(panel, width) {
+		const height = width < 640 ? 360 : 460;
+		const margin = { left: 48, right: 16, top: 26, bottom: 36 };
+		const across = ticks(0, Math.max(...panel.rows.map((p) => View.range(spec, p)[1])), width < 640 ? 4 : 8);
+		const up = ticks(0, Math.max(...panel.rows.map((p) => View.range(spec, p.y)[1])), 6);
+		const x = (v) => margin.left + (v / across.at(-1)) * (width - margin.left - margin.right);
+		const y = (v) => height - margin.bottom - (v / up.at(-1)) * (height - margin.top - margin.bottom);
+		const svg = chartSvg(width, height, `${titled(spec.yMetric)} against ${titled(spec.metric)}`);
+		for (const t of across) svg.append(line(x(t), margin.top, x(t), height - margin.bottom, "grid"), text(x(t), height - margin.bottom + 14, show(t), { "text-anchor": t === across.at(-1) ? "end" : "middle" }));
+		for (const t of up) svg.append(line(margin.left, y(t), width - margin.right, y(t), "grid"), text(margin.left - 6, y(t) + 4, showUp(t), { "text-anchor": "end" }));
+		svg.append(text(0, 12, titled(spec.yMetric), { class: "meta" }), text(width - margin.right, height - 4, titled(spec.metric), { class: "meta", "text-anchor": "end" }));
+		const taken = panel.rows.map((p) => ({ left: x(p.median) - 5, right: x(p.median) + 5, top: y(p.y.median) - 5, bottom: y(p.y.median) + 5 }));
+		const clear = (box) => box.left >= margin.left && box.right <= width && box.top >= margin.top - 8 && box.bottom <= height - margin.bottom
+			&& !taken.some((t) => box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top);
+		const names = [];
+		for (const p of [...panel.rows].sort((a, b) => highlighted(b) - highlighted(a) || Boolean(b.failed) - Boolean(a.failed))) {
+			const [cx, cy, wide] = [x(p.median), y(p.y.median), label(p).length * 6.6];
+			const spot = [[cx + 8, cy + 4, "start"], [cx - 8, cy + 4, "end"], [cx, cy - 9, "middle"], [cx, cy + 17, "middle"]].map(([at, base, anchor]) => {
+				const left = anchor === "start" ? at : anchor === "end" ? at - wide : at - wide / 2;
+				return { at, base, anchor, box: { left, right: left + wide, top: base - 10, bottom: base + 3 } };
+			}).find((s) => clear(s.box));
+			if (!spot) continue;
+			taken.push(spot.box);
+			names.push(text(spot.at, spot.base, label(p), { class: highlighted(p) ? "meta strong" : "meta", "text-anchor": spot.anchor }));
+		}
+		for (const p of panel.rows) {
+			const color = p.failed ? "var(--s8)" : highlighted(p) ? "var(--s2)" : "var(--s1)";
+			const whisker = { style: `stroke:${color};stroke-width:1.5;opacity:0.45` };
+			const [left, right] = View.range(spec, p);
+			const [low, high] = View.range(spec, p.y);
+			svg.append(hover(p, line(x(left), y(p.y.median), x(right), y(p.y.median), "", whisker), line(x(p.median), y(low), x(p.median), y(high), "", whisker),
+				el("svg:circle", { cx: x(p.median), cy: y(p.y.median), r: 12, class: "target" }), dot(x(p.median), y(p.y.median), color, hollowRun(p))));
+		}
+		svg.append(...names);
+		return [el("p", { class: "hint" }, `Down and left is ${View.METRICS[spec.metric].better === "lower" && View.METRICS[spec.yMetric].better === "lower" ? "better" : "not always better: check each axis"}. A point with no room for its name shows it on hover, and the table lists all of them.`), roving(svg)];
+	}
+
+	function scatterTable(panel) {
+		const head = ["Implementation", `${View.METRICS[spec.metric].label} (${unit()})`, "min–max", `${View.METRICS[spec.yMetric].label} (${unitUp()})`, "min–max", "rounds", "version", "session", "commit"];
+		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
+			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), `${show(p.min)}–${show(p.max)}`, showUp(p.y.median), `${showUp(p.y.min)}–${showUp(p.y.max)}`, `${p.n}, ${p.y.n}`, p.version, runTime(p.run), commitLink(data.runs[p.run].commit)].map((cell) => el("td", {}, cell))));
+		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.database} ${panel.route}` },
+			el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body)));
+	}
+
+	function missing(panel) {
+		return [
+			panel.unmeasured.length ? el("p", { class: "hint unmeasured" }, `Not measured, which is not zero: ${panel.unmeasured.join(", ")}.`) : null,
+			panel.failures.length ? el("ul", { class: "error failures" }, panel.failures.map((f) => el("li", {}, View.failureText(data, f)))) : null,
+		];
+	}
+
 	function table(panel) {
 		const ratio = panel.rows.some((p) => p.ratio);
 		const head = ["Implementation", `median ${unit()}`, "min", "max", "CV", "rounds", ...(ratio ? [panel.against === "own" ? "× own base" : "× baseline"] : []), "version", "session", "metadata", "commit"];
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
-			[label(p), show(p.median), show(p.min), show(p.max), `${p.cv.toFixed(1)}%`, String(p.n),
+			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), show(p.min), show(p.max), `${p.cv.toFixed(1)}%`, String(p.n),
 				...(ratio ? [p.ratio ? `${ratioValue(p)}${p.ratio.crossSession ? " *" : ""}` : "–"] : []),
 				p.version, runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run].commit)].map((cell) => el("td", {}, cell))));
 		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.database} ${panel.route}` },
@@ -407,16 +469,18 @@
 		const first = !$("panels").childElementCount;
 		$("panels").replaceChildren(...result.panels.map((panel, index) => {
 			const key = `${panel.environment} ${panel.database} ${panel.route}`;
-			const heading = `${environmentName[panel.environment]} · ${panel.database} · ${panel.route} · ${what(panel)}`;
-			const chart = panel.chart === "trend" ? trend(panel, width) : rowsChart(panel, width);
+			const scattered = panel.chart === "scatter";
+			const measure = scattered ? `${titled(spec.yMetric)} against ${titled(spec.metric)}` : what(panel);
+			const heading = `${environmentName[panel.environment]} · ${panel.database} · ${panel.route} · ${measure}`;
+			const chart = scattered ? scatterChart(panel, width) : panel.chart === "trend" ? trend(panel, width) : rowsChart(panel, width);
 			const numbered = panel.marks.map((mark, i) => ({ mark, number: i + 1 }));
 			const listed = numbered.filter(({ mark }) => mark.type === "note" || (panel.chart === "trend" && !mark.after));
 			const later = panel.chart === "trend" ? numbered.filter(({ mark }) => mark.after && mark.type !== "note") : [];
 			const item = ({ mark, number }) => el("li", { value: number }, `${mark.date.slice(0, 10)} ${mark.text}`);
-			return el("section", { "aria-labelledby": `panel-${index}` }, el("h2", { id: `panel-${index}` }, heading), el("div", {}, chart),
+			return el("section", { "aria-labelledby": `panel-${index}` }, el("h2", { id: `panel-${index}` }, heading), el("div", {}, chart), ...missing(panel).filter(Boolean),
 				listed.length ? el("ol", { class: "marks" }, listed.map(item)) : null,
 				later.length ? el("div", { class: "later" }, el("p", { class: "hint" }, "Changed after the last run shown, so no point here reflects it:"), el("ol", { class: "marks" }, later.map(item))) : null,
-				el("details", { "data-panel": key, open: first ? false : open.has(key) }, el("summary", {}, "Table"), table(panel)));
+				el("details", { "data-panel": key, open: first ? false : open.has(key) }, el("summary", {}, "Table"), scattered ? scatterTable(panel) : table(panel)));
 		}));
 	}
 

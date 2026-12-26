@@ -28,6 +28,9 @@ The environment id is never guessed: pass `--env <id>` or set `BENCH_ENV`. On se
 
 `HARNESS` in `lib.sh` is the harness number, 2 since this change. Raise it whenever a change alters what is measured, and never join points across it.
 
+**2026-12-26, harness 3:** memory is also sampled during every turn, swap is off for the services, and a kill or limit hit is recorded as a
+failure. See [what memory means here](decision-memory-measurement.md).
+
 ## The frozen control
 
 **2026-12-26:** every `bench.sh` session also runs `rust-axum` and `node-portable` (on SQLite, `sqlite-rust-axum` and `sqlite-node`) from images
