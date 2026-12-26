@@ -12,9 +12,9 @@ Written 2026-12-16 at `keonik/bench-please@5966aba`.
 ## A version
 
 1. Write the service. The routes and rules are in `ts/api.ts`; the data is in `db/`.
-2. Add a Dockerfile in `docker/` that puts everything it needs at `/service`.
+2. Add a Dockerfile in `docker/` that puts everything it needs at `/service` and lists its runtime and library versions in `/versions.txt`.
 3. Add a line to `versions.sh`.
-4. Run `./bench.sh --only <name> --rounds 1 --seconds 2` to build and start it.
+4. Run `./bench.sh --env laptop --only <name> --rounds 1 --seconds 2` to build and start it.
 5. Run `./parity.sh bp:<name>`, the [conformance suite](decision-harness-checks.md#the-conformance-suite). Every check has to pass.
 6. Add a page here saying what is tuned and what you tried.
 

@@ -23,7 +23,7 @@ jobs:
           docker run --rm "$(grep -oP "BUN_IMAGE=\K\S+" docker/bun.Dockerfile)" bun --revision
           docker run --rm mcr.microsoft.com/dotnet/sdk:11.0-aot dotnet --version
           docker run --rm eclipse-temurin:25-jdk-noble java -version
-          docker run --rm "postgres:19-alpine" postgres --version
+          docker run --rm "$(grep -oP "^PG_IMAGE=\K\S+" versions.sh)" postgres --version
         shell: bash
       - name: Build and check
         run: ./smoke.sh --dockerfile ${{ matrix.dockerfile }}

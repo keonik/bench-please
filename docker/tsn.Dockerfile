@@ -1,7 +1,7 @@
 FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS deps
 WORKDIR /src
 COPY ts/package.json ts/bun.lock ./
-RUN bun install --frozen-lockfile --production
+RUN bun install --frozen-lockfile --production && bun pm ls | tail -n +2 >/versions.txt
 
 FROM debian:trixie-slim AS build
 ENV TSN_NO_TELEMETRY=1 DO_NOT_TRACK=1
@@ -13,12 +13,15 @@ RUN A=$(uname -m) && curl -fsSLO "https://github.com/typenoon/tsn/releases/downl
 ENV TSN_HOME=/opt/tsn TSN_LIB=/opt/tsn/lib
 WORKDIR /src
 COPY --from=deps /src/node_modules ./node_modules
+COPY --from=deps /versions.txt /versions.txt
 COPY ts/*.ts ts/package.json ./
 ARG ENTRY=portable.ts
 ARG CC_FLAGS=
-RUN /opt/tsn/bin/tsn build --release --strip $(for f in $CC_FLAGS; do echo "--cc-flag $f"; done) $ENTRY -o /service
+RUN /opt/tsn/bin/tsn build --release --strip $(for f in $CC_FLAGS; do echo "--cc-flag $f"; done) $ENTRY -o /service \
+	&& { /opt/tsn/bin/tsn --version; gcc --version | head -1; } >>/versions.txt
 
 FROM debian:trixie-slim
 COPY --from=build /service /service
+COPY --from=build /versions.txt /versions.txt
 USER 65532
 CMD ["/service"]

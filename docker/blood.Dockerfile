@@ -12,10 +12,12 @@ WORKDIR /src
 COPY blood/ ./
 ARG DB=postgres
 ARG FLAGS=--lto=full
-RUN sed -i "s/shop\.postgres\.main/shop.$DB.main/" package.blood && blood pkg fetch && blood build "shop.$DB.main" $FLAGS -o /service
+RUN sed -i "s/shop\.postgres\.main/shop.$DB.main/" package.blood && blood pkg fetch && blood build "shop.$DB.main" $FLAGS -o /service \
+	&& { blood --version; clang --version | head -1; awk '$1 == "name:" { n = $2 } $1 == "commit:" { print n, $2 }' package.lock | tr -d '"'; } >/versions.txt
 
 FROM debian:trixie-slim
 COPY --from=build /service /service
+COPY --from=build /versions.txt /versions.txt
 LABEL bp.sqlite.prepare="drop table sqlite_stat1"
 USER 65532
 CMD ["/service"]

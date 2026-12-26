@@ -1,3 +1,16 @@
+PG_IMAGE=postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+OHA=ghcr.io/hatoo/oha:1.17.0@sha256:9e8cd7468794d692acda410de42738aa1d2fa0268a5c56d1d58581874ee2b0eb
+CONTROL_RELEASE=control-1
+
+POSTGRES_CONTROLS=(
+	"control-rust-axum|control|RUST_AXUM||Frozen control: Rust: axum + tokio-postgres"
+	"control-node-portable|control|NODE_PORTABLE||Frozen control: Node: node:http + pg-wire.ts"
+)
+SQLITE_CONTROLS=(
+	"sqlite-control-rust-axum|control|SQLITE_RUST_AXUM||Frozen control: Rust: axum + rusqlite"
+	"sqlite-control-node|control|SQLITE_NODE||Frozen control: Node: node:http + node:sqlite"
+)
+
 POSTGRES_VERSIONS=(
 	"bun|bun|ENTRY=bun.ts||Bun AOT: Bun.serve + Bun.SQL"
 	"bun-jit|bun|ENTRY=bun.ts FLAGS=||Bun without --aot: Bun.serve + Bun.SQL"

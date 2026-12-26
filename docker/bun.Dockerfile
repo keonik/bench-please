@@ -7,9 +7,11 @@ RUN bun install --frozen-lockfile --production
 COPY ts/*.ts ts/tsconfig.json ts/bun.order ./
 ARG ENTRY=bun.ts
 ARG FLAGS="--aot --trim --trim-locales=en --disallow-code-generation-from-strings --no-compile-function-source"
-RUN bun build --compile --production --minify $FLAGS $ENTRY --outfile /service
+RUN bun build --compile --production --minify $FLAGS $ENTRY --outfile /service \
+	&& { echo "bun $(bun --revision)"; bun pm ls | tail -n +2; } >/versions.txt
 
 FROM debian:trixie-slim
 COPY --from=build /service /service
+COPY --from=build /versions.txt /versions.txt
 USER 65532
 CMD ["/service"]

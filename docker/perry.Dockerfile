@@ -2,14 +2,14 @@ ARG PERRY=release
 FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS deps
 WORKDIR /src
 COPY ts/package.json ts/bun.lock ./
-RUN bun install --frozen-lockfile --production
+RUN bun install --frozen-lockfile --production && bun pm ls | tail -n +2 >/versions.txt
 
 FROM debian:trixie-slim AS perry-release
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
 ARG PERRY_VERSION=v0.5.1665
 RUN A=$(uname -m | sed s/arm64/aarch64/) && F="perry-linux-$A.tar.gz" && U="https://github.com/PerryTS/perry/releases/download/$PERRY_VERSION" \
 	&& curl -fsSLO "$U/$F" && curl -fsSL "$U/$F.sha256" | awk '{print $1}' | sed "s|\$|  $F|" | sha256sum -c - \
-	&& mkdir /opt/perry && tar -xzf "$F" -C /opt/perry
+	&& mkdir /opt/perry && tar -xzf "$F" -C /opt/perry && echo "perry release $PERRY_VERSION" >/opt/perry/source.txt
 
 # Perry's main branch, built from source the way its release script builds Linux: see wiki/subsystem-perry.md.
 # Needs 8 GB of memory free for Docker, or swap: one compiler process alone uses about 5 GB. About 25 minutes on four CPUs.
@@ -28,7 +28,8 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-to
 RUN T=$(uname -m)-unknown-linux-gnu && . scripts/release_rustflags.sh && release_flags "$T" \
 	&& CARGO_BUILD_JOBS=1 cargo build --profile prod --target "$T" -p perry -p perry-runtime-static -p perry-stdlib-static -p perry-ext-better-sqlite3 \
 	&& bash scripts/gc_call_effects/sidecars.sh "target/$T/prod" \
-	&& mkdir /opt/perry && cp target/$T/prod/perry target/$T/prod/lib*.a target/$T/prod/*.gc-effects /opt/perry/ && rm -rf target
+	&& mkdir /opt/perry && cp target/$T/prod/perry target/$T/prod/lib*.a target/$T/prod/*.gc-effects /opt/perry/ \
+	&& { echo "perry main $PERRY_COMMIT"; rustc --version; clang --version | head -1; } >/opt/perry/source.txt && rm -rf target
 
 FROM perry-${PERRY} AS perry
 
@@ -37,12 +38,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends clang && rm -rf
 COPY --from=perry /opt/perry /opt/perry
 WORKDIR /src
 COPY --from=deps /src/node_modules ./node_modules
+COPY --from=deps /versions.txt /versions.txt
 COPY ts/*.ts ts/package.json ts/tsconfig.json ./
 ARG ENTRY=portable.ts
 ARG FLAGS=
-RUN /opt/perry/perry compile $FLAGS $ENTRY -o /service
+RUN /opt/perry/perry compile $FLAGS $ENTRY -o /service \
+	&& { cat /opt/perry/source.txt; clang --version | head -1; } >>/versions.txt
 
 FROM debian:trixie-slim
 COPY --from=build /service /service
+COPY --from=build /versions.txt /versions.txt
 USER 65532
 CMD ["/service"]
