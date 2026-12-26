@@ -4,7 +4,8 @@ set -euo pipefail
 APP_HOST=${APP_HOST:-} DB_HOST=${DB_HOST:-} LOAD_HOST=${LOAD_HOST:-}
 MEM=${MEM:-512m} CONNS=${CONNS:-64} POOL=${POOL:-10} WARMUP=${WARMUP:-15}
 APP_PORT=${APP_PORT:-8080} DB_PORT=${DB_PORT:-5432}
-NET=bp-bench OHA=ghcr.io/hatoo/oha:1.17.0
+NET=bp-bench HARNESS=2
+CONTROL_URL=${CONTROL_URL:-https://github.com/keonik/bench-please/releases/download/$CONTROL_RELEASE}
 if [ -n "$APP_HOST$DB_HOST$LOAD_HOST" ]; then
 	: "${APP_HOST:?set it to the SSH destination of the server that runs the service}" "${LOAD_HOST:?set it to the SSH destination of the load generator}"
 	: "${APP_IP:?set it to the private address of APP_HOST}"
@@ -43,6 +44,34 @@ build() {
 	on_app build -q -f "docker/$2.Dockerfile" ${BUN_IMAGE:+--build-arg BUN_IMAGE="$BUN_IMAGE"} ${a[@]+"${a[@]}"} -t "bp:$1" . >/dev/null
 }
 
+config_digest() {
+	on_app save "$1" | tar -xOf - manifest.json | python3 -c 'import json, re, sys; print("sha256:" + re.search("[0-9a-f]{64}", json.load(sys.stdin)[0]["Config"]).group())'
+}
+
+load_control() {
+	local got
+	if ! on_app image inspect "bp:$1" >/dev/null 2>&1; then
+		curl -fsSL "$CONTROL_URL/$1.tar.zst" | zstd -dc | on_app load >/dev/null || return 1
+	fi
+	got=$(config_digest "bp:$1") || return 1
+	[ "$got" = "$2" ] || { echo "control $1 is $got, not the pinned $2"; return 1; }
+}
+
+record() {
+	REC_DB=$db REC_HARNESS=$HARNESS REC_PG_IMAGE=$PG_IMAGE REC_OHA_IMAGE=$OHA REC_CONTROL=$CONTROL_RELEASE \
+		REC_WARMUP=$WARMUP REC_CONNS=$CONNS REC_POOL=$POOL REC_MEM=$MEM REC_APP_CPU=$APP_CPU \
+		APP_HOST=$APP_HOST DB_HOST=$DB_HOST LOAD_HOST=$LOAD_HOST python3 scripts/record.py "$@"
+}
+
+require_environment() {
+	: "${BENCH_ENV:?name the environment with --env <id> or BENCH_ENV}"
+	if [ -n "$APP_HOST" ]; then
+		: "${APP_TYPE:?set it to the server type of APP_HOST}" "${LOAD_TYPE:?set it to the server type of LOAD_HOST}" "${LOCATION:?set it to the location of the servers}"
+		[ "$db" = sqlite ] || : "${DB_TYPE:?set it to the server type of DB_HOST}"
+	fi
+	export BENCH_ENV APP_TYPE DB_TYPE LOAD_TYPE LOCATION
+}
+
 cleanup() {
 	local slot
 	for slot in $(on_app ps -aq --filter name=^bp-app-); do on_app rm -f "$slot" >/dev/null; done
@@ -55,7 +84,7 @@ start_database() {
 	cleanup
 	if [ -z "$APP_HOST" ]; then docker network create $NET >/dev/null; fi
 	if [ "$db" = postgres ]; then
-		on_db run -d --name bp-db "${db_net[@]}" ${DB_CPUS:+--cpuset-cpus "$DB_CPUS"} -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19-alpine \
+		on_db run -d --name bp-db "${db_net[@]}" ${DB_CPUS:+--cpuset-cpus "$DB_CPUS"} -e POSTGRES_HOST_AUTH_METHOD=trust "$PG_IMAGE" \
 			-c shared_buffers=256MB -c max_connections=500 ${db_listen[@]+"${db_listen[@]}"} >/dev/null
 		for _ in $(seq 60); do on_db exec bp-db pg_isready -h 127.0.0.1 -p "$DB_PORT" -q 2>/dev/null && break; sleep 0.5; done
 		[ "$(on_db inspect -f '{{.State.Running}}' bp-db)" = true ] || { echo "Postgres did not start"; on_db logs bp-db 2>&1 | tail -5; exit 1; }
@@ -79,7 +108,7 @@ start() {
 	on_app run -d --name "$APP" "${app_net[@]}" --cpuset-cpus "$APP_CPU" --cpus 1 --memory "$MEM" -v "$data:/data" \
 		-e DATABASE_URL=$DB -e POOL="$POOL" -e PORT="$PORT" -e GOMAXPROCS=1 ${e[@]+"${e[@]}"} "bp:$1" >/dev/null
 	for _ in $(seq 100); do ask /health >/dev/null && break; sleep 0.1; done
-	ask /books/9780000000001 >/dev/null || { echo "$1 is not healthy"; on_app logs "$APP" | tail; exit 1; }
+	ask /books/9780000000001 >/dev/null || { echo "$1 is not healthy"; on_app logs "$APP" | tail; return 1; }
 }
 
 usage() { awk '/^usage_usec/ {print $2}'; }

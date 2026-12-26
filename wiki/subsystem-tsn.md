@@ -11,6 +11,8 @@ As of 2026-12-16 at `keonik/bench-please@5966aba`, on tsn 0.5.2. Code: `ts/`, bu
 
 ## What is applied
 
+**2026-12-26:** now on tsn 0.7.0.
+
 - **Build:** `--release --strip`. `--release` uses the C compiler, which is slower to build and faster to run.
 - **Server:** `node:http`, which tsn provides itself.
 - **Postgres:** two rows, the `postgres` npm package and this repo's small `pg-wire.ts`.

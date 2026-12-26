@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 cd "$(dirname "$0")"
+. ./versions.sh
 record=''
 if [ "${1:-}" = --record ]; then record=1; shift; fi
 [ $# = 1 ] || { echo "usage: parity.sh [--record] image" >&2; exit 2; }
@@ -16,7 +17,7 @@ docker build -q -f docker/sqlite-seed.Dockerfile -t bp:sqlite-seed . >/dev/null
 docker run --rm -v "$VOL:/data" bp:sqlite-seed
 prepare=$(docker image inspect -f '{{index .Config.Labels "bp.sqlite.prepare"}}' "$IMAGE") || exit 1
 if [ -n "$prepare" ]; then docker run --rm -v "$VOL:/data" bp:sqlite-seed sqlite3 /data/shop.db "$prepare"; fi
-docker run -d --name "$DB" --network "$NET" --network-alias db -e POSTGRES_HOST_AUTH_METHOD=trust postgres:19-alpine >/dev/null
+docker run -d --name "$DB" --network "$NET" --network-alias db -e POSTGRES_HOST_AUTH_METHOD=trust "$PG_IMAGE" >/dev/null
 for _ in $(seq 120); do docker exec "$DB" pg_isready -h 127.0.0.1 -q 2>/dev/null && break; sleep 0.5; done
 docker exec "$DB" pg_isready -h 127.0.0.1 -q || { echo "parity: Postgres did not start"; docker logs "$DB" 2>&1 | tail -5; exit 1; }
 docker exec -i "$DB" psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <db/postgres.sql
