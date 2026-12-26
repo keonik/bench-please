@@ -18,6 +18,23 @@ There are two kinds of run.
 | Result | Medians per version, with 95% ranges | Median change over 10 paired turns, with its 95% range |
 | Use it for | The README tables | The "What was tried" tables in this wiki |
 
+## What each run records
+
+**2026-12-26:** `bench.sh` and `tries.sh` write `results/<run>.json` beside the TSV: commit and dirty flag, command line, rounds, harness number,
+environment id, each server's type, CPU, kernel and Docker, the Postgres and oha versions, each image's digest and the versions read from
+`/versions.txt` inside it, and which implementations were planned, skipped or failed. A run that stops early keeps `"status": "aborted"` or `"running"`.
+
+The environment id is never guessed: pass `--env <id>` or set `BENCH_ENV`. On servers also set `APP_TYPE`, `DB_TYPE`, `LOAD_TYPE` and `LOCATION`.
+
+`HARNESS` in `lib.sh` is the harness number, 2 since this change. Raise it whenever a change alters what is measured, and never join points across it.
+
+## The frozen control
+
+**2026-12-26:** every `bench.sh` session also runs `rust-axum` and `node-portable` (on SQLite, `sqlite-rust-axum` and `sqlite-node`) from images
+built once on 26 December and never rebuilt, named `control-*`. They are kept in the [`control-1` release](https://github.com/keonik/bench-please/releases/tag/control-1),
+and `lib.sh` refuses an image whose config digest differs from the one in `versions.sh`. A control that moves between sessions shows how much the servers
+moved, so compare sessions as ratios to it. `tries.sh` runs no control: it only compares two builds side by side.
+
 ## The number to compare
 
 CPU per request: the container's own CPU counter (`cpu.stat`) divided by the requests served. It includes time the kernel

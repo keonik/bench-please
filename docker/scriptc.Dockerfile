@@ -9,9 +9,11 @@ WORKDIR /src
 COPY ts/api.ts ts/node-http.ts ts/pg-wire.ts ts/portable*.ts ts/store-wire.ts ts/store-node-sqlite.ts ts/tsconfig.json ./
 ARG ENTRY=portable.ts
 ARG FLAGS=
-RUN scriptc build $FLAGS $ENTRY -o /service
+RUN scriptc build $FLAGS $ENTRY -o /service \
+	&& { echo "scriptc $(scriptc --version)"; clang --version | head -1; } >/versions.txt
 
 FROM debian:trixie-slim
 COPY --from=build /service /service
+COPY --from=build /versions.txt /versions.txt
 USER 65532
 CMD ["/service"]

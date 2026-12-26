@@ -30,6 +30,7 @@ Host bench-*
 ```sh
 export APP_HOST=ubuntu@bench-app DB_HOST=ubuntu@bench-db LOAD_HOST=ubuntu@bench-load   # how you reach them
 export APP_IP=10.0.0.10 DB_IP=10.0.0.11                                               # how they reach each other
+export BENCH_ENV=hetzner-ccx-hel1 APP_TYPE=ccx13 DB_TYPE=ccx23 LOAD_TYPE=ccx13 LOCATION=hel1
 ./bench.sh
 ./bench.sh --db sqlite      # DB_HOST isn't used
 ./tries.sh
@@ -43,6 +44,8 @@ export APP_IP=10.0.0.10 DB_IP=10.0.0.11                                         
 | `CONNS`, `POOL`, `MEM` | `64`, `10`, `512m` | Client connections, database connections, memory limit |
 
 Images are built on the app server. Everything the script creates is named `bp-*` and removed at the end, except the images.
+
+Keep the server types (CCX13 service, CCX23 database, CCX13 load), location and OS the same between sessions, or give the session a new environment id.
 
 ## Check before trusting the numbers
 

@@ -11,6 +11,8 @@ As of 2026-12-17. Code: `ts/`, built by `docker/perry.Dockerfile`. Perry compile
 
 ## What is applied
 
+**2026-12-26:** now built from main at `e8516c3`, which needs LLVM 23. The text below describes the 17 December measurements.
+
 - **Compiler:** built from Perry's main branch at commit `713eac5` (17 December 2026), the way its release script builds Linux: Rust's `prod`
   profile with ThinLTO, plus Perry's runtime, standard library and SQLite extension. The `perry-main` stage of the Dockerfile does it; it takes
   about 25 minutes and 8 GB of free memory, or swap. `PERRY=release` builds with the last release, v0.5.1665 (5 November 2026), instead.

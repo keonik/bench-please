@@ -15,10 +15,12 @@ COPY java/*.gz ./
 RUN gunzip *.gz
 ARG MAIN=Postgres
 ARG FLAGS=-O3
-RUN mkdir /service && /graalvm/bin/native-image --no-fallback --enable-native-access=ALL-UNNAMED --initialize-at-run-time=io.netty.internal.tcnative,io.netty.handler.ssl $FLAGS -cp '/jars/*' benchplease.$MAIN -o /service/service && rm -f /service/*.txt
+RUN mkdir /service && /graalvm/bin/native-image --no-fallback --enable-native-access=ALL-UNNAMED --initialize-at-run-time=io.netty.internal.tcnative,io.netty.handler.ssl $FLAGS -cp '/jars/*' benchplease.$MAIN -o /service/service && rm -f /service/*.txt \
+	&& { /graalvm/bin/native-image --version; ls /jars; } >/versions.txt
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends zlib1g && rm -rf /var/lib/apt/lists/*
 COPY --from=build /service /service
+COPY --from=build /versions.txt /versions.txt
 USER 65532
 CMD ["/service/service"]

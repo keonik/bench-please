@@ -15,6 +15,7 @@ for v in "${POSTGRES_VERSIONS[@]}" "${SQLITE_VERSIONS[@]}"; do
 	if [ -n "$file" ] && [ "$f" != "$file" ]; then continue; fi
 	build "$n" "$f" "$args" || { failed+=("$n"); continue; }
 	echo "== $n"
+	docker run --rm --entrypoint cat "bp:$n" /versions.txt || failed+=("$n has no /versions.txt")
 	./parity.sh "bp:$n" || failed+=("$n")
 done
 if [ ${#failed[@]} -gt 0 ]; then echo "FAILED: ${failed[*]}"; exit 1; fi
