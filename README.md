@@ -13,6 +13,11 @@ The question it answers: if you compile TypeScript to a single binary, how close
 > **Server results come first. The laptop tables further down are a local smoke test,** not a benchmark: the service, the database and
 > the load generator share one machine there, so treat gaps under about 10% as ties.
 
+**Each language should get its best known case:** the fastest library, driver and build setup we have found, not the first one suggested.
+This is a TypeScript developer's project, built with help from agents and contributors, so some of it may be wrong. If something does not add up,
+[open an issue](https://github.com/keonik/bench-please/issues/new?template=something-doesnt-add-up.yml) or [send a better version](CONTRIBUTING.md).
+The owner reviews it and reruns it on the servers when possible. New published numbers come only from those runs.
+
 **The [wiki](wiki/index.md) explains how each stack is tuned, what else was tried and what it did.**
 
 **[Explore every run over time](https://keonik.github.io/bench-please/results/)**; rebuild the page after a run with `bun scripts/results/build.js`.
@@ -451,7 +456,7 @@ costs 27% more than Go Fiber's with zombiezen. [Its page](wiki/subsystem-blood.m
 
 ## Add a version
 
-See [the guide](wiki/playbook-add-a-version.md). Corrections from people
+See [CONTRIBUTING.md](CONTRIBUTING.md). Corrections from people
 who know a language or library better are very welcome.
 
 ## Supporting the runs

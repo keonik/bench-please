@@ -18,6 +18,8 @@ Written 2026-12-16 at `keonik/bench-please@5966aba`.
 5. Run `./parity.sh bp:<name>`, the [conformance suite](decision-harness-checks.md#the-conformance-suite). Every check has to pass.
 6. Add a page here saying what is tuned and what you tried.
 
+To send it as a pull request, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 Rules: prepared statements, 10 Postgres connections, one SQLite connection in WAL mode with `synchronous = normal`, and no caching of answers.
 
 ## An experiment
