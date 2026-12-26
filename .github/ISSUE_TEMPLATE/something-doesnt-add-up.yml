@@ -1,0 +1,29 @@
+name: Something doesn't add up
+description: A result looks wrong, or a language is not getting its best case.
+title: "Doesn't add up: "
+body:
+  - type: textarea
+    id: result
+    attributes:
+      label: The result
+      description: Which version, route, database and table, and the number shown. A link to the line is ideal.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it looks wrong
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: The expected number and its source
+      description: What you would expect, and where that comes from (your own run, another benchmark, documentation).
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix
+      description: A library, driver, flag or code change. Leave empty if you don't have one.
