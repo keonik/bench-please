@@ -10,7 +10,7 @@ __CSS__
 </head>
 <body>
 <header>
-	<p class="crumb"><a href="https://github.com/keonik/bench-please">keonik/bench-please</a> · benchmark results</p>
+	<p class="crumb"><a href="https://github.com/keonik/bench-please">keonik/bench-please</a> · benchmark results<span id="back" hidden> · <a href="#">← All categories</a></span></p>
 	<h1 id="title"></h1>
 	<p id="answer"></p>
 	<div class="actions">
@@ -22,6 +22,10 @@ __CSS__
 	</div>
 </header>
 <main>
+<div id="landing" hidden>
+<form id="find" autocomplete="off" aria-label="Find results"></form>
+<div id="cards"></div>
+</div>
 <form id="controls" autocomplete="off" aria-label="View settings"></form>
 <div id="messages" role="status"></div>
 <div id="panels"></div>

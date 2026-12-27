@@ -9,6 +9,7 @@ import { importRuns as importCaptcha } from "../import/tiny-captcha-reader.js";
 import { source } from "../import/source.js";
 import { collect, dataset } from "./data.js";
 import "./view.js";
+import "./landing.js";
 
 const View = globalThis.BenchView;
 const root = resolve(import.meta.dirname, "../..");
@@ -98,6 +99,53 @@ describe("the run format", () => {
 		expect(problems(run)).toEqual([]);
 		expect([run.source.commit, run.source.files[0], run.subjects.quick.version]).toEqual([git("rev-parse", "--short=7", "HEAD"), "docs/results.md", "9.9.9"]);
 		rmSync(clone, { recursive: true });
+	});
+});
+
+describe("finding results", () => {
+	const all = View.landing(data);
+
+	test("every run has a category and tags, and every category with runs has a card with a headline", () => {
+		for (const { runs } of projects) for (const run of runs) expect([run.id, run.tags.languages.length > 0, run.tags.metrics.length > 0]).toEqual([run.id, true, true]);
+		const used = new Set(projects.flatMap((p) => p.runs.map((r) => r.category)));
+		expect(all.cards.filter((c) => c.entries.length).map((c) => c.category).sort()).toEqual([...used].sort());
+		expect(all.cards.map((c) => c.category).sort()).toEqual(data.categories.map((c) => c.id).sort());
+		expect(all.cards.slice(-2).map((c) => c.entries)).toEqual([[], []]);
+	});
+
+	test("every link on every card draws, under every single filter", () => {
+		const narrowed = Object.entries(all.options).flatMap(([key, values]) => values.map((value) => ({ [key]: value })));
+		for (const filters of [{}, ...narrowed]) {
+			const { errors, cards } = View.landing(data, filters);
+			expect(errors).toEqual([]);
+			for (const entry of cards.flatMap((c) => c.entries)) {
+				for (const spec of [entry.spec, ...entry.charts.map((c) => c.spec)]) expect([filters, spec, View.query(spec, data).errors]).toEqual([filters, spec, []]);
+			}
+		}
+	}, 60000);
+
+	test("every metric kind a category measured has a default view", () => {
+		for (const set of [data, ...Object.values(data.projects)]) {
+			for (const [category, { views }] of Object.entries(set.categoryViews)) {
+				const measured = set.runs.filter((r) => r.category === category).flatMap((r) => r.tags.metrics);
+				expect([set.project, category, [...new Set(measured)].filter((kind) => !views[kind])]).toEqual([set.project, category, []]);
+			}
+		}
+	});
+
+	test("the web headline calls a gap inside the tie line a tie and leaves out the frozen controls", () => {
+		const [{ headline }] = all.cards.find((c) => c.category === "web-apis").entries;
+		expect(headline.tied.length).toBeGreaterThan(0);
+		expect([headline.name, ...headline.tied, headline.next.name].join()).not.toContain("control");
+	});
+
+	test("a language filter changes the headline and drops categories without that language", () => {
+		const { cards } = View.landing(data, { language: "c" });
+		expect(cards.map((c) => [c.category, c.entries[0].headline.name])).toEqual([["html-parsing", "lexbor"], ["diagram-rendering", "dot"]]);
+	});
+
+	test("an unknown filter value is named with the valid ones", () => {
+		expect(View.landing(data, { language: "cobol" }).errors.join()).toContain('Unknown language "cobol". Valid values: ');
 	});
 });
 

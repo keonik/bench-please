@@ -43,6 +43,17 @@ select, input[type="date"] { max-width: 100%; }
 svg text.meta.strong { font-weight: 700; }
 #messages p { overflow-wrap: anywhere; margin: 4px 0; padding: 6px 10px; border: 1px solid var(--border); border-left: 3px solid var(--s4); border-radius: 6px; background: var(--surface); }
 #messages p.error { border-left-color: var(--critical); }
+#find { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+#find label { display: flex; gap: 6px; align-items: center; max-width: 100%; }
+#find select { min-width: 0; }
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start; }
+article { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; overflow-wrap: anywhere; }
+article h2 { margin: 0 0 4px; font-size: 1.1em; }
+article p { margin: 6px 0; }
+article.empty { opacity: 0.6; }
+.question { font-weight: 600; }
+.result b { font-size: 1.6em; margin-right: 4px; }
+a.button { display: inline-block; text-decoration: none; }
 section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
 .scroll { overflow-x: auto; }
 svg { display: block; max-width: 100%; height: auto; overflow: visible; }

@@ -3,6 +3,7 @@
 	"id": "gallery-v0.8.0",
 	"project": "eel",
 	"suite": "gallery",
+	"category": "diagram-rendering",
 	"design": "compare",
 	"time": "2026-12-26T04:19",
 	"commit": "44ff5ac",
@@ -12,7 +13,7 @@
 	"interleaved": false,
 	"caveats": [{"kind":"note","text":"The source keeps the median, fastest and slowest of 5 runs, not each run. Tools were not interleaved."}],
 	"subjects": {"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.8.0","label":"eel"},"dbml-renderer":{"kind":"benchmark","language":"TypeScript","runtime":"dbml-renderer","version":"1.0.31","label":"dbml-renderer"},"dot":{"kind":"benchmark","language":"C","runtime":"graphviz","version":"14.1.2","label":"dot"},"mmdc":{"kind":"benchmark","language":"TypeScript","runtime":"mermaid-cli","version":"11.17.1","label":"mmdc"},"mermaid13":{"kind":"benchmark","language":"TypeScript","runtime":"mermaid","version":"13.0.0","label":"mermaid13"}},
-	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}},"binary_bytes":{"label":"Binary size","unit":"B","better":"lower"}},
+	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"binary_bytes":{"label":"Binary size","unit":"B","better":"lower","kind":"binary-size"}},
 	"results": [
 		{"subject":"eel","case":"documenso-migrations","metric":"wall_ms","rounds":[1],"values":[29],"summary":{"min":28,"max":29,"n":5}},
 		{"subject":"eel","case":"documenso-migrations","metric":"peak_rss_bytes","rounds":[1],"values":[6291456],"summary":{"n":5}},
@@ -319,5 +320,6 @@
 		{"subject":"mmdc","case":"type-yaml","reason":"failed","rounds":[1],"text":"UnknownDiagramError: No diagram type detected matching given configuration for text: yaml"},
 		{"subject":"mmdc","case":"type-usecase","reason":"failed","rounds":[1],"text":"UnknownDiagramError: No diagram type detected matching given configuration for text: usecase-beta"},
 		{"subject":"mmdc","case":"type-agentflow","reason":"failed","rounds":[1],"text":"UnknownDiagramError: No diagram type detected matching given configuration for text: agentflow-beta TB"}
-	]
+	],
+	"tags": {"languages":["c","rust","typescript"],"metrics":["speed","memory","binary-size"]}
 }

@@ -3,6 +3,162 @@
 	"title": "eel: diagrams against Mermaid, and a Blood port against eel",
 	"repo": "keonik/eel",
 	"applyTieLine": true,
+	"preferred": [
+		"wall_ms",
+		"layout_ms",
+		"peak_rss_bytes",
+		"build_ms",
+		"binary_bytes",
+		"crossings"
+	],
+	"categories": {
+		"diagram-rendering": {
+			"headlineCase": "calcom-er",
+			"views": {
+				"speed": {
+					"metric": "wall_ms",
+					"filters": {
+						"suites": [
+							"gallery"
+						],
+						"cases": [
+							"documenso-er",
+							"calcom-er",
+							"gitlab-flowchart",
+							"gitlab-sequence"
+						],
+						"implementations": [
+							"eel",
+							"mmdc",
+							"mermaid13"
+						]
+					}
+				},
+				"memory": {
+					"metric": "peak_rss_bytes",
+					"filters": {
+						"suites": [
+							"gallery"
+						],
+						"cases": [
+							"documenso-er",
+							"calcom-er",
+							"gitlab-flowchart",
+							"gitlab-sequence"
+						],
+						"implementations": [
+							"eel",
+							"mmdc",
+							"mermaid13"
+						]
+					}
+				},
+				"binary-size": {
+					"metric": "binary_bytes",
+					"filters": {
+						"suites": [
+							"gallery"
+						],
+						"cases": [
+							"release"
+						]
+					}
+				},
+				"quality": {
+					"metric": "crossings",
+					"filters": {
+						"suites": [
+							"crossings"
+						],
+						"cases": []
+					}
+				}
+			}
+		},
+		"compilers-build": {
+			"headlineCase": "build-clean",
+			"caveat": "Unequal programs: the Blood library draws three diagram types, eel draws them all.",
+			"views": {
+				"build-time": {
+					"metric": "build_ms",
+					"filters": {
+						"suites": [
+							"blood-vs-eel"
+						],
+						"cases": [
+							"build-clean",
+							"build-rebuild-cli",
+							"build-rebuild-layout"
+						],
+						"implementations": [
+							"eel",
+							"blood"
+						]
+					}
+				},
+				"binary-size": {
+					"metric": "binary_bytes",
+					"filters": {
+						"suites": [
+							"blood-vs-eel"
+						],
+						"cases": [
+							"release"
+						],
+						"implementations": [
+							"eel",
+							"blood"
+						]
+					}
+				},
+				"speed": {
+					"metric": "wall_ms",
+					"filters": {
+						"suites": [
+							"blood-vs-eel"
+						],
+						"cases": [
+							"gen-layers-1500"
+						],
+						"implementations": [
+							"eel",
+							"blood"
+						]
+					}
+				},
+				"memory": {
+					"metric": "peak_rss_bytes",
+					"filters": {
+						"suites": [
+							"blood-vs-eel"
+						],
+						"cases": [
+							"gen-layers-1500"
+						],
+						"implementations": [
+							"eel",
+							"blood"
+						]
+					}
+				},
+				"quality": {
+					"metric": "crossings",
+					"filters": {
+						"suites": [
+							"blood-vs-eel"
+						],
+						"cases": [
+							"gen-layers-100"
+						],
+						"implementations": [
+							"eel",
+							"blood"
+						]
+					}
+				}
+			}
+		}
+	},
 	"machines": {
 		"laptop": "one Mac (Apple M4 Max)"
 	},

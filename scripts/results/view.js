@@ -48,6 +48,7 @@ globalThis.BenchView = (() => {
 			versions: [],
 			runs: [],
 			kinds: ["benchmark"],
+			categories: [],
 			from: null,
 			to: null,
 		},
@@ -125,6 +126,10 @@ globalThis.BenchView = (() => {
 		return `${runtime} ${data.runs[run].builds?.[impl] ?? data.runs[run].versions[runtime] ?? "unrecorded"}`;
 	};
 
+	const tagsOf = (implementation) => [implementation.language.toLowerCase().replace("#", "sharp"), ...(["bun", "node", "deno", "tsn", "scriptc", "perry"].includes(implementation.runtime) ? [implementation.runtime] : [])];
+	const languagesOf = (data) => unique(Object.values(data.implementations).flatMap((i) => [i.language, ...tagsOf(i)]));
+	const categoriesOf = (data) => unique(data.runs.map((r) => r.category));
+
 	const allVersions = (data) => unique(data.series.map((s) => versionOf(data, s[0], s[1]))).sort();
 
 	function checkList(errors, path, values, what, valid, required) {
@@ -159,7 +164,8 @@ globalThis.BenchView = (() => {
 		checkList(errors, "filters.cases", f.cases, data.cases ? "case" : "route", casesOf(data), !data.cases);
 		checkList(errors, "filters.kinds", f.kinds, "kind", KINDS, true);
 		checkList(errors, "filters.implementations", f.implementations, "implementation", implementations);
-		checkList(errors, "filters.languages", f.languages, "language", unique(Object.values(data.implementations).map((i) => i.language)));
+		checkList(errors, "filters.languages", f.languages, "language", languagesOf(data));
+		checkList(errors, "filters.categories", f.categories, "category", categoriesOf(data));
 		checkList(errors, "filters.versions", f.versions, "version", allVersions(data));
 		checkList(errors, "filters.runs", f.runs, "run", data.runs.map((r) => r.id));
 		checkList(errors, "highlight", spec.highlight, "implementation", implementations);
@@ -203,6 +209,8 @@ globalThis.BenchView = (() => {
 	const panelKey = (p) => `${p.environment}|${p.suite}|${p.case}`;
 	const byTime = (data) => (a, b) => data.runs[a.run].time.localeCompare(data.runs[b.run].time);
 
+	const speaks = (f, implementation) => !f.languages.length || [implementation.language, ...tagsOf(implementation)].some((name) => f.languages.includes(name));
+
 	function select(spec, data, metric = spec.metric) {
 		const f = spec.filters;
 		const idle = metricsOf(data)[metric].idle;
@@ -220,7 +228,8 @@ globalThis.BenchView = (() => {
 			[`metric ${metric}`, (p) => p.metric === metric],
 			[`filters.cases ${f.cases.join(", ")}`, (p) => idle || !f.cases.length || f.cases.includes(p.case)],
 			["filters.implementations", (p) => !named.length || named.includes(p.impl.split(".")[0]) || named.includes(p.impl)],
-			["filters.languages", (p) => !f.languages.length || f.languages.includes(p.language)],
+			["filters.languages", (p) => speaks(f, data.implementations[p.impl.split(".")[0]])],
+			["filters.categories", (p) => !f.categories.length || f.categories.includes(data.runs[p.run].category)],
 			["filters.versions", (p) => !f.versions.length || f.versions.includes(p.version)],
 			["filters.runs", (p) => !f.runs.length || f.runs.includes(data.runs[p.run].id)],
 			["filters.from and filters.to", (p) => (!f.from || data.runs[p.run].time.slice(0, 10) >= f.from) && (!f.to || data.runs[p.run].time.slice(0, 10) <= f.to)],
@@ -295,7 +304,8 @@ globalThis.BenchView = (() => {
 			return run.environment === environment && run.database === suite
 				&& (name === "idle" || failure.route === name || !casesOf(data).includes(failure.route))
 				&& (!f.implementations.length || f.implementations.includes(base) || f.implementations.includes(failure.impl))
-				&& (!f.languages.length || f.languages.includes(data.implementations[base].language))
+				&& speaks(f, data.implementations[base])
+				&& (!f.categories.length || f.categories.includes(run.category))
 				&& (!f.runs.length || f.runs.includes(run.id))
 				&& (!f.from || day >= f.from) && (!f.to || day <= f.to);
 		});
@@ -537,5 +547,5 @@ globalThis.BenchView = (() => {
 		return v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v < 10 ? 2 : 1);
 	}
 
-	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, drawn, range, isTie, ratioName, lineage, failureText };
+	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText };
 })();

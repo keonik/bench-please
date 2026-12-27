@@ -3,6 +3,7 @@
 	"id": "2026-12-16-0334-sqlite-arm64",
 	"project": "bench-please",
 	"suite": "sqlite",
+	"category": "web-apis",
 	"design": "compare",
 	"time": "2026-12-16T03:34",
 	"commit": "1bd6761",
@@ -13,7 +14,7 @@
 	"caveats": [{"kind":"tie","relative":0.1}],
 	"toolchain": {"bun":"1.5.0-canary (build not recorded)","tsn":"0.5.2","scriptc":"0.6.0","go":"1.27","rust":"1"},
 	"subjects": {"bun-jit":{"language":"TypeScript","runtime":"bun","kind":"benchmark","version":"1.5.0-canary (build not recorded)","label":"Bun without --aot: Bun.serve + bun:sqlite"},"bun":{"language":"TypeScript","runtime":"bun","kind":"benchmark","version":"1.5.0-canary (build not recorded)","label":"Bun AOT: Bun.serve + bun:sqlite"},"rust-ntex":{"language":"Rust","runtime":"rust","kind":"benchmark","version":"1","label":"Rust: ntex + rusqlite"},"go-fiber":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: Fiber + zombiezen"},"scriptc":{"language":"TypeScript","runtime":"scriptc","kind":"benchmark","version":"0.6.0","label":"scriptc: node:http + node:sqlite"},"rust-axum":{"language":"Rust","runtime":"rust","kind":"benchmark","version":"1","label":"Rust: axum + rusqlite"},"go-fiber-mattn":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: Fiber + mattn (cgo)"},"go-nethttp":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: net/http + zombiezen"},"bun-portable":{"language":"TypeScript","runtime":"bun","kind":"benchmark","version":"1.5.0-canary (build not recorded)","label":"Bun AOT: node:http + node:sqlite"},"tsn":{"language":"TypeScript","runtime":"tsn","kind":"benchmark","version":"0.5.2","label":"tsn: node:http + node:sqlite"}},
-	"metrics": {"load1":{"label":"One-minute load average of the service host","unit":"","better":"lower","hidden":true},"rss_bytes":{"label":"rss_bytes","unit":"B","better":"lower"},"image_bytes":{"label":"image_bytes","unit":"B","better":"lower"},"binary_bytes":{"label":"binary_bytes","unit":"B","better":"lower"},"rps":{"label":"Requests per second","unit":"req/s","better":"higher"},"p50_ms":{"label":"Median latency","unit":"ms","better":"lower"},"p99_ms":{"label":"99th percentile latency","unit":"ms","better":"lower"},"app_cpu_us":{"label":"Service CPU per request","unit":"µs","better":"lower"},"db_cpu_us":{"label":"Database CPU per request","unit":"µs","better":"lower"},"ok_share":{"label":"Share of 200 responses","unit":"","better":"higher"},"warm_rss_bytes":{"label":"warm_rss_bytes","unit":"B","better":"lower"}},
+	"metrics": {"load1":{"label":"One-minute load average of the service host","unit":"","better":"lower","hidden":true},"rss_bytes":{"label":"rss_bytes","unit":"B","better":"lower","kind":"memory"},"image_bytes":{"label":"image_bytes","unit":"B","better":"lower","kind":"binary-size"},"binary_bytes":{"label":"binary_bytes","unit":"B","better":"lower","kind":"binary-size"},"rps":{"label":"Requests per second","unit":"req/s","better":"higher","kind":"speed"},"p50_ms":{"label":"Median latency","unit":"ms","better":"lower","kind":"speed"},"p99_ms":{"label":"99th percentile latency","unit":"ms","better":"lower","kind":"speed"},"app_cpu_us":{"label":"Service CPU per request","unit":"µs","better":"lower","kind":"speed"},"db_cpu_us":{"label":"Database CPU per request","unit":"µs","better":"lower","kind":"speed"},"ok_share":{"label":"Share of 200 responses","unit":"","better":"higher","kind":"quality"},"warm_rss_bytes":{"label":"warm_rss_bytes","unit":"B","better":"lower","kind":"memory"}},
 	"results": [
 		{"subject":"bun-jit","as":"sqlite-bun-jit","case":"host","metric":"load1","rounds":[1,2,3],"values":[2.66,18.53,2.39]},
 		{"subject":"bun-jit","as":"sqlite-bun-jit","case":"idle","metric":"rss_bytes","rounds":[1,2,3],"values":[19992576,19992576,19992576]},
@@ -336,5 +337,6 @@
 		{"subject":"tsn","as":"sqlite-tsn","case":"write","metric":"ok_share","rounds":[1,2,3],"values":[0.99989,0.99991,0.99988]},
 		{"subject":"tsn","as":"sqlite-tsn","case":"write","metric":"warm_rss_bytes","rounds":[1,2,3],"values":[13176832,13213696,13197312]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["bun","go","rust","scriptc","tsn","typescript"],"metrics":["speed","memory","quality","binary-size"]}
 }

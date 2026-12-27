@@ -7,6 +7,23 @@ description: Turn a question about the benchmark results of any project into a v
 
 A view is a JSON spec that sets up [the results page](../results/index.html) to answer one question. Every control on the page is one field of the spec.
 
+## Finding results
+
+The page opens on one card per category: the question, the latest headline, its date and a link to the chart. Four filters live in the address after `#`, so a link can be shared or written by hand:
+
+| Filter | Values |
+|---|---|
+| `category` | `web-apis`, `html-parsing`, `diagram-rendering`, `coding-agents`, `browser-testing`, `captcha-ocr`, `compilers-build` |
+| `project` | the directories under `runs/` |
+| `language` | a language or runtime tag, such as `rust`, `typescript`, `blood`, `bun` |
+| `metric-kind` | `speed`, `memory`, `accuracy`, `quality`, `build-time`, `binary-size` |
+
+For example [`#language=rust&metric-kind=memory`](https://keonik.github.io/bench-please/results/#language=rust&metric-kind=memory). A `language` or `metric-kind` filter changes each card's headline and chart to match.
+
+`bun scripts/results/build.js --landing "language=rust"` prints the same cards with their links; `--landing ""` prints them all, and a wrong value prints the valid ones. Use it to find the project for a question before writing a view. A headline is a starting point: run `--check` on the view before claiming anything from it.
+
+A view takes the same categories in `filters.categories`, and `filters.languages` accepts a tag or a language name.
+
 ## Projects
 
 A view reads one project, set by `project`. `bench-please` is the default, and everything below about databases, routes, environments and memory is about it.

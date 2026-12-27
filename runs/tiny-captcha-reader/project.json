@@ -3,6 +3,51 @@
 	"title": "tiny-captcha-reader: generated demo captchas",
 	"repo": "keonik/tiny-captcha-reader",
 	"applyTieLine": true,
+	"preferred": [
+		"exact_percent",
+		"p50_ms",
+		"train_s"
+	],
+	"categories": {
+		"captcha-ocr": {
+			"headlineCase": "unseen-font",
+			"caveat": "Generated demo captchas only, in a font held out from training.",
+			"views": {
+				"accuracy": {
+					"metric": "exact_percent",
+					"filters": {
+						"suites": [
+							"demo"
+						],
+						"cases": [
+							"unseen-font",
+							"seen-fonts"
+						]
+					}
+				},
+				"speed": {
+					"metric": "p50_ms",
+					"filters": {
+						"suites": [
+							"demo"
+						],
+						"cases": []
+					}
+				},
+				"build-time": {
+					"metric": "train_s",
+					"filters": {
+						"suites": [
+							"demo"
+						],
+						"cases": [
+							"training"
+						]
+					}
+				}
+			}
+		}
+	},
 	"machines": {
 		"laptop": "one Mac (Apple M4 Max)"
 	},

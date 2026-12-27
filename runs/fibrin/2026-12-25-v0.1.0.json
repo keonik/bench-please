@@ -3,6 +3,7 @@
 	"id": "2026-12-25-v0.1.0",
 	"project": "fibrin",
 	"suite": "parsers",
+	"category": "html-parsing",
 	"design": "compare",
 	"time": "2026-12-25T03:29",
 	"commit": "0cd62cf",
@@ -12,7 +13,7 @@
 	"interleaved": true,
 	"caveats": [{"kind":"note","text":"Fibrin was called Marrow until v0.2.0. Fibrin builds use Blood 0.0.22."},{"kind":"note","text":"Each round is one process; its value is the median of that process's iterations after the first third. Every iteration is in the source file."},{"kind":"note","text":"Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."}],
 	"subjects": {"fibrin":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.1.0","label":"fibrin"},"fibrin-pgo":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.1.0","label":"fibrin-pgo"},"fibrin-scalar":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.1.0","label":"fibrin-scalar"},"lexbor":{"kind":"benchmark","language":"C","runtime":"lexbor","version":"3.0.0","label":"lexbor"},"html5ever":{"kind":"benchmark","language":"Rust","runtime":"html5ever","version":"0.40.1","label":"html5ever"},"scraper":{"kind":"benchmark","language":"Rust","runtime":"scraper","version":"0.29.0","label":"scraper"},"go":{"kind":"benchmark","language":"Go","runtime":"x-net-html","version":"0.65.0","label":"go"},"parse5":{"kind":"benchmark","language":"TypeScript","runtime":"parse5","version":"8.1.1","label":"parse5"},"cheerio":{"kind":"benchmark","language":"TypeScript","runtime":"cheerio","version":"1.2.0","label":"cheerio"}},
-	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower"},"query_us":{"label":"16 selectors","unit":"µs","better":"lower"},"cold_us":{"label":"Cold process, one parse","unit":"µs","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher"}},
+	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower","kind":"speed"},"query_us":{"label":"16 selectors","unit":"µs","better":"lower","kind":"speed"},"cold_us":{"label":"Cold process, one parse","unit":"µs","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher","kind":"speed"}},
 	"results": [
 		{"subject":"fibrin","case":"example","metric":"parse_us","rounds":[1,2,3,4,5],"values":[0.916,0.916,0.917,0.917,0.916]},
 		{"subject":"fibrin-pgo","case":"example","metric":"parse_us","rounds":[1,2,3,4,5],"values":[0.792,0.792,0.792,0.833,0.833]},
@@ -781,5 +782,6 @@
 		{"subject":"parse5","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[47.55197403391878,39.13612942841384,49.350703309130466,49.31664220567957,47.56662627163463]},
 		{"subject":"cheerio","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[37.289621646695124,36.67059013780636,38.00978997860494,37.37015854419824,37.34383824546543]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["blood","c","go","rust","typescript"],"metrics":["speed","memory"]}
 }

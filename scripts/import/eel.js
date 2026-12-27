@@ -1,10 +1,37 @@
+import { tagged } from "../format.js";
 import { builder, main, note } from "./source.js";
+
+const drawn = { suites: ["gallery"], cases: ["documenso-er", "calcom-er", "gitlab-flowchart", "gitlab-sequence"], implementations: ["eel", "mmdc", "mermaid13"] };
+const ported = (cases) => ({ suites: ["blood-vs-eel"], cases, implementations: ["eel", "blood"] });
 
 export const PROJECT = {
 	project: "eel",
 	title: "eel: diagrams against Mermaid, and a Blood port against eel",
 	repo: "keonik/eel",
 	applyTieLine: true,
+	preferred: ["wall_ms", "layout_ms", "peak_rss_bytes", "build_ms", "binary_bytes", "crossings"],
+	categories: {
+		"diagram-rendering": {
+			headlineCase: "calcom-er",
+			views: {
+				speed: { metric: "wall_ms", filters: drawn },
+				memory: { metric: "peak_rss_bytes", filters: drawn },
+				"binary-size": { metric: "binary_bytes", filters: { suites: ["gallery"], cases: ["release"] } },
+				quality: { metric: "crossings", filters: { suites: ["crossings"], cases: [] } },
+			},
+		},
+		"compilers-build": {
+			headlineCase: "build-clean",
+			caveat: "Unequal programs: the Blood library draws three diagram types, eel draws them all.",
+			views: {
+				"build-time": { metric: "build_ms", filters: ported(["build-clean", "build-rebuild-cli", "build-rebuild-layout"]) },
+				"binary-size": { metric: "binary_bytes", filters: ported(["release"]) },
+				speed: { metric: "wall_ms", filters: ported(["gen-layers-1500"]) },
+				memory: { metric: "peak_rss_bytes", filters: ported(["gen-layers-1500"]) },
+				quality: { metric: "crossings", filters: ported(["gen-layers-100"]) },
+			},
+		},
+	},
 	machines: { laptop: "one Mac (Apple M4 Max)" },
 	defaults: { metric: "wall_ms", yMetric: "peak_rss_bytes", filters: { environments: ["laptop"], suites: ["gallery"], cases: ["documenso-er", "calcom-er", "gitlab-flowchart", "gitlab-sequence"] } },
 };
@@ -12,13 +39,13 @@ export const PROJECT = {
 const MACHINE = { class: "laptop", id: "apple-m4-max", cpu: "Apple M4 Max" };
 const MIB = 1048576;
 const METRICS = {
-	wall_ms: ["Wall time, new process", "ms", "lower"],
-	cpu_ms: ["CPU time", "ms", "lower"],
-	layout_ms: ["Layout time, in process", "ms", "lower"],
-	peak_rss_bytes: ["Peak memory (RSS)", "B", "lower", { display: { unit: "MiB" } }],
-	binary_bytes: ["Binary size", "B", "lower"],
-	build_ms: ["Release build time", "ms", "lower"],
-	crossings: ["Edge crossings", "", "lower"],
+	wall_ms: ["Wall time, new process", "ms", "lower", "speed"],
+	cpu_ms: ["CPU time", "ms", "lower", "speed"],
+	layout_ms: ["Layout time, in process", "ms", "lower", "speed"],
+	peak_rss_bytes: ["Peak memory (RSS)", "B", "lower", "memory", { display: { unit: "MiB" } }],
+	binary_bytes: ["Binary size", "B", "lower", "binary-size"],
+	build_ms: ["Release build time", "ms", "lower", "build-time"],
+	crossings: ["Edge crossings", "", "lower", "quality"],
 };
 
 const TOOLS = {
@@ -35,7 +62,7 @@ const TOOLS = {
 };
 
 function suite(from, options, versions) {
-	const build = builder(from, { project: PROJECT.project, machine: MACHINE, ...options });
+	const build = builder(from, { project: PROJECT.project, category: "diagram-rendering", machine: MACHINE, ...options });
 	const add = (tool, name, metric, value, summary) => {
 		const [language, runtime] = TOOLS[tool];
 		build.subject(tool, { language, runtime, version: versions[tool] ?? "unrecorded" });
@@ -168,6 +195,7 @@ function bloodVsEel(from) {
 	const versions = { eel, "eel-fast": eel, blood: report.match(/\| Compiler \| Blood (\d+\.\d+\.\d+)/)?.[1] };
 	const out = suite(from, {
 		suite: "blood-vs-eel",
+		category: "compilers-build",
 		id: "blood-vs-eel",
 		files: [`${directory}/results/run.json`, `${directory}/results/compile.json`, `${directory}/results/sizes.json`, `${directory}/results/score.json`, `${directory}/README.md`],
 		harness: `${directory}/run.py`,
@@ -203,6 +231,6 @@ function bloodVsEel(from) {
 	return out.run;
 }
 
-export const importRuns = (from) => [gallery(from), crossings(from), erCold(from), layout(from), generators(from), bloodVsEel(from)];
+export const importRuns = (from) => [gallery(from), crossings(from), erCold(from), layout(from), generators(from), bloodVsEel(from)].map(tagged);
 
 main(import.meta, PROJECT, importRuns);

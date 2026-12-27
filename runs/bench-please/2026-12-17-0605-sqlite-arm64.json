@@ -3,6 +3,7 @@
 	"id": "2026-12-17-0605-sqlite-arm64",
 	"project": "bench-please",
 	"suite": "sqlite",
+	"category": "web-apis",
 	"design": "compare",
 	"time": "2026-12-17T06:05",
 	"commit": "7d7646c",
@@ -13,7 +14,7 @@
 	"caveats": [{"kind":"tie","relative":0.1}],
 	"toolchain": {"bun":"1.5.0-canary.1+aa028373c","node":"26.15.0","tsn":"0.5.2","scriptc":"0.6.0","go":"1.27","rust":"1","dotnet":"11.0"},
 	"subjects": {"bun":{"language":"TypeScript","runtime":"bun","kind":"benchmark","version":"1.5.0-canary.1+aa028373c","label":"Bun AOT: Bun.serve + bun:sqlite"},"bun-jit":{"language":"TypeScript","runtime":"bun","kind":"benchmark","version":"1.5.0-canary.1+aa028373c","label":"Bun without --aot: Bun.serve + bun:sqlite"},"bun-portable":{"language":"TypeScript","runtime":"bun","kind":"benchmark","version":"1.5.0-canary.1+aa028373c","label":"Bun AOT: node:http + node:sqlite"},"tsn":{"language":"TypeScript","runtime":"tsn","kind":"benchmark","version":"0.5.2","label":"tsn: node:http + node:sqlite"},"scriptc":{"language":"TypeScript","runtime":"scriptc","kind":"benchmark","version":"0.6.0","label":"scriptc: node:http + node:sqlite"},"node":{"language":"TypeScript","runtime":"node","kind":"benchmark","version":"26.15.0","label":"Node: node:http + node:sqlite"},"node-uws":{"language":"TypeScript","runtime":"node","kind":"benchmark","version":"26.15.0","label":"Node: uWebSockets.js + node:sqlite"},"go-nethttp":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: net/http + zombiezen"},"go-fiber":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: Fiber + zombiezen"},"go-fiber-mattn":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: Fiber + mattn (cgo)"},"rust-axum":{"language":"Rust","runtime":"rust","kind":"benchmark","version":"1","label":"Rust: axum + rusqlite"},"rust-ntex":{"language":"Rust","runtime":"rust","kind":"benchmark","version":"1","label":"Rust: ntex + rusqlite"},"csharp":{"language":"C#","runtime":"dotnet","kind":"benchmark","version":"11.0","label":"C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite"},"csharp-jit":{"language":"C#","runtime":"dotnet","kind":"benchmark","version":"11.0","label":"C# JIT: ASP.NET Core + Microsoft.Data.Sqlite"}},
-	"metrics": {"image_bytes":{"label":"image_bytes","unit":"B","better":"lower"},"binary_bytes":{"label":"binary_bytes","unit":"B","better":"lower"},"rps":{"label":"Requests per second","unit":"req/s","better":"higher"},"p50_ms":{"label":"Median latency","unit":"ms","better":"lower"},"p99_ms":{"label":"99th percentile latency","unit":"ms","better":"lower"},"app_cpu_us":{"label":"Service CPU per request","unit":"µs","better":"lower"},"db_cpu_us":{"label":"Database CPU per request","unit":"µs","better":"lower"},"ok_share":{"label":"Share of 200 responses","unit":"","better":"higher"},"rss_bytes":{"label":"rss_bytes","unit":"B","better":"lower"},"warm_rss_bytes":{"label":"warm_rss_bytes","unit":"B","better":"lower"}},
+	"metrics": {"image_bytes":{"label":"image_bytes","unit":"B","better":"lower","kind":"binary-size"},"binary_bytes":{"label":"binary_bytes","unit":"B","better":"lower","kind":"binary-size"},"rps":{"label":"Requests per second","unit":"req/s","better":"higher","kind":"speed"},"p50_ms":{"label":"Median latency","unit":"ms","better":"lower","kind":"speed"},"p99_ms":{"label":"99th percentile latency","unit":"ms","better":"lower","kind":"speed"},"app_cpu_us":{"label":"Service CPU per request","unit":"µs","better":"lower","kind":"speed"},"db_cpu_us":{"label":"Database CPU per request","unit":"µs","better":"lower","kind":"speed"},"ok_share":{"label":"Share of 200 responses","unit":"","better":"higher","kind":"quality"},"rss_bytes":{"label":"rss_bytes","unit":"B","better":"lower","kind":"memory"},"warm_rss_bytes":{"label":"warm_rss_bytes","unit":"B","better":"lower","kind":"memory"}},
 	"results": [
 		{"subject":"bun","as":"sqlite-bun","case":"idle","metric":"image_bytes","rounds":[0],"values":[65696982]},
 		{"subject":"bun","as":"sqlite-bun","case":"idle","metric":"binary_bytes","rounds":[0],"values":[66506544]},
@@ -450,5 +451,6 @@
 		{"subject":"csharp-jit","as":"sqlite-csharp-jit","case":"list","metric":"warm_rss_bytes","rounds":[1,2,3],"values":[87187456,87465984,86462464]},
 		{"subject":"csharp-jit","as":"sqlite-csharp-jit","case":"write","metric":"warm_rss_bytes","rounds":[1,2,3],"values":[91979776,92479488,91103232]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["bun","csharp","go","node","rust","scriptc","tsn","typescript"],"metrics":["speed","memory","quality","binary-size"]}
 }

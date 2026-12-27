@@ -2,6 +2,28 @@
 	"project": "bench-please",
 	"title": "bench-please: one bookshop API per language",
 	"repo": "keonik/bench-please",
+	"preferred": [
+		"app_cpu_us",
+		"warm_rss_bytes",
+		"binary_bytes",
+		"ok_share"
+	],
+	"categories": {
+		"web-apis": {
+			"views": {
+				"speed": {},
+				"memory": {
+					"metric": "warm_rss_bytes"
+				},
+				"binary-size": {
+					"metric": "binary_bytes"
+				},
+				"quality": {
+					"metric": "ok_share"
+				}
+			}
+		}
+	},
 	"annotations": [
 		{
 			"date": "2026-12-17T00:00",

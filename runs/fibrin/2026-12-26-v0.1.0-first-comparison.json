@@ -3,6 +3,7 @@
 	"id": "2026-12-26-v0.1.0-first-comparison",
 	"project": "fibrin",
 	"suite": "toolchains",
+	"category": "html-parsing",
 	"design": "compare",
 	"time": "2026-12-26T04:31",
 	"commit": "3b41a71",
@@ -12,7 +13,7 @@
 	"interleaved": true,
 	"caveats": [{"kind":"note","text":"Fibrin was called Marrow until v0.2.0. Fibrin builds use Blood 0.0.22, and fibrin-new-blood 0.0.23."},{"kind":"note","text":"Each round is one process; its value is the median of that process's iterations after the first third. Every iteration is in the source file."},{"kind":"note","text":"Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."}],
 	"subjects": {"fibrin":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.1.0","label":"fibrin"},"fibrin-new-blood":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.1.0","label":"fibrin-new-blood"},"lexbor":{"kind":"benchmark","language":"C","runtime":"lexbor","version":"3.0.0","label":"lexbor"},"html5ever":{"kind":"benchmark","language":"Rust","runtime":"html5ever","version":"0.40.1","label":"html5ever"},"parsec":{"kind":"benchmark","language":"Rust","runtime":"parsec-web","version":"0.4.0","label":"parsec"},"blood-html5":{"kind":"benchmark","language":"Blood","runtime":"blood-html5","version":"3902212","label":"blood-html5"},"blood-browser":{"kind":"benchmark","language":"Blood","runtime":"blood-browser","version":"7930f96","label":"blood-browser"},"blood-web":{"kind":"benchmark","language":"Blood","runtime":"blood-web","version":"aed57f6","label":"blood-web"},"whatwg":{"kind":"benchmark","language":"Blood","runtime":"whatwg","version":"f4854fd","label":"whatwg"}},
-	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher"}},
+	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher","kind":"speed"}},
 	"results": [
 		{"subject":"fibrin","case":"example","metric":"parse_us","rounds":[1,2,3,4,5],"values":[0.833,0.875,0.833,0.833,0.792]},
 		{"subject":"fibrin-new-blood","case":"example","metric":"parse_us","rounds":[1,2,3,4,5],"values":[1.084,0.875,0.792,0.833,0.833]},
@@ -231,5 +232,6 @@
 		{"subject":"blood-web","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[235.3220701082956,240.94940174877792,233.54028359111248,238.32030339794488,236.55278848633913]},
 		{"subject":"whatwg","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[80.79872299909401,79.81643474062768,79.62737380961029,80.31786210481451,80.55193947048537]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["blood","c","rust"],"metrics":["speed","memory"]}
 }

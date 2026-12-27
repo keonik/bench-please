@@ -1,10 +1,23 @@
+import { tagged } from "../format.js";
 import { builder, main, median, note } from "./source.js";
+
+const LIBRARIES = ["fibrin", "lexbor", "html5ever", "scraper", "go", "parse5", "cheerio"];
+const corpusView = { filters: { suites: ["parsers"], cases: ["corpus"], implementations: LIBRARIES } };
 
 export const PROJECT = {
 	project: "fibrin",
 	title: "Fibrin: HTML parsers",
 	repo: "keonik/fibrin",
 	applyTieLine: true,
+	preferred: ["mb_per_s", "parse_us", "peak_rss_bytes"],
+	categories: {
+		"html-parsing": {
+			views: {
+				speed: { metric: "mb_per_s", ...corpusView },
+				memory: { metric: "peak_rss_bytes", filters: { suites: ["parsers"], cases: ["spec"], implementations: LIBRARIES } },
+			},
+		},
+	},
 	machines: { laptop: "one Mac (Apple M4 Max)" },
 	defaults: { metric: "mb_per_s", yMetric: "peak_rss_bytes", filters: { environments: ["laptop"], suites: ["parsers"], cases: ["corpus"] } },
 };
@@ -30,11 +43,11 @@ const ENGINES = {
 };
 
 const METRICS = {
-	mb_per_s: ["Corpus throughput", "MB/s", "higher"],
-	parse_us: ["Warm parse", "µs", "lower"],
-	query_us: ["16 selectors", "µs", "lower"],
-	cold_us: ["Cold process, one parse", "µs", "lower"],
-	peak_rss_bytes: ["Peak memory (RSS)", "B", "lower"],
+	mb_per_s: ["Corpus throughput", "MB/s", "higher", "speed"],
+	parse_us: ["Warm parse", "µs", "lower", "speed"],
+	query_us: ["16 selectors", "µs", "lower", "speed"],
+	cold_us: ["Cold process, one parse", "µs", "lower", "speed"],
+	peak_rss_bytes: ["Peak memory (RSS)", "B", "lower", "memory"],
 };
 
 const NAMED = /^(\d{4}-\d{2}-\d{2})-(?:v(\d+\.\d+\.\d+)(-first-comparison)?|(blood-parsers))\.json$/;
@@ -68,6 +81,7 @@ function read(from, file) {
 	const build = builder(from, {
 		project: PROJECT.project,
 		suite,
+		category: "html-parsing",
 		id: file.replace(/\.json$/, ""),
 		files: [path, "bench/RESULTS.md"],
 		time: raw.started?.slice(0, 16).replace(" ", "T"),
@@ -110,6 +124,6 @@ function read(from, file) {
 	return build.run;
 }
 
-export const importRuns = (from) => from.list("bench/results").filter((f) => f.endsWith(".json")).map((file) => read(from, file));
+export const importRuns = (from) => from.list("bench/results").filter((f) => f.endsWith(".json")).map((file) => tagged(read(from, file)));
 
 main(import.meta, PROJECT, importRuns);

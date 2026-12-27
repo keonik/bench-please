@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { FORMAT, writeProject } from "../format.js";
+import { FORMAT, tagged, writeProject } from "../format.js";
 
 export const REPO = "keonik/bench-please";
 const LANGUAGES = { bun: "TypeScript", deno: "TypeScript", node: "TypeScript", tsn: "TypeScript", scriptc: "TypeScript", perry: "TypeScript", go: "Go", rust: "Rust", csharp: "C#", java: "Java", blood: "Blood" };
@@ -121,6 +121,17 @@ export const PROJECT = {
 	project: "bench-please",
 	title: "bench-please: one bookshop API per language",
 	repo: REPO,
+	preferred: ["app_cpu_us", "warm_rss_bytes", "binary_bytes", "ok_share"],
+	categories: {
+		"web-apis": {
+			views: {
+				speed: {},
+				memory: { metric: "warm_rss_bytes" },
+				"binary-size": { metric: "binary_bytes" },
+				quality: { metric: "ok_share" },
+			},
+		},
+	},
 };
 
 const METRICS = {
@@ -134,9 +145,15 @@ const METRICS = {
 	ok_share: ["Share of 200 responses", "", "higher"],
 };
 
+const kindOf = (id) => {
+	if (id === "ok_share") return "quality";
+	if (id === "binary_bytes" || id === "image_bytes") return "binary-size";
+	return id.endsWith("_bytes") ? "memory" : "speed";
+};
+
 const describeMetric = (id) => {
 	const [label, unit, better] = METRICS[id] ?? [id, id.endsWith("_bytes") ? "B" : "", "lower"];
-	return { label, unit, better, ...(id === "load1" ? { hidden: true } : {}) };
+	return { label, unit, better, ...(id === "load1" ? { hidden: true } : { kind: kindOf(id) }) };
 };
 
 const TIE = { server: 0.04, laptop: 0.1 };
@@ -246,11 +263,12 @@ export function importRuns(root) {
 			}
 		}
 		const controls = Object.keys(subjects).filter((s) => subjects[s].kind === "control");
-		return {
+		return tagged({
 			format: FORMAT,
 			id,
 			project: PROJECT.project,
 			suite: database,
+			category: "web-apis",
 			design: tries ? "tries" : "compare",
 			time: `${date}T${hour}:${minute}`,
 			commit,
@@ -266,7 +284,7 @@ export function importRuns(root) {
 			results,
 			failures,
 			...(meta ? { record: meta } : {}),
-		};
+		});
 	});
 	return { runs, known: added ? Object.fromEntries(Object.entries(known).sort()) : null };
 }

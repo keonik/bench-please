@@ -3,6 +3,7 @@
 	"id": "2026-12-26-blood-parsers",
 	"project": "fibrin",
 	"suite": "blood-parsers",
+	"category": "html-parsing",
 	"design": "compare",
 	"time": "2026-12-26T04:15",
 	"commit": "3b41a71",
@@ -12,7 +13,7 @@
 	"interleaved": true,
 	"caveats": [{"kind":"note","text":"Fibrin was called Marrow until v0.2.0. Fibrin builds use Blood 0.0.23."},{"kind":"note","text":"Each round is one process; its value is the median of that process's iterations. Every iteration is in the source file."},{"kind":"note","text":"Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."}],
 	"subjects": {"fibrin":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.1.1","label":"fibrin"},"lexbor":{"kind":"benchmark","language":"C","runtime":"lexbor","version":"3.0.0","label":"lexbor"},"html5ever":{"kind":"benchmark","language":"Rust","runtime":"html5ever","version":"0.40.1","label":"html5ever"},"parsec":{"kind":"benchmark","language":"Rust","runtime":"parsec-web","version":"0.4.0","label":"parsec"},"blood-html5":{"kind":"benchmark","language":"Blood","runtime":"blood-html5","version":"3902212","label":"blood-html5"},"blood-browser":{"kind":"benchmark","language":"Blood","runtime":"blood-browser","version":"7930f96","label":"blood-browser"},"blood-web":{"kind":"benchmark","language":"Blood","runtime":"blood-web","version":"aed57f6","label":"blood-web"},"whatwg":{"kind":"benchmark","language":"Blood","runtime":"whatwg","version":"f4854fd","label":"whatwg"}},
-	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher"}},
+	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher","kind":"speed"}},
 	"results": [
 		{"subject":"fibrin","case":"example","metric":"parse_us","rounds":[1,2,3,4,5],"values":[0.875,3.0625,0.917,0.834,0.875]},
 		{"subject":"lexbor","case":"example","metric":"parse_us","rounds":[1,2,3,4,5],"values":[4,10,4,4,4]},
@@ -375,5 +376,6 @@
 		{"subject":"blood-web","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[261.838099147678,259.5711796285284,260.4162594855913,260.2222248091287,265.8272777834483]},
 		{"subject":"whatwg","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[87.52712735611006,88.38671777601208,86.96881931973246,87.26810934995602,86.70279671008127]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["blood","c","rust"],"metrics":["speed","memory"]}
 }

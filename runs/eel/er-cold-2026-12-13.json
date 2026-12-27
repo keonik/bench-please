@@ -3,6 +3,7 @@
 	"id": "er-cold-2026-12-13",
 	"project": "eel",
 	"suite": "er-cold",
+	"category": "diagram-rendering",
 	"design": "compare",
 	"time": "2026-12-13T10:16",
 	"commit": "1ce2fee",
@@ -12,7 +13,7 @@
 	"interleaved": false,
 	"caveats": [{"kind":"note","text":"The source keeps the median and the fastest run only, so each range runs from the fastest to the median. eel was then called erd-rs."}],
 	"subjects": {"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.1.0","label":"eel"},"eel-fast":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.1.0","label":"eel-fast"},"mermaid13":{"kind":"benchmark","language":"TypeScript","runtime":"mermaid","version":"13.0.0-beta.6","label":"mermaid13"},"mmdc":{"kind":"benchmark","language":"TypeScript","runtime":"mermaid-cli","version":"12.2.0","label":"mmdc"}},
-	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}}},
+	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}}},
 	"results": [
 		{"subject":"eel","case":"hoppscotch-svg","metric":"wall_ms","rounds":[1],"values":[25.8],"summary":{"min":24.7,"max":25.8,"n":7}},
 		{"subject":"eel","case":"hoppscotch-svg","metric":"peak_rss_bytes","rounds":[1],"values":[3145728],"summary":{"n":7}},
@@ -143,5 +144,6 @@
 		{"subject":"mmdc","case":"triggerdev-png","metric":"wall_ms","rounds":[1],"values":[1965.1],"summary":{"min":1953.5,"max":1965.1,"n":3}},
 		{"subject":"mmdc","case":"triggerdev-png","metric":"peak_rss_bytes","rounds":[1],"values":[1153433600],"summary":{"n":3}}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["rust","typescript"],"metrics":["speed","memory"]}
 }

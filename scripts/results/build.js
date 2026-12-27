@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { collect } from "./data.js";
 import "./view.js";
+import "./landing.js";
 
 const View = globalThis.BenchView;
 const here = import.meta.dirname;
@@ -9,6 +10,7 @@ const root = resolve(here, "../..");
 const USAGE = `usage:
   bun scripts/results/build.js                                 rebuild docs/results/index.html
   bun scripts/results/build.js --check <spec.json>             validate a view and print its numbers and link
+  bun scripts/results/build.js --landing <filters>             print the landing cards, e.g. --landing "language=rust&metric-kind=memory"
   bun scripts/results/build.js --view <spec.json> [-o <file>]  write a standalone page for one view`;
 
 export const PAGES = "https://keonik.github.io/bench-please/results/";
@@ -18,7 +20,7 @@ export const linkFor = (spec, base = "docs/results/index.html") => `${base}#view
 export function render(data, spec) {
 	const read = (file) => readFileSync(join(here, file), "utf8");
 	const json = (x) => JSON.stringify(x).replaceAll("<", "\\u003c");
-	const parts = { CSS: read("page.css"), DATA: json(data), SPEC: json(spec), VIEW: read("view.js"), PAGE: read("page.js") };
+	const parts = { CSS: read("page.css"), DATA: json(data), SPEC: json(spec), VIEW: `${read("view.js")}\n${read("landing.js")}`, PAGE: read("page.js") };
 	return read("page.html").replace(/__(CSS|DATA|SPEC|VIEW|PAGE)__/g, (_, name) => parts[name]);
 }
 
@@ -46,15 +48,38 @@ export function summary(result) {
 	return lines.join("\n");
 }
 
+export function cards(data, query) {
+	const filters = Object.fromEntries(new URLSearchParams(query));
+	const found = View.landing(data, filters);
+	const lines = found.cards.flatMap((card) => [
+		`\n${card.category} · ${card.question}`,
+		...(card.entries.length ? card.entries.flatMap((e) => [
+			`  ${e.project} · ${e.headline.date} · ${e.headline.case}`,
+			`  ${View.sentence(e.headline)}${e.caveat ? ` ${e.caveat}` : ""}`,
+			`  ${PAGES}${e.href}`,
+		]) : ["  No results here yet."]),
+	]);
+	const page = new URLSearchParams(filters).toString();
+	return { errors: found.errors, text: [...lines, `\nlanding: ${PAGES}${page ? `#${page}` : ""}`].join("\n") };
+}
+
 function main(args) {
 	const options = {};
 	for (let i = 0; i < args.length; i += 2) {
 		const [flag, value] = [args[i], args[i + 1]];
-		if (!["--view", "--check", "-o"].includes(flag) || value === undefined) throw new Error(USAGE);
+		if (!["--view", "--check", "--landing", "-o"].includes(flag) || value === undefined) throw new Error(USAGE);
 		options[flag] = value;
 	}
 	const file = options["--view"] ?? options["--check"];
-	const data = collect(root, { record: !file });
+	const listing = options["--landing"];
+	const data = collect(root, { record: !file && listing === undefined });
+	if (listing !== undefined) {
+		const { errors, text } = cards(data, listing);
+		for (const error of errors) console.error(`error: ${error}`);
+		if (errors.length) return 1;
+		console.log(text);
+		return 0;
+	}
 	if (!file) {
 		const out = options["-o"] ?? join(root, "docs/results/index.html");
 		writeFileSync(out, render(data, {}));

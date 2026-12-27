@@ -28,17 +28,17 @@ export function source(directory, repo) {
 	};
 }
 
-export function builder(from, { project, suite, id, files, time, machine, harness, interleaved, caveats = [] }) {
+export function builder(from, { project, suite, category, id, files, time, machine, harness, interleaved, caveats = [] }) {
 	const { commit, time: committed } = from.changed(files[0]);
-	const run = { format: FORMAT, id, project, suite, design: "compare", time: time ?? committed, commit, source: { repo: from.repo, commit, files }, machine, harness, interleaved, caveats, subjects: {}, metrics: {}, results: [], failures: [] };
+	const run = { format: FORMAT, id, project, suite, category, design: "compare", time: time ?? committed, commit, source: { repo: from.repo, commit, files }, machine, harness, interleaved, caveats, subjects: {}, metrics: {}, results: [], failures: [] };
 	const results = new Map();
 	return {
 		run,
 		subject(name, described) {
 			run.subjects[name] ??= { kind: "benchmark", ...described, label: described.label ?? name };
 		},
-		metric(name, label, unit, better, extra = {}) {
-			run.metrics[name] ??= { label, unit, better, ...extra };
+		metric(name, label, unit, better, kind, extra = {}) {
+			run.metrics[name] ??= { label, unit, better, kind, ...extra };
 		},
 		add(subject, name, metric, value, summary) {
 			const key = `${subject}\t${name}\t${metric}`;

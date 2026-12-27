@@ -46,6 +46,7 @@
 		] },
 		{ group: "Implementations", items: [{ path: "filters.implementations", checks: implementations, hint: "None ticked means all." }] },
 		{ group: "Language and kind", items: [{ path: "filters.languages", checks: languages, hint: "None ticked means all." }, { path: "filters.kinds", checks: View.KINDS }] },
+		{ group: "Category", items: [{ path: "filters.categories", checks: View.categoriesOf(data), hint: "None ticked means all." }] },
 		{ group: "Versions", items: [{ path: "filters.versions", checks: versions, hint: "None ticked means all." }] },
 		{ group: "Dates and runs", items: [
 			{ path: "filters.from", label: "From", date: true },
@@ -498,10 +499,11 @@
 	}
 
 	function draw() {
+		showing(false);
 		result = View.query(given, root);
 		if (data !== result.data || !controls.length) {
 			data = result.data;
-			controls = controlsFor(View.allVersions(data), [...new Set(Object.values(data.implementations).map((i) => i.language))].sort(), Object.keys(data.implementations).sort());
+			controls = controlsFor(View.allVersions(data), View.languagesOf(data).sort(), Object.keys(data.implementations).sort());
 		}
 		drawControls();
 		$("title").textContent = spec.title;
@@ -510,6 +512,53 @@
 		const errors = [...(loadError ? [loadError] : []), ...result.errors];
 		$("messages").replaceChildren(...errors.map((m) => el("p", { class: "error" }, m)), ...result.warnings.map((m) => el("p", {}, m)));
 		drawPanels();
+	}
+
+	function showing(landing) {
+		$("landing").hidden = !landing;
+		for (const id of ["controls", "messages", "panels", "export", "reset", "back"]) $(id).hidden = landing;
+		$("load").closest("label").hidden = landing;
+	}
+
+	const filterNames = { category: "Category", project: "Project", language: "Language or runtime", "metric-kind": "Metric" };
+
+	function find(filters) {
+		const found = View.landing(root, filters);
+		const categoryTitle = (id) => root.categories.find((c) => c.id === id).title;
+		const choose = (key) => el("label", {}, filterNames[key], el("select", {
+			"data-filter": key,
+			onchange: (e) => {
+				const next = new URLSearchParams({ ...filters, [key]: e.target.value });
+				if (!e.target.value) next.delete(key);
+				history.replaceState(null, "", next.size ? `#${next}` : location.pathname);
+				find(Object.fromEntries(next));
+				document.querySelector(`[data-filter="${key}"]`).focus();
+			},
+		}, ["", ...found.options[key]].map((value) => el("option", { value, selected: (filters[key] ?? "") === value }, value ? (key === "category" ? categoryTitle(value) : value) : "all"))));
+		$("title").textContent = "What do you want to compare?";
+		$("answer").textContent = "";
+		document.title = "bench-please results";
+		$("find").replaceChildren(...View.FILTERS.map(choose));
+		const entry = (e) => el("div", { class: "entry" },
+			el("p", { class: "result" }, el("b", {}, e.headline.value), ` ${e.headline.name}`),
+			el("p", {}, `${e.headline.metric}.${View.standing(e.headline)}`),
+			e.caveat ? el("p", { class: "hint" }, e.caveat) : null,
+			el("p", { class: "hint" }, `${e.project} · ${e.headline.case} · measured ${e.headline.date}`),
+			el("p", {}, el("a", { class: "button", href: e.href }, "See the chart →")),
+			e.charts.length > 1 ? el("details", {}, el("summary", {}, `All charts (${e.charts.length})`), el("ul", {}, e.charts.map((c) => el("li", {}, el("a", { href: c.href }, c.label))))) : null);
+		$("cards").replaceChildren(
+			...found.errors.map((m) => el("p", { class: "error" }, m)),
+			...found.cards.map((card) => el("article", { "data-category": card.category, class: card.entries.length ? null : "empty" },
+				el("h2", {}, card.title), el("p", { class: "question" }, card.question),
+				card.entries.length ? card.entries.map(entry) : el("p", { class: "hint" }, "No results here yet."))),
+			...(found.cards.length || found.errors.length ? [] : [el("p", {}, "Nothing matches these filters. Set one back to all.")]),
+		);
+	}
+
+	function land(filters) {
+		unpin();
+		showing(true);
+		find(filters);
 	}
 
 	async function fromLocation() {
@@ -526,8 +575,11 @@
 		} catch (error) {
 			loadError = `Could not load the view from the link: ${error.message}. A spec= file only loads over http; from file:// use "Load spec…".`;
 		}
+		if (!loadError && !Object.keys(globalThis.SPEC).length) return { landing: Object.fromEntries(params) };
 		return clone(globalThis.SPEC);
 	}
+
+	const open = (next) => (next?.landing ? land(next.landing) : use(next));
 
 	function use(next) {
 		given = next !== null && typeof next === "object" && !Array.isArray(next) ? next : {};
@@ -543,7 +595,7 @@
 	};
 
 	$("copy").addEventListener("click", async () => {
-		const url = `${location.href.split("#")[0].split("?")[0]}#view=${encodeURIComponent(JSON.stringify(given))}`;
+		const url = $("landing").hidden ? `${location.href.split("#")[0].split("?")[0]}#view=${encodeURIComponent(JSON.stringify(given))}` : location.href;
 		history.replaceState(null, "", url);
 		try {
 			await navigator.clipboard.writeText(url);
@@ -574,7 +626,7 @@
 	$("reset").addEventListener("click", () => {
 		loadError = "";
 		history.replaceState(null, "", location.pathname);
-		use(clone(globalThis.SPEC));
+		open(Object.keys(globalThis.SPEC).length ? clone(globalThis.SPEC) : { landing: {} });
 	});
 	document.addEventListener("click", (e) => {
 		if (!e.target.closest("#tooltip")) unpin();
@@ -590,9 +642,12 @@
 		clearTimeout(resizing);
 		resizing = setTimeout(() => {
 			for (const d of document.querySelectorAll("#controls details[open]")) place(d);
-			if (result && $("panels").clientWidth !== drawnWidth) drawPanels();
+			if (result && !$("panels").hidden && $("panels").clientWidth !== drawnWidth) drawPanels();
 		}, 150);
 	});
-	window.addEventListener("hashchange", async () => use(await fromLocation()));
-	fromLocation().then(use);
+	window.addEventListener("hashchange", async () => {
+		open(await fromLocation());
+		window.scrollTo(0, 0);
+	});
+	fromLocation().then(open);
 })();

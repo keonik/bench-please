@@ -1,3 +1,4 @@
+import { tagged } from "../format.js";
 import { builder, main, note } from "./source.js";
 
 export const PROJECT = {
@@ -5,15 +6,27 @@ export const PROJECT = {
 	title: "tiny-captcha-reader: generated demo captchas",
 	repo: "keonik/tiny-captcha-reader",
 	applyTieLine: true,
+	preferred: ["exact_percent", "p50_ms", "train_s"],
+	categories: {
+		"captcha-ocr": {
+			headlineCase: "unseen-font",
+			caveat: "Generated demo captchas only, in a font held out from training.",
+			views: {
+				accuracy: { metric: "exact_percent", filters: { suites: ["demo"], cases: ["unseen-font", "seen-fonts"] } },
+				speed: { metric: "p50_ms", filters: { suites: ["demo"], cases: [] } },
+				"build-time": { metric: "train_s", filters: { suites: ["demo"], cases: ["training"] } },
+			},
+		},
+	},
 	machines: { laptop: "one Mac (Apple M4 Max)" },
 	defaults: { metric: "exact_percent", yMetric: "train_s", filters: { environments: ["laptop"], suites: ["demo"], cases: ["seen-fonts", "unseen-font"] } },
 };
 
 const PATH = "docs/results.md";
 const METRICS = {
-	exact_percent: ["Captchas read exactly", "%", "higher"],
-	train_s: ["Training time", "s", "lower"],
-	p50_ms: ["Median latency", "ms", "lower"],
+	exact_percent: ["Captchas read exactly", "%", "higher", "accuracy"],
+	train_s: ["Training time", "s", "lower", "build-time"],
+	p50_ms: ["Median latency", "ms", "lower", "speed"],
 };
 
 const table = (text, first) => {
@@ -37,6 +50,7 @@ export function importRuns(from) {
 	const build = builder(from, {
 		project: PROJECT.project,
 		suite: "demo",
+		category: "captcha-ocr",
 		id: `demo-${date}`,
 		files: [PATH, "pyproject.toml"],
 		time: `${date}T00:00`,
@@ -48,8 +62,9 @@ export function importRuns(from) {
 			note("Accuracy ranges are 95% bootstrap intervals, not repeated rounds. The time of day was not recorded."),
 		],
 	});
+	const labels = { quick: "reader, quick training", full: "reader, full training", reader: "reader" };
 	const add = (subject, name, metric, value, summary) => {
-		build.subject(subject, { language: "Python", runtime: "captcha-reader", version });
+		build.subject(subject, { language: "Python", runtime: "captcha-reader", version, label: labels[subject] });
 		build.metric(metric, ...METRICS[metric]);
 		build.add(subject, name, metric, value, summary);
 	};
@@ -59,7 +74,7 @@ export function importRuns(from) {
 		add(run, "training", "train_s", Number.parseFloat(training));
 	}
 	for (const [step, p50] of table(text, "step")) add("reader", step.replaceAll(/[^a-z0-9]+/gi, "-").toLowerCase(), "p50_ms", Number.parseFloat(p50));
-	return [build.run];
+	return [tagged(build.run)];
 }
 
 main(import.meta, PROJECT, importRuns);

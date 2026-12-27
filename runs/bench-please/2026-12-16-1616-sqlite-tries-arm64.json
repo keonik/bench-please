@@ -3,6 +3,7 @@
 	"id": "2026-12-16-1616-sqlite-tries-arm64",
 	"project": "bench-please",
 	"suite": "sqlite",
+	"category": "web-apis",
 	"design": "tries",
 	"time": "2026-12-16T16:16",
 	"commit": "f12f433",
@@ -13,7 +14,7 @@
 	"caveats": [{"kind":"tie","relative":0.1}],
 	"toolchain": {"bun":"1.5.0-canary (build not recorded)","tsn":"0.5.2","scriptc":"0.6.0","go":"1.27","rust":"1","dotnet":"11.0"},
 	"subjects": {"go-fiber":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: Fiber + zombiezen"},"go-fiber.gogc400":{"language":"Go","runtime":"go","kind":"benchmark","version":"1.27","label":"Go: Fiber + zombiezen + gogc400"},"rust-axum":{"language":"Rust","runtime":"rust","kind":"benchmark","version":"1","label":"Rust: axum + rusqlite"},"rust-axum.malloc":{"language":"Rust","runtime":"rust","kind":"benchmark","version":"1","label":"Rust: axum + rusqlite + malloc"},"scriptc":{"language":"TypeScript","runtime":"scriptc","kind":"benchmark","version":"0.6.0","label":"scriptc: node:http + node:sqlite"},"scriptc.speed":{"language":"TypeScript","runtime":"scriptc","kind":"benchmark","version":"0.6.0","label":"scriptc: node:http + node:sqlite + speed"}},
-	"metrics": {"app_cpu_us":{"label":"Service CPU per request","unit":"µs","better":"lower"},"rss_bytes":{"label":"rss_bytes","unit":"B","better":"lower"}},
+	"metrics": {"app_cpu_us":{"label":"Service CPU per request","unit":"µs","better":"lower","kind":"speed"},"rss_bytes":{"label":"rss_bytes","unit":"B","better":"lower","kind":"memory"}},
 	"results": [
 		{"subject":"go-fiber.gogc400","as":"sqlite-go-fiber.gogc400","case":"health","metric":"app_cpu_us","rounds":[1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10],"values":[3.3076485305518357,3.2619369431023393,3.257765771730765,3.2647039725503064,3.274856728103307,3.231035426671218,3.2262006189202603,3.3836707231143346,3.2724028466859245,3.268328734557276,3.241950699732595,3.3030901511203754,3.2286043840966463,3.2682849312072393,3.2908107251007825,3.2353517578568693,3.3001668111442277,3.2929261457559815,3.3119624898450852,3.249582445871194],"sides":["base","try","try","base","base","try","try","base","base","try","try","base","base","try","try","base","base","try","try","base"],"counts":[[1877289,567560],[1906563,584488],[1909054,586001],[1910557,585216],[1904041,581412],[1912172,591814],[1904694,590383],[1916034,566259],[1900893,580886],[1908217,583851],[1910702,589368],[1901589,575700],[1914585,593007],[1912718,585236],[1909358,580209],[1908424,589866],[1911120,579098],[1902386,577719],[1891634,571152],[1908639,587349]]},
 		{"subject":"go-fiber.gogc400","as":"sqlite-go-fiber.gogc400","case":"book","metric":"app_cpu_us","rounds":[1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10],"values":[7.791110017344021,7.734615844647908,7.695444796320529,7.788459520895262,7.787259475444956,7.746446486678673,7.635157817013713,7.612103144463011,7.7183303504416605,7.666296003332149,7.765222611693166,7.834647177222363,7.779234167893962,7.806951819649491,7.660759493670886,8.10661816712135,7.708101524558923,7.6757134380921395,7.702289255627146,7.742159821545729],"sides":["base","try","try","base","base","try","try","base","base","try","try","base","base","try","try","base","base","try","try","base"],"counts":[[1994493,255996],[2004650,259179],[1987718,258298],[2004399,257355],[2006512,257666],[2004455,258758],[2006069,262741],[2004419,263320],[2005338,259815],[2006216,261693],[2004864,258185],[2004612,255865],[2007198,258020],[2006816,257055],[2006238,261885],[2005780,247425],[2006203,260272],[2005165,261235],[2005938,260434],[2006102,259114]]},
@@ -31,5 +32,6 @@
 		{"subject":"scriptc.speed","as":"sqlite-scriptc.speed","case":"write","metric":"app_cpu_us","rounds":[1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10],"values":[11.743856941555391,11.404812774826691,11.801080626682124,11.515686883847634,11.527788744998947,11.44587711440509,11.624607650156939,11.4589399468927,11.55542948366966,11.744510103834672,11.49111590117725,11.718544320460115,11.611782296650718,11.787934865563983,11.517818585210277,11.555948966472158,11.497963802393437,11.586254904442475,11.535747385580102,11.53293231895122],"sides":["base","try","try","base","base","try","try","base","base","try","try","base","base","try","try","base","base","try","try","base"],"counts":[[1750187,149030],[1745518,153051],[1740742,147507],[1741644,151241],[1751855,151968],[1750521,152939],[1748062,150376],[1752049,152898],[1751676,151589],[1742991,148409],[1732573,150775],[1735950,148137],[1747341,150480],[1745357,148063],[1744293,151443],[1752633,151665],[1747679,151999],[1739317,150119],[1755014,152137],[1752406,151948]]},
 		{"subject":"scriptc.speed","as":"sqlite-scriptc.speed","case":"idle","metric":"rss_bytes","rounds":[0,0],"values":[8679424,8675328],"sides":["base","try"],"counts":[[8679424,1],[8675328,1]]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["go","rust","scriptc","typescript"],"metrics":["speed","memory"]}
 }

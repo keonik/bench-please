@@ -3,6 +3,7 @@
 	"id": "layered-vs-mermaid",
 	"project": "eel",
 	"suite": "layout",
+	"category": "diagram-rendering",
 	"design": "compare",
 	"time": "2026-12-13T21:42",
 	"commit": "ad3a34d",
@@ -12,7 +13,7 @@
 	"interleaved": true,
 	"caveats": [],
 	"subjects": {"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.2.0","label":"eel"},"mermaid13":{"kind":"benchmark","language":"TypeScript","runtime":"mermaid","version":"13","label":"mermaid13"}},
-	"metrics": {"layout_ms":{"label":"Layout time, in process","unit":"ms","better":"lower"},"crossings":{"label":"Edge crossings","unit":"","better":"lower"}},
+	"metrics": {"layout_ms":{"label":"Layout time, in process","unit":"ms","better":"lower","kind":"speed"},"crossings":{"label":"Edge crossings","unit":"","better":"lower","kind":"quality"}},
 	"results": [
 		{"subject":"eel","case":"dag-2000","metric":"layout_ms","rounds":[1],"values":[9.1]},
 		{"subject":"eel","case":"dag-2000","metric":"crossings","rounds":[1],"values":[69844]},
@@ -31,5 +32,6 @@
 		{"subject":"mermaid13","case":"layered-2000","metric":"layout_ms","rounds":[1],"values":[33.4]},
 		{"subject":"mermaid13","case":"layered-2000","metric":"crossings","rounds":[1],"values":[39119]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["rust","typescript"],"metrics":["speed","quality"]}
 }

@@ -3,6 +3,57 @@
 	"title": "Fibrin: HTML parsers",
 	"repo": "keonik/fibrin",
 	"applyTieLine": true,
+	"preferred": [
+		"mb_per_s",
+		"parse_us",
+		"peak_rss_bytes"
+	],
+	"categories": {
+		"html-parsing": {
+			"views": {
+				"speed": {
+					"metric": "mb_per_s",
+					"filters": {
+						"suites": [
+							"parsers"
+						],
+						"cases": [
+							"corpus"
+						],
+						"implementations": [
+							"fibrin",
+							"lexbor",
+							"html5ever",
+							"scraper",
+							"go",
+							"parse5",
+							"cheerio"
+						]
+					}
+				},
+				"memory": {
+					"metric": "peak_rss_bytes",
+					"filters": {
+						"suites": [
+							"parsers"
+						],
+						"cases": [
+							"spec"
+						],
+						"implementations": [
+							"fibrin",
+							"lexbor",
+							"html5ever",
+							"scraper",
+							"go",
+							"parse5",
+							"cheerio"
+						]
+					}
+				}
+			}
+		}
+	},
 	"machines": {
 		"laptop": "one Mac (Apple M4 Max)"
 	},

@@ -3,6 +3,7 @@
 	"id": "blood-vs-eel",
 	"project": "eel",
 	"suite": "blood-vs-eel",
+	"category": "compilers-build",
 	"design": "compare",
 	"time": "2026-12-25T03:53",
 	"commit": "e3915d4",
@@ -12,7 +13,7 @@
 	"interleaved": true,
 	"caveats": [{"kind":"note","text":"Blood's pkg/mermaid reads three diagram types and writes SVG only; eel is a whole engine. The size and build rows overstate what a port would keep."},{"kind":"note","text":"The blood version is the compiler's. The package was at anomalyco/blood 89b026e."}],
 	"subjects": {"blood":{"kind":"benchmark","language":"Blood","runtime":"blood-mermaid","version":"0.0.22","label":"blood"},"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.6.0","label":"eel"},"eel-fast":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.6.0","label":"eel-fast"}},
-	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower"},"cpu_ms":{"label":"CPU time","unit":"ms","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}},"build_ms":{"label":"Release build time","unit":"ms","better":"lower"},"binary_bytes":{"label":"Binary size","unit":"B","better":"lower"},"crossings":{"label":"Edge crossings","unit":"","better":"lower"}},
+	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower","kind":"speed"},"cpu_ms":{"label":"CPU time","unit":"ms","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"build_ms":{"label":"Release build time","unit":"ms","better":"lower","kind":"build-time"},"binary_bytes":{"label":"Binary size","unit":"B","better":"lower","kind":"binary-size"},"crossings":{"label":"Edge crossings","unit":"","better":"lower","kind":"quality"}},
 	"results": [
 		{"subject":"blood","case":"flowchart-large","metric":"wall_ms","rounds":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],"values":[1.6454579963465221,1.9209999954910018,1.7367079999530688,1.7821670044213533,1.7862090026028454,1.6981250009848736,1.8519590012147091,1.845415994466748,1.5878330013947561,1.8751250026980415,1.639459005673416,1.5310840026359074,1.5043750026961789,1.657624998188112,1.5668330015614629,1.4771249989280477,1.4818329946137965,1.6968330019153655,1.6181250030058436,1.7612079973332584,1.7463330004829913]},
 		{"subject":"blood","case":"flowchart-large","metric":"cpu_ms","rounds":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],"values":[1.109,1.3449999999999998,1.2249999999999999,1.263,1.2630000000000001,1.186,1.2599999999999998,1.3359999999999999,1.143,1.288,1.137,1.1219999999999999,1.0759999999999998,1.131,1.072,1.054,1.0330000000000001,1.1869999999999998,1.176,1.2249999999999999,1.219]},
@@ -158,5 +159,6 @@
 	],
 	"failures": [
 		{"subject":"blood","case":"gen-layers-2000","reason":"failed","rounds":[1],"text":"exit code 1"}
-	]
+	],
+	"tags": {"languages":["blood","rust"],"metrics":["speed","memory","quality","build-time","binary-size"]}
 }

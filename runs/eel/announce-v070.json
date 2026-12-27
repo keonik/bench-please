@@ -3,6 +3,7 @@
 	"id": "announce-v070",
 	"project": "eel",
 	"suite": "schema-generators",
+	"category": "diagram-rendering",
 	"design": "compare",
 	"time": "2026-12-25T10:06",
 	"commit": "b11c49e",
@@ -12,7 +13,7 @@
 	"interleaved": true,
 	"caveats": [],
 	"subjects": {"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.7.0","label":"eel"},"generator-mmdc":{"kind":"benchmark","language":"TypeScript","runtime":"prisma-erd-generator","version":"3.4.0","label":"generator-mmdc"},"generator-v13":{"kind":"benchmark","language":"TypeScript","runtime":"prisma-erd-generator","version":"3.4.0","label":"generator-v13"},"generator-mmd":{"kind":"benchmark","language":"TypeScript","runtime":"prisma-erd-generator","version":"3.4.0","label":"generator-mmd"},"dbml-renderer":{"kind":"benchmark","language":"TypeScript","runtime":"dbml-renderer","version":"1.0.31","label":"dbml-renderer"}},
-	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","display":{"unit":"MiB"}}},
+	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}}},
 	"results": [
 		{"subject":"eel","case":"documenso","metric":"wall_ms","rounds":[1,2,3,4,5,6,7],"values":[39,40,41,43,41,43,44]},
 		{"subject":"eel","case":"documenso","metric":"peak_rss_bytes","rounds":[1,2,3,4,5,6,7],"values":[5976883.2,6081740.8,5976883.2,5976883.2,5976883.2,5767168,5976883.2]},
@@ -39,5 +40,6 @@
 		{"subject":"dbml-renderer","case":"starter","metric":"wall_ms","rounds":[1,2,3,4,5,6,7],"values":[299,312,304,365,304,375,318]},
 		{"subject":"dbml-renderer","case":"starter","metric":"peak_rss_bytes","rounds":[1,2,3,4,5,6,7],"values":[154560102.4,156342681.6,157076684.8,166409011.2,153511526.4,165989580.8,157600972.8]}
 	],
-	"failures": []
+	"failures": [],
+	"tags": {"languages":["rust","typescript"],"metrics":["speed","memory"]}
 }

@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { readProjects } from "../format.js";
+import { CATEGORIES, METRIC_KINDS, readProjects } from "../format.js";
 import { annotations, importRuns, PROJECT, write } from "../import/bench-please.js";
 
 export const REPO = PROJECT.repo;
@@ -52,6 +52,9 @@ export function dataset(info, runs) {
 			environment: run.machine.class,
 			database: run.suite,
 			kind: run.design,
+			category: run.category,
+			tags: run.tags,
+			...(tie ? { tieLine: tie.relative } : {}),
 			rounds: Math.max(0, ...run.results.map((r) => (r.sides ? r.rounds.length / 2 : r.rounds.length))),
 			interleaved: run.interleaved,
 			...(run.reconstructed === undefined ? {} : { reconstructed: run.reconstructed }),
@@ -77,6 +80,9 @@ export function dataset(info, runs) {
 		annotations: info.annotations ?? [],
 		series,
 		failures,
+		kinds: Object.fromEntries(runs.flatMap((run) => Object.entries(run.metrics).filter(([, m]) => !m.hidden).map(([id, m]) => [id, m.kind]))),
+		preferred: info.preferred ?? [],
+		categoryViews: info.categories ?? {},
 		...(info.applyTieLine ? { metrics, suites, cases, defaults: info.defaults, machines: info.machines } : {}),
 	};
 }
@@ -87,5 +93,5 @@ export function collect(root, { record = true } = {}) {
 	if (record) write(at, imported);
 	const own = dataset({ ...PROJECT, annotations: annotations(at) }, imported.runs);
 	const others = readProjects(at).filter(({ info }) => info.project !== PROJECT.project);
-	return { ...own, projects: Object.fromEntries(others.map(({ info, runs }) => [info.project, dataset(info, runs)])) };
+	return { ...own, categories: CATEGORIES, metricKinds: METRIC_KINDS, projects: Object.fromEntries(others.map(({ info, runs }) => [info.project, dataset(info, runs)])) };
 }

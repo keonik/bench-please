@@ -21,7 +21,7 @@ The owner reviews it and reruns it on the servers when possible. New published n
 **The [wiki](wiki/index.md) explains how each stack is tuned, what else was tried and what it did.**
 
 **[Explore every run over time](https://keonik.github.io/bench-please/results/)**; rebuild the page after a run with `bun scripts/results/build.js`.
-The page also holds the public benchmarks of Fibrin, eel and tiny-captcha-reader; pick one under **Project**.
+The page opens on one card per question, and also holds the public benchmarks of Fibrin, eel and tiny-captcha-reader.
 How they are stored and imported is in [ADR 0001](docs/adr/0001-one-run-format-for-every-project.md).
 
 ## The best-build rule
