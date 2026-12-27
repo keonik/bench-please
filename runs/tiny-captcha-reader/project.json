@@ -1,0 +1,70 @@
+{
+	"project": "tiny-captcha-reader",
+	"title": "tiny-captcha-reader: generated demo captchas",
+	"repo": "keonik/tiny-captcha-reader",
+	"applyTieLine": true,
+	"preferred": [
+		"exact_percent",
+		"p50_ms",
+		"train_s"
+	],
+	"categories": {
+		"captcha-ocr": {
+			"headlineCase": "unseen-font",
+			"caveat": "Own reader only, no other OCR tool compared yet; generated captchas.",
+			"views": {
+				"accuracy": {
+					"metric": "exact_percent",
+					"filters": {
+						"suites": [
+							"demo"
+						],
+						"cases": [
+							"unseen-font",
+							"seen-fonts"
+						]
+					}
+				},
+				"speed": {
+					"metric": "p50_ms",
+					"filters": {
+						"suites": [
+							"demo"
+						],
+						"cases": []
+					}
+				},
+				"build-time": {
+					"metric": "train_s",
+					"filters": {
+						"suites": [
+							"demo"
+						],
+						"cases": [
+							"training"
+						]
+					}
+				}
+			}
+		}
+	},
+	"machines": {
+		"laptop": "one Mac (Apple M4 Max)"
+	},
+	"defaults": {
+		"metric": "exact_percent",
+		"yMetric": "train_s",
+		"filters": {
+			"environments": [
+				"laptop"
+			],
+			"suites": [
+				"demo"
+			],
+			"cases": [
+				"seen-fonts",
+				"unseen-font"
+			]
+		}
+	}
+}

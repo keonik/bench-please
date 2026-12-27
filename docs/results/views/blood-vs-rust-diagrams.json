@@ -1,0 +1,7 @@
+{
+	"project": "eel",
+	"title": "Is a Blood port faster than eel, which is Rust?",
+	"chart": "ratio",
+	"baseline": "eel",
+	"filters": { "suites": ["blood-vs-eel"], "cases": ["flowchart-large", "sequence-large", "state-large", "gen-layers-1500"], "implementations": ["eel", "blood"], "to": "2026-12-25" }
+}

@@ -1,0 +1,25 @@
+{
+	"format": 1,
+	"id": "gallery-crossings",
+	"project": "eel",
+	"suite": "crossings",
+	"category": "diagram-rendering",
+	"design": "compare",
+	"time": "2026-12-26T04:19",
+	"commit": "44ff5ac",
+	"source": {"repo":"keonik/eel","commit":"44ff5ac","files":["bench/gallery/crossings.json","bench/gallery/results.md"]},
+	"machine": {"class":"laptop","id":"apple-m4-max","cpu":"Apple M4 Max"},
+	"harness": "bench/gallery/crossings.py",
+	"interleaved": true,
+	"caveats": [],
+	"subjects": {"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.8.0","label":"eel"},"mermaid13":{"kind":"benchmark","language":"TypeScript","runtime":"mermaid","version":"13.0.0","label":"mermaid13"}},
+	"metrics": {"crossings":{"label":"Edge crossings","unit":"","better":"lower","kind":"quality"}},
+	"results": [
+		{"subject":"eel","case":"documenso-er","metric":"crossings","rounds":[1],"values":[15]},
+		{"subject":"mermaid13","case":"documenso-er","metric":"crossings","rounds":[1],"values":[29]},
+		{"subject":"eel","case":"calcom-er","metric":"crossings","rounds":[1],"values":[372]},
+		{"subject":"mermaid13","case":"calcom-er","metric":"crossings","rounds":[1],"values":[581]}
+	],
+	"failures": [],
+	"tags": {"languages":["rust","typescript"],"metrics":["quality"]}
+}

@@ -1,0 +1,7 @@
+{
+	"project": "eel",
+	"title": "How much faster is eel than Mermaid on the same diagrams?",
+	"chart": "ratio",
+	"baseline": "eel",
+	"filters": { "implementations": ["eel", "mmdc", "mermaid13"], "to": "2026-12-26" }
+}

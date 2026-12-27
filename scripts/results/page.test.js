@@ -42,11 +42,14 @@ async function browser(directory) {
 		exceptions,
 		evaluate,
 		send,
-		async open(url, width = 1180) {
+		async until(expression) {
+			while (!(await evaluate(expression))) await Bun.sleep(50);
+		},
+		async open(url, width = 1180, ready = "#controls > *") {
 			await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
 			await send("Page.navigate", { url: "about:blank" });
 			await send("Page.navigate", { url });
-			while (!(await evaluate("document.querySelector('#controls')?.childElementCount > 0"))) await Bun.sleep(50);
+			while (!(await evaluate(`document.querySelector("${ready}") !== null`))) await Bun.sleep(50);
 		},
 		async press(key) {
 			const code = { Enter: 13, ArrowRight: 39, End: 35, Home: 36, Tab: 9, Escape: 27 }[key];
@@ -62,6 +65,7 @@ async function browser(directory) {
 describe.skipIf(!chromePath)("page in a browser", () => {
 	let directory;
 	let page;
+	const View = { cardOrder: ["web-apis", "html-parsing", "diagram-rendering", "captcha-ocr", "compilers-build", "coding-agents", "browser-testing"] };
 	const url = (spec) => `file://${join(directory, "index.html")}${spec ? `#view=${encodeURIComponent(JSON.stringify(spec))}` : ""}`;
 
 	beforeAll(async () => {
@@ -75,8 +79,33 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 	});
 
+	test("opens on a card per category, and one click from a card reaches a chart", async () => {
+		await page.open(url(), 1180, "#cards article");
+		expect(await page.evaluate("[...document.querySelectorAll('#cards article')].map((a) => a.dataset.category)")).toEqual(View.cardOrder);
+		expect(await page.evaluate("document.querySelector('#controls').hidden")).toBe(true);
+		await page.evaluate("document.querySelector('[data-category=html-parsing] a.button').click()");
+		await page.until("document.querySelectorAll('#panels svg .hit').length > 0");
+		expect(await page.evaluate("document.querySelector('#title').textContent")).toBe("Which library parses HTML fastest?");
+		await page.evaluate("document.querySelector('#back a').click()");
+		await page.until("!document.querySelector('#landing').hidden");
+	});
+
+	test("landing filters narrow the cards and stay in the address", async () => {
+		await page.open(`${url()}#language=c`, 1180, "#cards article");
+		const shown = "[...document.querySelectorAll('#cards article')].map((a) => a.dataset.category)";
+		expect(await page.evaluate(shown)).toEqual(["html-parsing", "diagram-rendering"]);
+		await page.evaluate(`(() => { const s = document.querySelector('[data-filter=category]'); s.value = "html-parsing"; s.dispatchEvent(new Event("change")); })()`);
+		expect(await page.evaluate(shown)).toEqual(["html-parsing"]);
+		expect(await page.evaluate("location.hash")).toBe("#language=c&category=html-parsing");
+	});
+
+	test("the landing fits a 390 px screen", async () => {
+		await page.open(url(), 390, "#cards article");
+		expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(390);
+	});
+
 	test("opens on the latest results with trend switched off", async () => {
-		await page.open(url());
+		await page.open(url({}));
 		expect(await page.evaluate("document.querySelector('option[value=trend]').disabled")).toBe(true);
 		expect(await page.evaluate("document.querySelectorAll('#panels .multiples').length")).toBe(0);
 		expect(await page.evaluate("document.querySelectorAll('#panels svg .hit').length")).toBeGreaterThan(20);
@@ -89,7 +118,7 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 	});
 
 	test("fits a 390 px screen, with every menu inside it and text at full size", async () => {
-		for (const spec of [null, { chart: "ratio", baseline: "rust-axum" }, { chart: "trend", filters: { environments: ["laptop"] } }]) {
+		for (const spec of [{}, { chart: "ratio", baseline: "rust-axum" }, { chart: "trend", filters: { environments: ["laptop"] } }]) {
 			await page.open(url(spec), 390);
 			expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(390);
 			expect(await page.evaluate("Math.min(...[...document.querySelectorAll('#panels svg')].map((s) => s.getBoundingClientRect().width / s.viewBox.baseVal.width))")).toBeGreaterThan(0.95);
@@ -143,6 +172,20 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate("document.querySelector('#panels h2').textContent")).toContain("its own base");
 		expect(await page.evaluate("[...document.querySelectorAll('#panels .hit')].filter((g) => g.innerHTML.includes('var(--tie)')).length")).toBeGreaterThan(0);
 		expect(await page.evaluate("document.querySelector('#panels svg text.meta').textContent")).toMatch(/^12-\d\d · \w+ /);
+	});
+
+	test("picking a project swaps the metrics and versions, and picking bench-please swaps them back", async () => {
+		await page.open(url({ filters: { databases: ["sqlite"] } }));
+		const pick = (project) => page.evaluate(`(() => { const s = document.querySelector('[data-path=project]'); s.value = "${project}"; s.dispatchEvent(new Event("change")); })()`);
+		const metric = "document.querySelector('[data-path=metric]').value";
+		const rows = "document.querySelectorAll('#panels svg .hit').length";
+		await pick("fibrin");
+		expect(await page.evaluate(metric)).toBe("mb_per_s");
+		expect(await page.evaluate("document.querySelector('#panels h2').textContent")).toContain("parsers · corpus");
+		expect(await page.evaluate("document.querySelector('#panels a, #panels td a').href")).toContain("keonik/fibrin/commit/");
+		await pick("bench-please");
+		expect(await page.evaluate(metric)).toBe("app_cpu_us");
+		expect(await page.evaluate(rows)).toBeGreaterThan(5);
 	});
 
 	test("nothing threw", () => {
