@@ -36,7 +36,7 @@
 				"implementations": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Empty means all." },
 				"languages": { "type": "array", "items": { "type": "string" }, "default": [] },
 				"versions": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Runtime and version, for example go 1.27.5." },
-				"runs": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Run ids, the results file names without .tsv." },
+				"runs": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Run ids, the file names under runs/<project>/ without .json." },
 				"kinds": { "type": "array", "items": { "enum": ["benchmark", "experiment", "spec-build", "control"] }, "minItems": 1, "default": ["benchmark"] },
 				"categories": { "type": "array", "items": { "enum": ["web-apis", "html-parsing", "diagram-rendering", "coding-agents", "browser-testing", "captcha-ocr", "compilers-build"] }, "default": [], "description": "Keeps only runs of these categories." },
 				"from": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "default": null },

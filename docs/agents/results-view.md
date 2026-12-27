@@ -11,12 +11,14 @@ A view is a JSON spec that sets up [the results page](../results/index.html) to 
 
 The page opens on one card per category: the question, the latest headline, its date and a link to the chart. Four filters live in the address after `#`, so a link can be shared or written by hand:
 
+<!-- generated: filters -->
 | Filter | Values |
 |---|---|
 | `category` | `web-apis`, `html-parsing`, `diagram-rendering`, `coding-agents`, `browser-testing`, `captcha-ocr`, `compilers-build` |
 | `project` | the directories under `runs/` |
 | `language` | a language or runtime tag, such as `rust`, `typescript`, `blood`, `bun` |
 | `metric-kind` | `speed`, `memory`, `accuracy`, `quality`, `build-time`, `binary-size` |
+<!-- /generated -->
 
 For example [`#language=rust&metric-kind=memory`](https://keonik.github.io/bench-please/results/#language=rust&metric-kind=memory). A `language` or `metric-kind` filter changes each card's headline and chart to match.
 
@@ -28,12 +30,14 @@ A view takes the same categories in `filters.categories`, and `filters.languages
 
 A view reads one project, set by `project`. `bench-please` is the default, and everything below about databases, routes, environments and memory is about it.
 
-| `project` | Its suites | Ask it |
+<!-- generated: projects -->
+| `project` | Its suites | What it holds |
 |---|---|---|
-| `bench-please` | `postgres`, `sqlite` | How the API builds compare, Blood against Rust among them |
-| `fibrin` | `parsers`, `blood-parsers`, `toolchains` | Fibrin against other HTML parsers, and over its versions |
-| `eel` | `gallery`, `crossings`, `er-cold`, `layout`, `schema-generators`, `blood-vs-eel` | eel against Mermaid and others, and a Blood port against eel |
-| `tiny-captcha-reader` | `demo` | Accuracy and speed on generated captchas |
+| `bench-please` | `postgres`, `sqlite` | bench-please: one bookshop API per language |
+| `eel` | `blood-vs-eel`, `crossings`, `er-cold`, `gallery`, `layout`, `schema-generators` | eel: diagrams against Mermaid, and a Blood port against eel |
+| `fibrin` | `blood-parsers`, `parsers`, `toolchains` | Fibrin: HTML parsers |
+| `tiny-captcha-reader` | `demo` | tiny-captcha-reader: generated demo captchas |
+<!-- /generated -->
 
 For another project, write `{"project": "<name>"}` and run `--check`: a wrong metric, suite, case, implementation or version prints the valid ones. Use `filters.suites` and `filters.cases`. Every warning that starts with a run id is that source's own caveat, and belongs in the answer. To add runs, see [Importing](#importing).
 
@@ -90,24 +94,15 @@ Samples are 100 ms apart, so a shorter spike is missed by the peaks and caught o
 
 ## Importing
 
-Runs live in `runs/<project>/`, in the format of [ADR 0001](../adr/0001-one-run-format-for-every-project.md). bench-please's are converted by `bun scripts/results/build.js`. For another project, clone its public repo and run its importer, which only reads:
-
-```sh
-bun scripts/import/fibrin.js <clone of keonik/fibrin>
-bun scripts/import/eel.js <clone of keonik/eel>
-bun scripts/import/tiny-captcha-reader.js <clone of keonik/tiny-captcha-reader>
-bun scripts/results/build.js
-```
-
-A results file must be committed in its repo, so the run can name the commit. A new Fibrin run is picked up from `bench/results/<date>-v<version>.json`, with versions read from `bench/RESULTS.md` at that commit; a version printed `unrecorded` means the report there does not name it.
+To add a run or a project, follow [adding results](../adding-results.md).
 
 ## Dataset values
 
 The page's data is built from the runs by `scripts/results/data.js`; bench-please's come straight from `results/`.
 
-- **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.databases: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`; `control-*` are the frozen controls, under kind `control`. An experiment is `<implementation>.<name>`, such as `node.pg`.
+- **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.suites: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`; `control-*` are the frozen controls, under kind `control`. An experiment is `<implementation>.<name>`, such as `node.pg`.
 - **Versions** read `<runtime> <version>`, such as `go 1.27.5`, `dotnet 11.0` or `blood 0.0.19`. A wrong one prints the list.
-- **Run ids** are the file names in `results/` and `results/recovered/` without `.tsv`. A run's commit and versions come from `results/<run id>.json` when the benchmark wrote one. Older runs have none: `results/runs.json` holds what was reconstructed from git, and they are marked `reconstructed`.
+- **Run ids** are the file names in `runs/<project>/` without `.json`. For bench-please they are also the names in `results/` and `results/recovered/` without `.tsv`, and a run's commit and versions come from `results/<run id>.json` when the benchmark wrote one. Older runs have none: `results/runs.json` holds what was reconstructed from git, and they are marked `reconstructed`.
 
 ## Examples
 

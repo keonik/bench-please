@@ -1,5 +1,7 @@
 # Contributing
 
+This page is about the [API benchmark](docs/api-benchmark.md). To add a run of another project, or a new project, see [adding results](docs/adding-results.md).
+
 The aim is a true picture of what each language and framework can do, so if you know a faster implementation or a better setup, send it. If a number
 only looks wrong, open a ["Something doesn't add up" issue](https://github.com/keonik/bench-please/issues/new?template=something-doesnt-add-up.yml)
 instead.
@@ -78,7 +80,7 @@ about 10% as ties unless the paired range says otherwise.
   counter that shows it.
 - A note in that stack's `wiki/` page, including for things that did nothing.
 
-Paste results into the pull request and leave the files under `results/` out of the commit.
+Paste results into the pull request and leave the files under `results/` and `runs/` out of the commit.
 
 ## How a result gets published
 

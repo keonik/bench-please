@@ -53,7 +53,7 @@ blocks, right after an awaited database call. Both are async now. **Don't turn t
 ## The JIT needs a minute
 
 On one busy CPU the background compiler gets little time. After 20 seconds of load the JIT build still used about twice the CPU it settled at,
-and after 60 seconds it had settled. That is why every version is warmed up first. A short-lived container may never reach the numbers in the README.
+and after 60 seconds it had settled. That is why every version is warmed up first. A short-lived container may never reach the published numbers.
 
 ## Not tried
 

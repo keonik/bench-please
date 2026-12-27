@@ -16,7 +16,7 @@ There are two kinds of run.
 | Question | How do the versions compare? | Does this one change help? |
 | Method | Every version stays up, and they take 3-second turns on the same CPU in a random order, 15 turns each | The base and the changed version stay up together and take 2-second turns on the same CPU |
 | Result | Medians per version, with 95% ranges | Median change over 10 paired turns, with its 95% range |
-| Use it for | The README tables | The "What was tried" tables in this wiki |
+| Use it for | The README and [API benchmark](../docs/api-benchmark.md) tables | The "What was tried" tables in this wiki |
 
 ## What each run records
 

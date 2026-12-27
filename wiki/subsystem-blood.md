@@ -35,7 +35,7 @@ on Blood's own copy. No other version's database changes. The queries here are p
 
 ## Server results
 
-One-core Hetzner run of 26 December 2026 on v0.0.23, interleaved with every other version. The rows are in the [README's tables](../README.md#blood).
+One-core Hetzner run of 26 December 2026 on v0.0.23, interleaved with every other version. The rows are in the [server tables](../README.md#results-on-servers-one-core), with [notes on Blood](../docs/api-benchmark.md#blood).
 Data: [Postgres](../results/2026-12-26-1024-postgres-x86_64.tsv), [SQLite](../results/2026-12-26-1245-sqlite-x86_64.tsv). The experiments below were not rerun on servers.
 
 ## Laptop results

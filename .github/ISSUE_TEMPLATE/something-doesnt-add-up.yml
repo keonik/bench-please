@@ -1,12 +1,12 @@
 name: Something doesn't add up
-description: A result looks wrong, or a language is not getting its best case.
+description: A result on any benchmark looks wrong, or a language or tool is not getting its best case.
 title: "Doesn't add up: "
 body:
   - type: textarea
     id: result
     attributes:
       label: The result
-      description: Which version, route, database and table, and the number shown. A link to the line is ideal.
+      description: Which project (API benchmark, Fibrin, eel, tiny-captcha-reader), which version and case, and the number shown. A link to the line or chart is ideal.
     validations:
       required: true
   - type: textarea
