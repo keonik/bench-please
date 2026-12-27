@@ -1,0 +1,25 @@
+{
+	"project": "tiny-captcha-reader",
+	"title": "tiny-captcha-reader: generated demo captchas",
+	"repo": "keonik/tiny-captcha-reader",
+	"applyTieLine": true,
+	"machines": {
+		"laptop": "one Mac (Apple M4 Max)"
+	},
+	"defaults": {
+		"metric": "exact_percent",
+		"yMetric": "train_s",
+		"filters": {
+			"environments": [
+				"laptop"
+			],
+			"suites": [
+				"demo"
+			],
+			"cases": [
+				"seen-fonts",
+				"unseen-font"
+			]
+		}
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"format": 1,
+	"id": "demo-2026-12-24",
+	"project": "tiny-captcha-reader",
+	"suite": "demo",
+	"design": "compare",
+	"time": "2026-12-24T00:00",
+	"commit": "f088524",
+	"source": {"repo":"keonik/tiny-captcha-reader","commit":"f088524","files":["docs/results.md","pyproject.toml"]},
+	"machine": {"class":"laptop","id":"apple-m4-max","cpu":"Apple M4 Max"},
+	"harness": "captcha-reader",
+	"interleaved": false,
+	"caveats": [{"kind":"note","text":"All on generated captchas from configs/generate/demo.yaml: they say nothing about any real captcha."},{"kind":"note","text":"Accuracy ranges are 95% bootstrap intervals, not repeated rounds. The time of day was not recorded."}],
+	"subjects": {"quick":{"kind":"benchmark","language":"Python","runtime":"captcha-reader","version":"0.1.0","label":"quick"},"full":{"kind":"benchmark","language":"Python","runtime":"captcha-reader","version":"0.1.0","label":"full"},"reader":{"kind":"benchmark","language":"Python","runtime":"captcha-reader","version":"0.1.0","label":"reader"}},
+	"metrics": {"exact_percent":{"label":"Captchas read exactly","unit":"%","better":"higher"},"train_s":{"label":"Training time","unit":"s","better":"lower"},"p50_ms":{"label":"Median latency","unit":"ms","better":"lower"}},
+	"results": [
+		{"subject":"quick","case":"seen-fonts","metric":"exact_percent","rounds":[1],"values":[99.7],"summary":{"min":99.3,"max":100}},
+		{"subject":"quick","case":"unseen-font","metric":"exact_percent","rounds":[1],"values":[85.6],"summary":{"min":82.4,"max":88.6}},
+		{"subject":"quick","case":"training","metric":"train_s","rounds":[1],"values":[70]},
+		{"subject":"full","case":"seen-fonts","metric":"exact_percent","rounds":[1],"values":[99.8],"summary":{"min":99.5,"max":100}},
+		{"subject":"full","case":"unseen-font","metric":"exact_percent","rounds":[1],"values":[86.4],"summary":{"min":83.2,"max":89.4}},
+		{"subject":"full","case":"training","metric":"train_s","rounds":[1],"values":[313]},
+		{"subject":"reader","case":"decode-and-resize-one-image","metric":"p50_ms","rounds":[1],"values":[0.9]},
+		{"subject":"reader","case":"inference-batch-1","metric":"p50_ms","rounds":[1],"values":[2.2]},
+		{"subject":"reader","case":"inference-batch-32","metric":"p50_ms","rounds":[1],"values":[74]}
+	],
+	"failures": []
+}

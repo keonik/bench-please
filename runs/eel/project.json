@@ -1,0 +1,27 @@
+{
+	"project": "eel",
+	"title": "eel: diagrams against Mermaid, and a Blood port against eel",
+	"repo": "keonik/eel",
+	"applyTieLine": true,
+	"machines": {
+		"laptop": "one Mac (Apple M4 Max)"
+	},
+	"defaults": {
+		"metric": "wall_ms",
+		"yMetric": "peak_rss_bytes",
+		"filters": {
+			"environments": [
+				"laptop"
+			],
+			"suites": [
+				"gallery"
+			],
+			"cases": [
+				"documenso-er",
+				"calcom-er",
+				"gitlab-flowchart",
+				"gitlab-sequence"
+			]
+		}
+	}
+}

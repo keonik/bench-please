@@ -1,11 +1,24 @@
 ---
 name: results-view
-description: Turn a question about the benchmark results into a view spec, a link and an answer. Read it when asked how implementations, versions or runs compare.
+description: Turn a question about the benchmark results of any project into a view spec, a link and an answer. Read it when asked how implementations, versions or runs compare.
 ---
 
 # Results views
 
 A view is a JSON spec that sets up [the results page](../results/index.html) to answer one question. Every control on the page is one field of the spec.
+
+## Projects
+
+A view reads one project, set by `project`. `bench-please` is the default, and everything below about databases, routes, environments and memory is about it.
+
+| `project` | Its suites | Ask it |
+|---|---|---|
+| `bench-please` | `postgres`, `sqlite` | How the API builds compare, Blood against Rust among them |
+| `fibrin` | `parsers`, `blood-parsers`, `toolchains` | Fibrin against other HTML parsers, and over its versions |
+| `eel` | `gallery`, `crossings`, `er-cold`, `layout`, `schema-generators`, `blood-vs-eel` | eel against Mermaid and others, and a Blood port against eel |
+| `tiny-captcha-reader` | `demo` | Accuracy and speed on generated captchas |
+
+For another project, write `{"project": "<name>"}` and run `--check`: a wrong metric, suite, case, implementation or version prints the valid ones. Use `filters.suites` and `filters.cases`. Every warning that starts with a run id is that source's own caveat, and belongs in the answer. To add runs, see [Importing](#importing).
 
 ## Steps
 
@@ -58,9 +71,22 @@ RSS is the service process's resident memory: its own (anonymous) pages plus the
 
 Samples are 100 ms apart, so a shorter spike is missed by the peaks and caught only by `cgroup_peak_bytes`.
 
+## Importing
+
+Runs live in `runs/<project>/`, in the format of [ADR 0001](../adr/0001-one-run-format-for-every-project.md). bench-please's are converted by `bun scripts/results/build.js`. For another project, clone its public repo and run its importer, which only reads:
+
+```sh
+bun scripts/import/fibrin.js <clone of keonik/fibrin>
+bun scripts/import/eel.js <clone of keonik/eel>
+bun scripts/import/tiny-captcha-reader.js <clone of keonik/tiny-captcha-reader>
+bun scripts/results/build.js
+```
+
+A results file must be committed in its repo, so the run can name the commit. A new Fibrin run is picked up from `bench/results/<date>-v<version>.json`, with versions read from `bench/RESULTS.md` at that commit; a version printed `unrecorded` means the report there does not name it.
+
 ## Dataset values
 
-The data is built from `results/` by `scripts/results/data.js`.
+The page's data is built from the runs by `scripts/results/data.js`; bench-please's come straight from `results/`.
 
 - **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.databases: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`; `control-*` are the frozen controls, under kind `control`. An experiment is `<implementation>.<name>`, such as `node.pg`.
 - **Versions** read `<runtime> <version>`, such as `go 1.27.5`, `dotnet 11.0` or `blood 0.0.19`. A wrong one prints the list.
@@ -78,4 +104,8 @@ Each file in [`docs/results/views/`](../results/views/) passes the check.
 | Does Bun beat Go on the servers? | [bun-vs-go-servers](../results/views/bun-vs-go-servers.json) | Same-session comparison |
 | What does each cost in CPU and memory? | [memory-against-cpu](../results/views/memory-against-cpu.json) | Scatter, one point per implementation |
 | How much memory does each hold, per route? | [memory-under-load](../results/views/memory-under-load.json) | One panel per route |
+| Did Fibrin get faster between versions? | [fibrin-over-versions](../results/views/fibrin-over-versions.json) | Trend over two versions |
+| How much faster is eel than Mermaid? | [eel-vs-mermaid](../results/views/eel-vs-mermaid.json) | Ratios from a source that kept only a spread |
+| Is a Blood port faster than eel? | [blood-vs-rust-diagrams](../results/views/blood-vs-rust-diagrams.json) | Ratio, with the source's caveats |
+| How accurate is the demo captcha reader? | [captcha-demo-accuracy](../results/views/captcha-demo-accuracy.json) | Intervals rather than rounds |
 | How stable are lookups on the laptop? | [laptop-lookup-spread](../results/views/laptop-lookup-spread.json) | Every round as a dot |

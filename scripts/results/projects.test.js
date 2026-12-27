@@ -1,0 +1,156 @@
+import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DIRECTORY, problems, readProjects, serialize } from "../format.js";
+import { importRuns, sourceFiles } from "../import/bench-please.js";
+import { importRuns as importCaptcha } from "../import/tiny-captcha-reader.js";
+import { source } from "../import/source.js";
+import { collect, dataset } from "./data.js";
+import "./view.js";
+
+const View = globalThis.BenchView;
+const root = resolve(import.meta.dirname, "../..");
+const data = collect(root, { record: false });
+const projects = readProjects(root);
+const { runs } = importRuns(root);
+
+const readingsInTsv = (path) => {
+	const [header, ...lines] = readFileSync(join(root, path), "utf8").trim().split("\n");
+	const tries = !header.startsWith("round\t");
+	return lines.map((line) => {
+		const cells = line.split("\t");
+		if (!tries) {
+			const [turn, version, route, metric, value] = cells;
+			return [version, route, metric === "rss_bytes" && route !== "idle" ? "warm_rss_bytes" : metric, turn, Number(value)].join(" ");
+		}
+		const [base, name, route, pair, side, value] = cells;
+		const numbers = value.split(" ").map(Number);
+		const failed = /\/(oom_kills|limit_hits|exited)$/.test(route);
+		const version = !failed || side === "try" ? `${base}.${name}` : base;
+		return [version, route, pair, ...(failed ? [numbers[0]] : [side, ...numbers])].join(" ");
+	});
+};
+
+const readingsInRun = (run) => {
+	const tries = run.design === "tries";
+	const out = [];
+	for (const r of run.results) {
+		r.values.forEach((value, i) => {
+			const version = r.as ?? r.subject;
+			if (!tries) return out.push([version, r.case, r.metric, r.rounds[i], value].join(" "));
+			const route = r.case === "idle" ? "memory" : r.metric === "app_cpu_us" ? r.case : `${r.case}/${r.metric}`;
+			out.push([version, route, r.rounds[i], r.sides[i], ...r.counts[i]].join(" "));
+		});
+	}
+	for (const f of run.failures) {
+		f.rounds.forEach((turn, i) => out.push(tries ? [f.as ?? f.subject, `${f.case}/${f.reason}`, turn, f.counts[i]].join(" ") : [f.as ?? f.subject, f.case, f.reason, turn, f.counts[i]].join(" ")));
+	}
+	return out;
+};
+
+describe("converting bench-please", () => {
+	test("every reading in every results file is in its run, and nothing else is", () => {
+		expect(runs.map((r) => r.source.files[0])).toEqual(sourceFiles(root).map((f) => f.path));
+		for (const run of runs) expect([run.id, readingsInRun(run).sort()]).toEqual([run.id, readingsInTsv(run.source.files[0]).sort()]);
+	});
+
+	test("the run metadata file is carried whole", () => {
+		const recorded = runs.filter((r) => r.record);
+		expect(recorded.length).toBeGreaterThan(0);
+		for (const run of recorded) expect(run.record).toEqual(JSON.parse(readFileSync(join(root, `results/${run.id}.json`), "utf8")));
+	});
+
+	test("the committed runs are what the importer writes now", () => {
+		for (const run of runs) expect([run.id, readFileSync(join(root, DIRECTORY, run.project, `${run.id}.json`), "utf8") === serialize(run)]).toEqual([run.id, true]);
+	});
+});
+
+describe("the run format", () => {
+	test("every committed run is valid, filed under its project, and names its source and commit", () => {
+		expect(projects.map((p) => p.info.project)).toEqual(["bench-please", "eel", "fibrin", "tiny-captcha-reader"]);
+		for (const { info, runs } of projects) {
+			for (const run of runs) expect([run.id, run.project, problems(run)]).toEqual([run.id, info.project, []]);
+		}
+	});
+
+	test("a metric without a direction and a result without a subject are refused", () => {
+		const [run] = structuredClone(projects.find((p) => p.info.project === "fibrin").runs);
+		delete run.metrics.parse_us.better;
+		run.results[0].subject = "nobody";
+		expect(problems(run).join(" ")).toContain("metric parse_us needs a label, a unit and better");
+		expect(problems(run).join(" ")).toContain("unknown subject");
+	});
+
+	test("an importer records the source commit and refuses a file that is not committed", () => {
+		const clone = mkdtempSync(join(tmpdir(), "source-"));
+		const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: clone, encoding: "utf8" }).trim();
+		git("init", "-q");
+		mkdirSync(join(clone, "docs"));
+		writeFileSync(join(clone, "pyproject.toml"), 'version = "9.9.9"\n');
+		writeFileSync(join(clone, "docs/results.md"), "Measured on 2026-12-24.\n\n| run | a | b | c | training | test, exact | unseen |\n| --- | --- | --- | --- | --- | --- | --- |\n| quick | 1 | 1 | 1 | 70 s | 99.7% (99.3 to 100.0) | 85.6% (82.4 to 88.6) |\n\n| step | p50 | p95 |\n| --- | --- | --- |\n| decode | 0.9 ms | 0.9 ms |\n");
+		const from = source(clone, "keonik/tiny-captcha-reader");
+		expect(() => importCaptcha(from)).toThrow();
+		git("add", ".");
+		git("commit", "-qm", "results");
+		const [run] = importCaptcha(from);
+		expect(problems(run)).toEqual([]);
+		expect([run.source.commit, run.source.files[0], run.subjects.quick.version]).toEqual([git("rev-parse", "--short=7", "HEAD"), "docs/results.md", "9.9.9"]);
+		rmSync(clone, { recursive: true });
+	});
+});
+
+describe("views of any project", () => {
+	const of = (spec) => View.query(spec, data);
+
+	test("bench-please is the default project and keeps its database and route names", () => {
+		const old = of({ filters: { databases: ["sqlite"], routes: ["write"] } });
+		expect([old.spec.project, old.panels.map((p) => `${p.suite} ${p.case}`)]).toEqual(["bench-please", ["sqlite write"]]);
+		expect(of({ filters: { suites: ["sqlite"], cases: ["write"] } }).panels).toEqual(old.panels);
+		expect(of({ filters: { suites: ["sqlite"], databases: ["sqlite"] } }).errors.join()).toContain("same field");
+	});
+
+	test("an unknown project or a metric the project does not have is named", () => {
+		expect(of({ project: "fibrn" }).errors.join()).toContain('Did you mean "fibrin"');
+		expect(of({ project: "fibrin", metric: "app_cpu_us" }).errors.join()).toContain('Unknown metric "app_cpu_us"');
+	});
+
+	test("a project trends over its versions and marks each bump", () => {
+		const [panel] = of({ project: "fibrin", chart: "trend", filters: { implementations: ["fibrin"], to: "2026-12-26" } }).panels;
+		expect([panel.chart, panel.rows.map((p) => p.version)]).toEqual(["trend", ["fibrin 0.1.0", "fibrin 0.1.1"]]);
+		expect(panel.marks.map((m) => m.text)).toContain("fibrin 0.1.0 → 0.1.1");
+	});
+
+	test("noise filters apply to an imported project", () => {
+		const rows = (noise) => of({ project: "fibrin", noise, filters: { to: "2026-12-26" } }).panels[0].rows.length;
+		expect(rows({ maxCv: 2 })).toBeLessThan(rows({}));
+		expect(of({ project: "fibrin", noise: { minRounds: 50 } }).errors.join()).toContain("No results left after noise.minRounds");
+	});
+
+	test("a project's tie line calls a small gap a tie even when the ranges do not touch", () => {
+		const info = { project: "made", applyTieLine: true };
+		const run = (tie) => ({
+			...structuredClone(projects.find((p) => p.info.project === "fibrin").runs[0]),
+			id: "made",
+			caveats: tie ? [{ kind: "tie", relative: tie }] : [],
+			subjects: { a: { language: "C", runtime: "a", kind: "benchmark" }, b: { language: "C", runtime: "b", kind: "benchmark" } },
+			metrics: { ms: { label: "Time", unit: "ms", better: "lower" } },
+			results: ["a", "b"].map((subject, i) => ({ subject, case: "c", metric: "ms", rounds: [1, 2], values: [100 + 3 * i, 100 + 3 * i] })),
+			failures: [],
+		});
+		const tied = (tie) => {
+			const made = { ...data, projects: { made: { ...data.projects.fibrin, ...dataset(info, [run(tie)]), defaults: { metric: "ms", filters: { environments: ["laptop"], suites: [], cases: [] } } } } };
+			const result = View.query({ project: "made", chart: "ratio", baseline: "a" }, made);
+			return View.isTie(result.spec, result.panels[0].rows[0]);
+		};
+		expect([tied(0.04), tied(0)]).toEqual([true, false]);
+	});
+
+	test("a source that kept only a spread gives a ratio range from that spread", () => {
+		const [panel] = of({ project: "eel", chart: "ratio", baseline: "eel", filters: { cases: ["calcom-er"], implementations: ["eel", "mmdc"] } }).panels;
+		const [row] = panel.rows;
+		expect(row.ratio.min).toBeCloseTo(row.min / 90, 2);
+		expect(row.ratio.max).toBeCloseTo(row.max / 87, 2);
+	});
+});

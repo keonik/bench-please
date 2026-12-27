@@ -145,6 +145,20 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate("document.querySelector('#panels svg text.meta').textContent")).toMatch(/^12-\d\d · \w+ /);
 	});
 
+	test("picking a project swaps the metrics and versions, and picking bench-please swaps them back", async () => {
+		await page.open(url({ filters: { databases: ["sqlite"] } }));
+		const pick = (project) => page.evaluate(`(() => { const s = document.querySelector('[data-path=project]'); s.value = "${project}"; s.dispatchEvent(new Event("change")); })()`);
+		const metric = "document.querySelector('[data-path=metric]').value";
+		const rows = "document.querySelectorAll('#panels svg .hit').length";
+		await pick("fibrin");
+		expect(await page.evaluate(metric)).toBe("mb_per_s");
+		expect(await page.evaluate("document.querySelector('#panels h2').textContent")).toContain("parsers · corpus");
+		expect(await page.evaluate("document.querySelector('#panels a, #panels td a').href")).toContain("keonik/fibrin/commit/");
+		await pick("bench-please");
+		expect(await page.evaluate(metric)).toBe("app_cpu_us");
+		expect(await page.evaluate(rows)).toBeGreaterThan(5);
+	});
+
 	test("nothing threw", () => {
 		expect(page.exceptions).toEqual([]);
 	});

@@ -217,7 +217,7 @@ describe("files", () => {
 
 	test("checking a view writes nothing", () => {
 		const copy = mkdtempSync(join(tmpdir(), "results-"));
-		for (const path of ["versions.sh", "results/annotations.json", "scripts/results"]) cpSync(join(root, path), join(copy, path), { recursive: true });
+		for (const path of ["versions.sh", "results/annotations.json", "scripts"]) cpSync(join(root, path), join(copy, path), { recursive: true });
 		cpSync(join(root, "results/2026-12-18-1214-postgres-x86_64.tsv"), join(copy, "results/2026-12-18-1214-postgres-x86_64.tsv"));
 		writeFileSync(join(copy, "view.json"), "{}");
 		const run = Bun.spawnSync(["bun", join(copy, "scripts/results/build.js"), "--check", join(copy, "view.json")]);
@@ -236,8 +236,10 @@ describe("files", () => {
 	test("the schema and the validator agree on fields and values", () => {
 		const { properties } = readJson("docs/results/view.schema.json");
 		expect(Object.keys(properties).filter((k) => k !== "$schema")).toEqual(Object.keys(View.DEFAULTS));
-		for (const key of ["filters", "noise", "marks"]) expect(Object.keys(properties[key].properties)).toEqual(Object.keys(View.DEFAULTS[key]));
-		expect(properties.metric.enum).toEqual(Object.keys(View.METRICS));
+		const fields = Object.keys(properties.filters.properties).filter((k) => !["databases", "routes"].includes(k));
+		expect(fields).toEqual(Object.keys(View.DEFAULTS.filters));
+		for (const key of ["noise", "marks"]) expect(Object.keys(properties[key].properties)).toEqual(Object.keys(View.DEFAULTS[key]));
+		expect(properties.metric.examples).toEqual(Object.keys(View.METRICS));
 		expect(properties.chart.enum).toEqual(View.CHARTS);
 	});
 

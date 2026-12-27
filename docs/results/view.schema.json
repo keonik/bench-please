@@ -5,15 +5,19 @@
 	"additionalProperties": false,
 	"properties": {
 		"$schema": { "type": "string" },
+		"project": { "type": "string", "default": "bench-please", "description": "The directory under runs/. It decides the valid metrics, suites, cases, implementations and versions, and their defaults." },
 		"title": { "type": "string", "default": "Benchmark results", "description": "The question the view answers." },
 		"answer": { "type": "string", "default": "", "description": "Short caption with the answer, shown under the title." },
 		"chart": { "enum": ["trend", "latest", "ratio", "distribution", "scatter"], "default": "latest", "description": "trend falls back to latest where nothing has two comparable sessions. scatter draws metric across and yMetric up." },
 		"metric": {
-			"enum": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
-			"default": "app_cpu_us"
+			"type": "string",
+			"examples": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
+			"default": "app_cpu_us",
+			"description": "A metric of the project. The examples are bench-please's; --check lists another project's."
 		},
 		"yMetric": {
-			"enum": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
+			"type": "string",
+			"examples": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
 			"default": "load_rss_bytes",
 			"description": "The vertical axis of chart scatter. Ignored by other charts."
 		},
@@ -25,10 +29,12 @@
 			"properties": {
 				"environments": { "type": "array", "items": { "enum": ["server", "laptop"] }, "minItems": 1, "default": ["server"] },
 				"splitEnvironments": { "type": "boolean", "default": false, "description": "Must be true to list both environments." },
-				"databases": { "type": "array", "items": { "enum": ["postgres", "sqlite"] }, "minItems": 1, "default": ["postgres"] },
-				"routes": { "type": "array", "items": { "enum": ["health", "book", "list", "write"] }, "minItems": 1, "default": ["book"] },
+				"suites": { "type": "array", "items": { "type": "string" }, "default": ["postgres"], "description": "For bench-please, the database: postgres or sqlite. Empty means all, except for bench-please." },
+				"cases": { "type": "array", "items": { "type": "string" }, "default": ["book"], "description": "For bench-please, the route: health, book, list or write. Empty means all, except for bench-please." },
+				"databases": { "type": "array", "items": { "type": "string" }, "description": "bench-please name for suites." },
+				"routes": { "type": "array", "items": { "type": "string" }, "description": "bench-please name for cases." },
 				"implementations": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Empty means all." },
-				"languages": { "type": "array", "items": { "enum": ["TypeScript", "Go", "Rust", "C#", "Java", "Blood"] }, "default": [] },
+				"languages": { "type": "array", "items": { "type": "string" }, "default": [] },
 				"versions": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Runtime and version, for example go 1.27.5." },
 				"runs": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Run ids, the results file names without .tsv." },
 				"kinds": { "type": "array", "items": { "enum": ["benchmark", "experiment", "spec-build", "control"] }, "minItems": 1, "default": ["benchmark"] },

@@ -22,24 +22,25 @@ export function render(data, spec) {
 	return read("page.html").replace(/__(CSS|DATA|SPEC|VIEW|PAGE)__/g, (_, name) => parts[name]);
 }
 
-export function summary(data, result) {
+export function summary(result) {
 	const lines = [];
 	const { spec } = result;
-	const show = (v) => View.format(spec.metric, v);
+	const metrics = View.metricsOf(result.data);
+	const show = (v) => View.format(spec.metric, v, result.data);
 	for (const panel of result.panels) {
 		if (panel.chart === "scatter") {
-			const up = (v) => View.format(spec.yMetric, v);
-			lines.push(`\n${panel.environment} · ${panel.database} · ${panel.route} · ${View.METRICS[spec.metric].label} (${View.METRICS[spec.metric].unit}) against ${View.METRICS[spec.yMetric].label} (${View.METRICS[spec.yMetric].unit})`);
+			const up = (v) => View.format(spec.yMetric, v, result.data);
+			lines.push(`\n${panel.environment} · ${panel.suite} · ${panel.case} · ${metrics[spec.metric].label} (${metrics[spec.metric].unit}) against ${metrics[spec.yMetric].label} (${metrics[spec.yMetric].unit})`);
 			for (const p of panel.rows) {
-				lines.push(`  ${p.impl.padEnd(22)} ${show(p.median).padStart(9)}  [${show(p.min)}-${show(p.max)}]  ${up(p.y.median).padStart(9)}  [${up(p.y.min)}-${up(p.y.max)}]  n=${p.n},${p.y.n}  ${p.version}  ${data.runs[p.run].id}${p.failed ? " FAILED" : ""}`);
+				lines.push(`  ${p.impl.padEnd(22)} ${show(p.median).padStart(9)}  [${show(p.min)}-${show(p.max)}]  ${up(p.y.median).padStart(9)}  [${up(p.y.min)}-${up(p.y.max)}]  n=${p.n},${p.y.n}  ${p.version}  ${result.data.runs[p.run].id}${p.failed ? " FAILED" : ""}`);
 			}
 			continue;
 		}
 		const sorted = spec.statistic === "cv" ? ", sorted by spread (cv)" : panel.against ? `, × ${View.ratioName(spec, panel)}` : "";
-		lines.push(`\n${panel.environment} · ${panel.database} · ${panel.route} · ${View.METRICS[spec.metric].label} (${View.METRICS[spec.metric].unit})${sorted}`);
+		lines.push(`\n${panel.environment} · ${panel.suite} · ${panel.case} · ${metrics[spec.metric].label} (${metrics[spec.metric].unit})${sorted}`);
 		for (const p of panel.rows) {
 			const ratio = p.ratio ? `  ×${(p.median / p.ratio.base.median).toFixed(2)} (rounds ${Math.min(...p.ratio.rounds).toFixed(2)}-${Math.max(...p.ratio.rounds).toFixed(2)})${p.ratio.crossSession ? " other session" : ""}${View.isTie(spec, p) ? " tie" : ""}` : "";
-			lines.push(`  ${p.impl.padEnd(22)} ${show(p.median).padStart(9)}  [${show(p.min)}-${show(p.max)}]  cv ${p.cv.toFixed(1)}%  n=${p.n}  ${p.version}  ${data.runs[p.run].id}${ratio}`);
+			lines.push(`  ${p.impl.padEnd(22)} ${show(p.median).padStart(9)}  [${show(p.min)}-${show(p.max)}]  ${p.summary ? "cv -" : `cv ${p.cv.toFixed(1)}%`}  n=${p.n}  ${p.version}  ${result.data.runs[p.run].id}${ratio}`);
 		}
 	}
 	return lines.join("\n");
@@ -57,7 +58,8 @@ function main(args) {
 	if (!file) {
 		const out = options["-o"] ?? join(root, "docs/results/index.html");
 		writeFileSync(out, render(data, {}));
-		console.log(`wrote ${relative(process.cwd(), out)}: ${data.runs.length} runs, ${data.series.length} series`);
+		const sets = [data, ...Object.values(data.projects)];
+		console.log(`wrote ${relative(process.cwd(), out)}: ${sets.length} projects, ${sets.reduce((n, d) => n + d.runs.length, 0)} runs, ${sets.reduce((n, d) => n + d.series.length, 0)} series`);
 		return 0;
 	}
 	let spec;
@@ -73,7 +75,7 @@ function main(args) {
 		for (const error of result.errors) console.error(`error: ${error}`);
 		return 1;
 	}
-	console.log(summary(data, result));
+	console.log(summary(result));
 	if (options["--view"]) {
 		const out = options["-o"] ?? join(dirname(file), `${file.replace(/^.*\//, "").replace(/\.json$/, "")}.html`);
 		writeFileSync(out, render(data, spec));

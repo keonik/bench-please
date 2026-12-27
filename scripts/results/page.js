@@ -1,6 +1,7 @@
 (() => {
 	const View = globalThis.BenchView;
-	const data = globalThis.DATA;
+	const root = globalThis.DATA;
+	let data = root;
 	const NS = "http://www.w3.org/2000/svg";
 	const $ = (id) => document.getElementById(id);
 	const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -9,7 +10,7 @@
 		const keys = path.split(".");
 		keys.slice(0, -1).reduce((o, k) => (o[k] ??= {}), object)[keys.at(-1)] = value;
 	};
-	const fill = (spec) => View.normalize(spec, data).spec;
+	const fill = (spec) => View.normalize(spec, root).spec;
 
 	function el(tag, attributes = {}, ...children) {
 		const node = tag.startsWith("svg:") ? document.createElementNS(NS, tag.slice(4)) : document.createElement(tag);
@@ -25,22 +26,24 @@
 	let given;
 	let loadError = "";
 
-	const versions = View.allVersions(data);
-	const languages = [...new Set(Object.values(data.implementations).map((i) => i.language))].sort();
-	const implementations = Object.keys(data.implementations).sort();
-	const environmentName = { server: "server (Hetzner)", laptop: "laptop" };
-
-	const controls = [
+	const environmentName = (environment) => data.machines?.[environment] ?? { server: "server (Hetzner)", laptop: "laptop" }[environment];
+	const metricNames = () => Object.keys(View.metricsOf(data));
+	let controls = [];
+	const controlsFor = (versions, languages, implementations) => [
+		{ path: "project", label: "Project", options: View.projectsOf(root) },
 		{ path: "chart", label: "Chart", options: View.CHARTS },
-		{ path: "metric", label: "Metric", options: Object.keys(View.METRICS), text: (m) => View.METRICS[m].label },
-		{ path: "yMetric", label: "Up", options: Object.keys(View.METRICS), text: (m) => View.METRICS[m].label, only: () => spec.chart === "scatter" },
+		{ path: "metric", label: "Metric", options: metricNames(), text: (m) => View.metricsOf(data)[m].label },
+		{ path: "yMetric", label: "Up", options: metricNames(), text: (m) => View.metricsOf(data)[m].label, only: () => spec.chart === "scatter" },
 		{ path: "statistic", label: "Draw", options: View.STATISTICS, text: (s) => (s === "cv" ? "spread (CV)" : "median") },
 		{ path: "baseline", label: "Baseline", options: ["", ...implementations], text: (v) => v || "none" },
 		{ group: "Environment", items: [
-			{ path: "filters.environments", checks: View.ENVIRONMENTS, text: (e) => environmentName[e] },
+			{ path: "filters.environments", checks: View.ENVIRONMENTS, text: environmentName },
 			{ path: "filters.splitEnvironments", label: "Draw both as separate panels", check: true },
 		] },
-		{ group: "Database and route", items: [{ path: "filters.databases", checks: View.DATABASES }, { path: "filters.routes", checks: View.ROUTES }] },
+		{ group: data.suites ? "Suite and case" : "Database and route", items: [
+			{ path: "filters.suites", checks: View.suitesOf(data), hint: data.suites ? "None ticked means all." : null },
+			{ path: "filters.cases", checks: View.casesOf(data), hint: data.cases ? "None ticked means all." : null },
+		] },
 		{ group: "Implementations", items: [{ path: "filters.implementations", checks: implementations, hint: "None ticked means all." }] },
 		{ group: "Language and kind", items: [{ path: "filters.languages", checks: languages, hint: "None ticked means all." }, { path: "filters.kinds", checks: View.KINDS }] },
 		{ group: "Versions", items: [{ path: "filters.versions", checks: versions, hint: "None ticked means all." }] },
@@ -66,6 +69,13 @@
 	];
 
 	function change(path, value) {
+		if (path === "project") {
+			use({ project: value });
+			history.replaceState(null, "", `#view=${encodeURIComponent(JSON.stringify(given))}`);
+			return;
+		}
+		if (path === "filters.suites") delete given.filters?.databases;
+		if (path === "filters.cases") delete given.filters?.routes;
 		set(given, path, value);
 		if (path === "chart" && value === "scatter") {
 			delete given.baseline;
@@ -132,26 +142,28 @@
 		if (focused) [...document.querySelectorAll("#controls [data-path]")].find((n) => n.dataset.path === focused[0] && (n.type !== "checkbox" || n.value === focused[1]))?.focus();
 	}
 
-	const commitLink = (commit) => el("a", { href: `https://github.com/${data.repo}/commit/${commit}`, target: "_blank", rel: "noopener" }, commit);
-	const show = (value) => View.format(spec.metric, value);
-	const unit = () => View.METRICS[spec.metric].unit;
+	const commitLink = (run) => el("a", { href: `https://github.com/${run.repo ?? data.repo}/commit/${run.commit}`, target: "_blank", rel: "noopener" }, run.commit);
+	const metric = (id) => View.metricsOf(data)[id];
+	const show = (value) => View.format(spec.metric, value, data);
+	const unit = () => metric(spec.metric).unit;
+	const cv = (p) => (p.summary ? "–" : `${p.cv.toFixed(1)}%`);
 	const axisText = (panel, value) => {
 		if (spec.statistic === "cv") return `${Number(value.toFixed(1))}%`;
 		return panel.against ? `×${Number(value.toFixed(2))}` : show(value);
 	};
 	const what = (panel) => {
-		if (spec.statistic === "cv") return `${View.METRICS[spec.metric].label}, spread (CV)`;
-		if (panel.against) return `${View.METRICS[spec.metric].label}, × ${View.ratioName(spec, panel)}`;
-		return `${View.METRICS[spec.metric].label}${unit() ? ` (${unit()})` : ""}`;
+		if (spec.statistic === "cv") return `${metric(spec.metric).label}, spread (CV)`;
+		if (panel.against) return `${metric(spec.metric).label}, × ${View.ratioName(spec, panel)}`;
+		return `${metric(spec.metric).label}${unit() ? ` (${unit()})` : ""}`;
 	};
-	const showUp = (value) => View.format(spec.yMetric, value);
-	const unitUp = () => View.METRICS[spec.yMetric].unit;
-	const titled = (metric) => `${View.METRICS[metric].label}${View.METRICS[metric].unit ? ` (${View.METRICS[metric].unit})` : ""}`;
+	const showUp = (value) => View.format(spec.yMetric, value, data);
+	const unitUp = () => metric(spec.yMetric).unit;
+	const titled = (id) => `${metric(id).label}${metric(id).unit ? ` (${metric(id).unit})` : ""}`;
 	const label = (p) => {
 		const [base, experiment] = p.impl.split(".");
 		return experiment ? `${base} + ${experiment}` : p.impl;
 	};
-	const longLabel = (p) => data.implementations[p.impl.split(".")[0]].labels[p.database] ?? p.impl;
+	const longLabel = (p) => data.implementations[p.impl.split(".")[0]].labels[p.suite] ?? p.impl;
 	const runTime = (run) => data.runs[run].time.slice(5).replace("T", " ");
 	const day = (run) => data.runs[run].time.slice(5, 10);
 	const highlighted = (p) => spec.highlight.includes(p.impl) || spec.highlight.includes(p.impl.split(".")[0]);
@@ -162,11 +174,11 @@
 		const run = data.runs[p.run];
 		const lines = [
 			el("b", {}, `${longLabel(p)}${p.impl.includes(".") ? ` (${label(p)})` : ""}`),
-			el("div", {}, `${show(p.median)} ${unit()} median · ${show(p.min)}–${show(p.max)} · IQR ${show(p.q1)}–${show(p.q3)} · CV ${p.cv.toFixed(1)}%`),
-			p.y ? el("div", {}, `${View.METRICS[spec.yMetric].label}: ${showUp(p.y.median)} ${unitUp()} median · ${showUp(p.y.min)}–${showUp(p.y.max)} · ${p.y.n} rounds`) : null,
+			el("div", {}, `${show(p.median)} ${unit()} median · ${show(p.min)}–${show(p.max)} · IQR ${show(p.q1)}–${show(p.q3)} · CV ${cv(p)}`),
+			p.y ? el("div", {}, `${metric(spec.yMetric).label}: ${showUp(p.y.median)} ${unitUp()} median · ${showUp(p.y.min)}–${showUp(p.y.max)} · ${p.y.n} rounds`) : null,
 			p.failed ? el("div", { class: "error" }, "Failed in this run: see the notes under the chart.") : null,
-			el("div", {}, `${p.version} · ${p.n} rounds · ${environmentName[p.environment]} · ${p.database} ${p.route}`),
-			el("div", {}, `${run.time.replace("T", " ")} · commit `, commitLink(run.commit), run.interleaved ? "" : " · not interleaved", run.superseded ? " · superseded" : "", run.reconstructed ? " · metadata reconstructed from git" : ""),
+			el("div", {}, `${p.version} · ${p.n} rounds · ${environmentName(p.environment)} · ${p.suite} ${p.case}`),
+			el("div", {}, `${run.time.replace("T", " ")} · commit `, commitLink(run), run.interleaved ? "" : " · not interleaved", run.superseded ? " · superseded" : "", run.reconstructed ? " · metadata reconstructed from git" : ""),
 		];
 		if (p.ratio) lines.push(el("div", {}, `${ratioValue(p)} of ${p.base ? "its own base" : spec.baseline}${p.ratio.crossSession ? ` (other session, ${day(p.ratio.baseRun)})` : ""}`));
 		if (run.note) lines.push(el("div", {}, run.note));
@@ -275,13 +287,14 @@
 		const days = [];
 		for (let t = Math.ceil(first / oneDay) * oneDay; t <= last; t += oneDay) days.push(t);
 		const labels = days.length > 1 ? days : [first, last];
+		const sameDay = new Date(first).toISOString().slice(0, 10) === new Date(last).toISOString().slice(0, 10);
 		let drawnTo = -Infinity;
 		for (const t of labels) {
 			const iso = new Date(t).toISOString();
 			svg.append(line(x(t), height - margin.bottom, x(t), height - margin.bottom + 4, "axis"));
 			if (x(t) - drawnTo < 44) continue;
 			drawnTo = x(t);
-			svg.append(text(x(t), height - 5, days.length > 1 ? iso.slice(5, 10) : iso.slice(11, 16), { "text-anchor": "middle" }));
+			svg.append(text(x(t), height - 5, sameDay ? iso.slice(11, 16) : iso.slice(5, 10), { "text-anchor": "middle" }));
 		}
 		const inPlot = panel.marks.map((mark, i) => ({ mark, number: i + 1, at: x(moment(mark.date)) }))
 			.filter(({ mark }) => !mark.after && moment(mark.date) >= first);
@@ -367,11 +380,11 @@
 			const tie = View.isTie(spec, p);
 			let color = strong ? "var(--s2)" : "var(--s1)";
 			if (ratio) {
-				const worse = View.METRICS[spec.metric].better === "lower" ? p.ratio.value > 1 : p.ratio.value < 1;
+				const worse = metric(spec.metric).better === "lower" ? p.ratio.value > 1 : p.ratio.value < 1;
 				color = tie ? "var(--tie)" : worse ? "var(--s8)" : "var(--s1)";
 			}
 			let value = `${show(p.median)} ${unit()}`;
-			if (spec.statistic === "cv") value = `CV ${p.cv.toFixed(1)}%`;
+			if (spec.statistic === "cv") value = `CV ${cv(p)}`;
 			if (ratio) value = `${ratioValue(p)}${tie ? " tie" : ""}${p.ratio.crossSession ? (narrow ? " other" : " other session") : ""}`;
 			const nameClass = strong ? "name strong" : "name";
 			const meta = `${p.failed ? "FAILED · " : ""}${day(p.run)} · ${p.version}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
@@ -391,8 +404,8 @@
 		});
 		roving(svg);
 		if (!ratio) return [svg];
-		const better = View.METRICS[spec.metric].better;
-		return [el("p", { class: "hint" }, `×1 is ${View.ratioName(spec, panel)}; ${better} is better. Blue is better, red is worse, grey is a range that includes ×1: a tie. Hollow marks compare different sessions.`), svg];
+		const better = metric(spec.metric).better;
+		return [el("p", { class: "hint" }, `×1 is ${View.ratioName(spec, panel)}; ${better} is better. Blue is better, red is worse, grey is a range that includes ×1: a tie. Hollow marks compare different sessions, or come from a run that was not interleaved.`), svg];
 	}
 
 	function scatterChart(panel, width) {
@@ -429,14 +442,14 @@
 				el("svg:circle", { cx: x(p.median), cy: y(p.y.median), r: 12, class: "target" }), dot(x(p.median), y(p.y.median), color, hollowRun(p))));
 		}
 		svg.append(...names);
-		return [el("p", { class: "hint" }, `Down and left is ${View.METRICS[spec.metric].better === "lower" && View.METRICS[spec.yMetric].better === "lower" ? "better" : "not always better: check each axis"}. A point with no room for its name shows it on hover, and the table lists all of them.`), roving(svg)];
+		return [el("p", { class: "hint" }, `Down and left is ${metric(spec.metric).better === "lower" && metric(spec.yMetric).better === "lower" ? "better" : "not always better: check each axis"}. A point with no room for its name shows it on hover, and the table lists all of them.`), roving(svg)];
 	}
 
 	function scatterTable(panel) {
-		const head = ["Implementation", `${View.METRICS[spec.metric].label} (${unit()})`, "min–max", `${View.METRICS[spec.yMetric].label} (${unitUp()})`, "min–max", "rounds", "version", "session", "commit"];
+		const head = ["Implementation", `${metric(spec.metric).label} (${unit()})`, "min–max", `${metric(spec.yMetric).label} (${unitUp()})`, "min–max", "rounds", "version", "session", "commit"];
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
-			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), `${show(p.min)}–${show(p.max)}`, showUp(p.y.median), `${showUp(p.y.min)}–${showUp(p.y.max)}`, `${p.n}, ${p.y.n}`, p.version, runTime(p.run), commitLink(data.runs[p.run].commit)].map((cell) => el("td", {}, cell))));
-		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.database} ${panel.route}` },
+			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), `${show(p.min)}–${show(p.max)}`, showUp(p.y.median), `${showUp(p.y.min)}–${showUp(p.y.max)}`, `${p.n}, ${p.y.n}`, p.version, runTime(p.run), commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
+		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.suite} ${panel.case}` },
 			el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body)));
 	}
 
@@ -451,10 +464,10 @@
 		const ratio = panel.rows.some((p) => p.ratio);
 		const head = ["Implementation", `median ${unit()}`, "min", "max", "CV", "rounds", ...(ratio ? [panel.against === "own" ? "× own base" : "× baseline"] : []), "version", "session", "metadata", "commit"];
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
-			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), show(p.min), show(p.max), `${p.cv.toFixed(1)}%`, String(p.n),
+			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), show(p.min), show(p.max), cv(p), String(p.n),
 				...(ratio ? [p.ratio ? `${ratioValue(p)}${p.ratio.crossSession ? " *" : ""}` : "–"] : []),
-				p.version, runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run].commit)].map((cell) => el("td", {}, cell))));
-		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.database} ${panel.route}` },
+				p.version, runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
+		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.suite} ${panel.case}` },
 			el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body)));
 	}
 
@@ -468,10 +481,10 @@
 		const open = new Set([...document.querySelectorAll("#panels details[open]")].map((d) => d.dataset.panel));
 		const first = !$("panels").childElementCount;
 		$("panels").replaceChildren(...result.panels.map((panel, index) => {
-			const key = `${panel.environment} ${panel.database} ${panel.route}`;
+			const key = `${panel.environment} ${panel.suite} ${panel.case}`;
 			const scattered = panel.chart === "scatter";
 			const measure = scattered ? `${titled(spec.yMetric)} against ${titled(spec.metric)}` : what(panel);
-			const heading = `${environmentName[panel.environment]} · ${panel.database} · ${panel.route} · ${measure}`;
+			const heading = `${environmentName(panel.environment)} · ${panel.suite} · ${panel.case} · ${measure}`;
 			const chart = scattered ? scatterChart(panel, width) : panel.chart === "trend" ? trend(panel, width) : rowsChart(panel, width);
 			const numbered = panel.marks.map((mark, i) => ({ mark, number: i + 1 }));
 			const listed = numbered.filter(({ mark }) => mark.type === "note" || (panel.chart === "trend" && !mark.after));
@@ -485,7 +498,11 @@
 	}
 
 	function draw() {
-		result = View.query(given, data);
+		result = View.query(given, root);
+		if (data !== result.data || !controls.length) {
+			data = result.data;
+			controls = controlsFor(View.allVersions(data), [...new Set(Object.values(data.implementations).map((i) => i.language))].sort(), Object.keys(data.implementations).sort());
+		}
 		drawControls();
 		$("title").textContent = spec.title;
 		$("answer").textContent = spec.answer;
@@ -514,6 +531,8 @@
 
 	function use(next) {
 		given = next !== null && typeof next === "object" && !Array.isArray(next) ? next : {};
+		data = View.datasetFor(root, given.project);
+		controls = [];
 		spec = fill(given);
 		for (const key of ["filters", "noise", "marks"]) if (typeof given[key] !== "object") delete given[key];
 		draw();
