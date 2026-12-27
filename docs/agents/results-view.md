@@ -20,7 +20,7 @@ The page opens on one card per category: the question, the latest headline, its 
 
 For example [`#language=rust&metric-kind=memory`](https://keonik.github.io/bench-please/results/#language=rust&metric-kind=memory). A `language` or `metric-kind` filter changes each card's headline and chart to match.
 
-`bun scripts/results/build.js --landing "language=rust"` prints the same cards with their links; `--landing ""` prints them all, and a wrong value prints the valid ones. Use it to find the project for a question before writing a view. A headline is a starting point: run `--check` on the view before claiming anything from it.
+`bun scripts/results/build.js --landing "language=rust"` prints the same cards with their links; `--landing ""` prints them all, and a wrong value prints the valid ones. Use it to find the project for a question before writing a view. A headline is a starting point: run `--check` on the view before claiming anything from it. A card that says "No fair comparison yet" has no result to quote: its charts compare unequal things, and any answer from them says so ([the rule](../adr/0001-one-run-format-for-every-project.md#a-headline-compares-like-with-like)).
 
 A view takes the same categories in `filters.categories`, and `filters.languages` accepts a tag or a language name.
 

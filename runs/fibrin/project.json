@@ -10,6 +10,7 @@
 	],
 	"categories": {
 		"html-parsing": {
+			"caveat": "22 hand-picked pages (random Common Crawl corpus coming); Fibrin is zero-copy, much of its lead.",
 			"views": {
 				"speed": {
 					"metric": "mb_per_s",

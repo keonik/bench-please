@@ -10,6 +10,7 @@
 	],
 	"categories": {
 		"web-apis": {
+			"caveat": "One CPU core per service: not a multi-core test.",
 			"views": {
 				"speed": {},
 				"memory": {

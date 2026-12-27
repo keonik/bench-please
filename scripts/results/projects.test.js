@@ -119,7 +119,7 @@ describe("finding results", () => {
 			const { errors, cards } = View.landing(data, filters);
 			expect(errors).toEqual([]);
 			for (const entry of cards.flatMap((c) => c.entries)) {
-				for (const spec of [entry.spec, ...entry.charts.map((c) => c.spec)]) expect([filters, spec, View.query(spec, data).errors]).toEqual([filters, spec, []]);
+				for (const spec of [...(entry.spec ? [entry.spec] : []), ...entry.charts.map((c) => c.spec)]) expect([filters, spec, View.query(spec, data).errors]).toEqual([filters, spec, []]);
 			}
 		}
 	}, 60000);
@@ -137,6 +137,28 @@ describe("finding results", () => {
 		const [{ headline }] = all.cards.find((c) => c.category === "web-apis").entries;
 		expect(headline.tied.length).toBeGreaterThan(0);
 		expect([headline.name, ...headline.tied, headline.next.name].join()).not.toContain("control");
+	});
+
+	test("an unequal comparison is never a headline: the card says why and keeps its charts", () => {
+		const [entry] = all.cards.find((c) => c.category === "compilers-build").entries;
+		expect([entry.headline, entry.reason.includes("Blood's three-diagram"), entry.reason.includes("31 December")]).toEqual([null, true, true]);
+		expect(entry.charts.map((c) => c.label)).toContain("blood-vs-eel · build-time");
+		expect(View.query(entry.charts[0].spec, data).warnings.join()).toContain("Blood's three-diagram");
+		expect(View.landing(data, { "metric-kind": "build-time" }).cards.flatMap((c) => c.entries.map((e) => e.headline))).toEqual([null, null]);
+	});
+
+	test("every card has a caveat, every headline a version, and no headline run is marked unequal", () => {
+		expect(View.headlineProblems(data)).toEqual([]);
+		const headline = { run: "blood-vs-eel", metricId: "build_ms", version: "blood-mermaid 0.0.22" };
+		const cards = [{ category: "compilers-build", entries: [{ project: "eel", caveat: "", headline }] }];
+		expect(View.unfair(data, cards).join(" ")).toContain("the card has no caveat");
+		expect(View.unfair(data, cards).join(" ")).toContain("blood-vs-eel, which is marked unequal for build_ms");
+	});
+
+	test("the HTML parsing card names its corpus, its version and the zero-copy caveat", () => {
+		const [{ headline, caveat }] = all.cards.find((c) => c.category === "html-parsing").entries;
+		expect([headline.version, caveat.includes("22 hand-picked pages"), caveat.includes("zero-copy")]).toEqual(["fibrin 0.1.1", true, true]);
+		expect(View.landing(data, { language: "blood" }).cards.find((c) => c.category === "html-parsing").entries[0].headline.name).toBe("fibrin");
 	});
 
 	test("a language filter changes the headline and drops categories without that language", () => {

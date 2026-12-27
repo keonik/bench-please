@@ -11,7 +11,7 @@
 	"categories": {
 		"captcha-ocr": {
 			"headlineCase": "unseen-font",
-			"caveat": "Generated demo captchas only, in a font held out from training.",
+			"caveat": "Own reader only, no other OCR tool compared yet; generated captchas.",
 			"views": {
 				"accuracy": {
 					"metric": "exact_percent",

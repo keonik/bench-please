@@ -54,9 +54,15 @@ export function cards(data, query) {
 	const lines = found.cards.flatMap((card) => [
 		`\n${card.category} · ${card.question}`,
 		...(card.entries.length ? card.entries.flatMap((e) => [
-			`  ${e.project} · ${e.headline.date} · ${e.headline.case}`,
-			`  ${View.sentence(e.headline)}${e.caveat ? ` ${e.caveat}` : ""}`,
-			`  ${PAGES}${e.href}`,
+			...(e.headline ? [
+				`  ${e.project} · ${e.headline.date} · ${e.headline.case} · ${View.versionsShown(e.headline)}`,
+				`  ${View.sentence(e.headline)}`,
+				`  Caveat: ${e.caveat}`,
+				`  ${PAGES}${e.href}`,
+			] : [
+				`  ${e.project} · No fair comparison yet. ${e.reason}`,
+				...e.charts.map((c) => `  ${c.label}: ${PAGES}${c.href}`),
+			]),
 		]) : ["  No results here yet."]),
 	]);
 	const page = new URLSearchParams(filters).toString();
@@ -73,6 +79,11 @@ function main(args) {
 	const file = options["--view"] ?? options["--check"];
 	const listing = options["--landing"];
 	const data = collect(root, { record: !file && listing === undefined });
+	if (!file) {
+		const problems = View.headlineProblems(data);
+		for (const problem of problems) console.error(`error: ${problem}`);
+		if (problems.length) return 1;
+	}
 	if (listing !== undefined) {
 		const { errors, text } = cards(data, listing);
 		for (const error of errors) console.error(`error: ${error}`);

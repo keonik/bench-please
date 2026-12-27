@@ -12,6 +12,7 @@ export const PROJECT = {
 	preferred: ["mb_per_s", "parse_us", "peak_rss_bytes"],
 	categories: {
 		"html-parsing": {
+			caveat: "22 hand-picked pages (random Common Crawl corpus coming); Fibrin is zero-copy, much of its lead.",
 			views: {
 				speed: { metric: "mb_per_s", ...corpusView },
 				memory: { metric: "peak_rss_bytes", filters: { suites: ["parsers"], cases: ["spec"], implementations: LIBRARIES } },

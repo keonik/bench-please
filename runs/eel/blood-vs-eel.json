@@ -11,7 +11,7 @@
 	"machine": {"class":"laptop","id":"apple-m4-max","cpu":"Apple M4 Max"},
 	"harness": "bench/blood-vs-eel/run.py",
 	"interleaved": true,
-	"caveats": [{"kind":"note","text":"Blood's pkg/mermaid reads three diagram types and writes SVG only; eel is a whole engine. The size and build rows overstate what a port would keep."},{"kind":"note","text":"The blood version is the compiler's. The package was at anomalyco/blood 89b026e."}],
+	"caveats": [{"kind":"unequal","text":"The only Blood-against-Rust run pits Blood's three-diagram, SVG-only library against all of eel."},{"kind":"note","text":"The blood version is the compiler's. The package was at anomalyco/blood 89b026e."}],
 	"subjects": {"blood":{"kind":"benchmark","language":"Blood","runtime":"blood-mermaid","version":"0.0.22","label":"blood"},"eel":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.6.0","label":"eel"},"eel-fast":{"kind":"benchmark","language":"Rust","runtime":"eel","version":"0.6.0","label":"eel-fast"}},
 	"metrics": {"wall_ms":{"label":"Wall time, new process","unit":"ms","better":"lower","kind":"speed"},"cpu_ms":{"label":"CPU time","unit":"ms","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"build_ms":{"label":"Release build time","unit":"ms","better":"lower","kind":"build-time"},"binary_bytes":{"label":"Binary size","unit":"B","better":"lower","kind":"binary-size"},"crossings":{"label":"Edge crossings","unit":"","better":"lower","kind":"quality"}},
 	"results": [

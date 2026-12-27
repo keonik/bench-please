@@ -124,6 +124,7 @@ export const PROJECT = {
 	preferred: ["app_cpu_us", "warm_rss_bytes", "binary_bytes", "ok_share"],
 	categories: {
 		"web-apis": {
+			caveat: "One CPU core per service: not a multi-core test.",
 			views: {
 				speed: {},
 				memory: { metric: "warm_rss_bytes" },

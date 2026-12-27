@@ -52,6 +52,7 @@ article h2 { margin: 0 0 4px; font-size: 1.1em; }
 article p { margin: 6px 0; }
 article.empty { opacity: 0.6; }
 .question { font-weight: 600; }
+.caveat { border-left: 3px solid var(--s2); padding-left: 8px; }
 .result b { font-size: 1.6em; margin-right: 4px; }
 a.button { display: inline-block; text-decoration: none; }
 section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }

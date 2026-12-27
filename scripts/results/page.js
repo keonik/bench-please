@@ -539,13 +539,21 @@
 		$("answer").textContent = "";
 		document.title = "bench-please results";
 		$("find").replaceChildren(...View.FILTERS.map(choose));
-		const entry = (e) => el("div", { class: "entry" },
+		const charts = (e, open) => el("details", { open }, el("summary", {}, `All charts (${e.charts.length})`), el("ul", {}, e.charts.map((c) => el("li", {}, el("a", { href: c.href }, c.label)))));
+		const headlined = (e) => [
 			el("p", { class: "result" }, el("b", {}, e.headline.value), ` ${e.headline.name}`),
 			el("p", {}, `${e.headline.metric}.${View.standing(e.headline)}`),
-			e.caveat ? el("p", { class: "hint" }, e.caveat) : null,
-			el("p", { class: "hint" }, `${e.project} · ${e.headline.case} · measured ${e.headline.date}`),
+			el("p", { class: "caveat" }, e.caveat),
+			el("p", { class: "hint" }, `${View.versionsShown(e.headline)} · ${e.headline.case} · measured ${e.headline.date}`),
 			el("p", {}, el("a", { class: "button", href: e.href }, "See the chart →")),
-			e.charts.length > 1 ? el("details", {}, el("summary", {}, `All charts (${e.charts.length})`), el("ul", {}, e.charts.map((c) => el("li", {}, el("a", { href: c.href }, c.label))))) : null);
+			e.charts.length > 1 ? charts(e, false) : null,
+		];
+		const waiting = (e) => [
+			el("p", { class: "result" }, el("b", {}, "No fair comparison yet")),
+			el("p", { class: "caveat" }, e.reason),
+			charts(e, false),
+		];
+		const entry = (e) => el("div", { class: "entry" }, e.headline ? headlined(e) : waiting(e));
 		$("cards").replaceChildren(
 			...found.errors.map((m) => el("p", { class: "error" }, m)),
 			...found.cards.map((card) => el("article", { "data-category": card.category, class: card.entries.length ? null : "empty" },

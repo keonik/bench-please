@@ -85,7 +85,7 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate("document.querySelector('#controls').hidden")).toBe(true);
 		await page.evaluate("document.querySelector('[data-category=html-parsing] a.button').click()");
 		await page.until("document.querySelectorAll('#panels svg .hit').length > 0");
-		expect(await page.evaluate("document.querySelector('#title').textContent")).toBe("Which library parses real web pages fastest?");
+		expect(await page.evaluate("document.querySelector('#title').textContent")).toBe("Which library parses HTML fastest?");
 		await page.evaluate("document.querySelector('#back a').click()");
 		await page.until("!document.querySelector('#landing').hidden");
 	});

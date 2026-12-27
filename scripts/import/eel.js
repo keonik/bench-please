@@ -13,6 +13,7 @@ export const PROJECT = {
 	categories: {
 		"diagram-rendering": {
 			headlineCase: "calcom-er",
+			caveat: "Same input, but eel's drawing differs from Mermaid's; tools not interleaved.",
 			views: {
 				speed: { metric: "wall_ms", filters: drawn },
 				memory: { metric: "peak_rss_bytes", filters: drawn },
@@ -23,6 +24,7 @@ export const PROJECT = {
 		"compilers-build": {
 			headlineCase: "build-clean",
 			caveat: "Unequal programs: the Blood library draws three diagram types, eel draws them all.",
+			waiting: "Builds of the same bookshop servers are expected 31 December.",
 			views: {
 				"build-time": { metric: "build_ms", filters: ported(["build-clean", "build-rebuild-cli", "build-rebuild-layout"]) },
 				"binary-size": { metric: "binary_bytes", filters: ported(["release"]) },
@@ -201,7 +203,7 @@ function bloodVsEel(from) {
 		harness: `${directory}/run.py`,
 		interleaved: true,
 		caveats: [
-			note("Blood's pkg/mermaid reads three diagram types and writes SVG only; eel is a whole engine. The size and build rows overstate what a port would keep."),
+			{ kind: "unequal", text: "The only Blood-against-Rust run pits Blood's three-diagram, SVG-only library against all of eel." },
 			note("The blood version is the compiler's. The package was at anomalyco/blood 89b026e."),
 		],
 	}, versions);

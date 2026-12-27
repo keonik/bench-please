@@ -10,7 +10,7 @@ export const PROJECT = {
 	categories: {
 		"captcha-ocr": {
 			headlineCase: "unseen-font",
-			caveat: "Generated demo captchas only, in a font held out from training.",
+			caveat: "Own reader only, no other OCR tool compared yet; generated captchas.",
 			views: {
 				accuracy: { metric: "exact_percent", filters: { suites: ["demo"], cases: ["unseen-font", "seen-fonts"] } },
 				speed: { metric: "p50_ms", filters: { suites: ["demo"], cases: [] } },
@@ -60,6 +60,7 @@ export function importRuns(from) {
 		caveats: [
 			note("All on generated captchas from configs/generate/demo.yaml: they say nothing about any real captcha."),
 			note("Accuracy ranges are 95% bootstrap intervals, not repeated rounds. The time of day was not recorded."),
+			{ kind: "unequal", metrics: ["train_s"], text: "The quick and full training runs use different amounts of data, so their training times are not a comparison." },
 		],
 	});
 	const labels = { quick: "reader, quick training", full: "reader, full training", reader: "reader" };

@@ -9,13 +9,14 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 export const CATEGORIES = [
 	{ id: "web-apis", title: "Web APIs", question: "Which language serves a database API with the least CPU?" },
-	{ id: "html-parsing", title: "HTML parsing", question: "Which library parses real web pages fastest?" },
+	{ id: "html-parsing", title: "HTML parsing", question: "Which library parses HTML fastest?" },
 	{ id: "diagram-rendering", title: "Diagram rendering", question: "How quickly can a diagram be drawn from text?" },
 	{ id: "coding-agents", title: "Coding agents", question: "Which coding agent does a task with the least time, memory and tokens?" },
 	{ id: "browser-testing", title: "Browser testing", question: "Which tool runs browser tests fastest?" },
 	{ id: "captcha-ocr", title: "Captcha and OCR accuracy", question: "How often is a captcha or printed code read exactly right?" },
 	{ id: "compilers-build", title: "Compilers and build times", question: "Which builds faster and smaller, Blood or Rust?" },
 ];
+const CAVEATS = ["tie", "control", "note", "unequal"];
 export const METRIC_KINDS = ["speed", "memory", "accuracy", "quality", "build-time", "binary-size"];
 const RUNTIME_TAGS = ["bun", "node", "deno", "tsn", "scriptc", "perry"];
 
@@ -40,6 +41,7 @@ export function problems(run) {
 	need(CLASSES.includes(run.machine?.class), `machine.class must be one of ${CLASSES.join(", ")}`);
 	need(typeof run.interleaved === "boolean", "interleaved must be true or false");
 	need(Array.isArray(run.caveats), "caveats must be a list");
+	for (const caveat of run.caveats ?? []) need(CAVEATS.includes(caveat.kind) && (caveat.kind !== "unequal" || caveat.text), `a caveat needs a kind from ${CAVEATS.join(", ")}, and unequal needs a text`);
 	need(CATEGORIES.some((c) => c.id === run.category), `category must be one of ${CATEGORIES.map((c) => c.id).join(", ")}`);
 	need(run.subjects && run.metrics && JSON.stringify(run.tags) === JSON.stringify(tagsFor(run)), "tags must be the ones its subjects and metrics give");
 	for (const [id, metric] of Object.entries(run.metrics ?? {})) need(metric.label && typeof metric.unit === "string" && BETTER.includes(metric.better), `metric ${id} needs a label, a unit and better: lower or higher`);

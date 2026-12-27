@@ -21,9 +21,11 @@
 
 	const caseless = (filters) => Object.fromEntries(Object.entries(filters).filter(([key]) => key !== "implementations"));
 
-	function shaped(data, category, spec, language) {
+	const unequalIn = (run, metric) => (run.unequal ?? []).find((u) => !u.metrics || u.metrics.includes(metric));
+
+	function shaped(data, category, spec, language, everyImplementation = false) {
 		const filters = { ...(spec.filters ?? {}) };
-		const tagged = language ? { ...caseless(filters), languages: [language] } : filters;
+		const tagged = language ? { ...(everyImplementation ? caseless(filters) : filters), languages: [language] } : filters;
 		const metric = spec.metric ?? data.defaults?.metric ?? View.DEFAULTS.metric;
 		const answersTheQuestion = data.kinds[metric] === data.kinds[Object.values(data.categoryViews[category.id].views)[0].metric ?? data.defaults?.metric ?? View.DEFAULTS.metric];
 		const title = answersTheQuestion ? category.question : `${category.title}: ${View.metricsOf(data)[metric].label}`;
@@ -59,9 +61,10 @@
 		if (result.errors.length) return null;
 		const { data } = result;
 		const panel = result.panels.find((p) => p.case === wantedCase) ?? result.panels[0];
-		const newest = newestOf(data, panel.rows);
 		const lower = View.metricsOf(data)[result.spec.metric].better === "lower";
-		const rows = panel.rows.filter((p) => data.runs[p.run].time === newest && !p.failed).sort((a, b) => (lower ? a.median - b.median : b.median - a.median));
+		const fair = panel.rows.filter((p) => !unequalIn(data.runs[p.run], result.spec.metric) && !p.failed);
+		const newest = newestOf(data, fair);
+		const rows = fair.filter((p) => data.runs[p.run].time === newest).sort((a, b) => (lower ? a.median - b.median : b.median - a.median));
 		if (!rows.length) return null;
 		const [best, ...others] = rows;
 		const line = data.runs[best.run].tieLine ?? 0;
@@ -71,11 +74,14 @@
 		const next = others.find((p) => !tied.includes(p));
 		return {
 			name: named(data, best),
+			run: data.runs[best.run].id,
+			metricId: result.spec.metric,
+			version: best.version,
 			value: show(best),
 			metric: label,
 			case: `${panel.suite} · ${panel.case}`,
 			tied: tied.map((p) => named(data, p)),
-			next: next ? { name: named(data, next), value: show(next) } : null,
+			next: next ? { name: named(data, next), value: show(next), version: next.version } : null,
 			date: newest.slice(0, 10),
 		};
 	}
@@ -86,14 +92,35 @@
 		if (!given) return null;
 		const charts = chartsOf(data, category, language).filter((c) => !kind || c.kind === kind);
 		const chosen = given.views[kind ?? Object.keys(given.views)[0]];
-		const candidates = [...(chosen ? [shaped(data, category, chosen, language)] : []), ...charts.map((c) => c.spec)];
-		for (const spec of candidates) {
+		const own = chosen ? [shaped(data, category, chosen, language), ...(language ? [shaped(data, category, chosen, language, true)] : [])] : [];
+		const listed = charts.filter((c) => !View.query(c.spec, root).errors.length).map((c) => ({ label: `${c.suite} · ${c.kind}`, spec: c.spec, href: link(c.spec) }));
+		const shown = { project: data.project, caveat: given.caveat, charts: listed };
+		for (const spec of [...own, ...charts.map((c) => c.spec)]) {
 			const found = headline(root, spec, given.headlineCase);
-			if (!found) continue;
-			const listed = charts.filter((c) => !View.query(c.spec, root).errors.length);
-			return { project: data.project, headline: found, caveat: given.caveat ?? "", spec, href: link(spec), charts: listed.map((c) => ({ label: `${c.suite} · ${c.kind}`, spec: c.spec, href: link(c.spec) })) };
+			if (found) return { ...shown, headline: found, spec, href: link(spec) };
 		}
-		return null;
+		const unequal = data.runs.filter((r) => r.category === category.id).flatMap((r) => r.unequal ?? [])[0];
+		return unequal && listed.length ? { ...shown, headline: null, reason: [unequal.text, given.waiting].filter(Boolean).join(" ") } : null;
+	}
+
+	function unfair(root, cards) {
+		const problems = [];
+		for (const card of cards) {
+			for (const { project, headline: shown, caveat } of card.entries) {
+				const where = `${card.category} (${project})`;
+				if (!caveat) problems.push(`${where}: the card has no caveat.`);
+				if (!shown) continue;
+				const run = View.datasetFor(root, project).runs.find((r) => r.id === shown.run);
+				if (unequalIn(run, shown.metricId)) problems.push(`${where}: the headline comes from ${shown.run}, which is marked unequal for ${shown.metricId}.`);
+				if (shown.version.endsWith("unrecorded")) problems.push(`${where}: the headline has no version.`);
+			}
+		}
+		return problems;
+	}
+
+	function headlineProblems(root) {
+		const single = Object.entries(options(root)).flatMap(([key, values]) => values.map((value) => ({ [key]: value })));
+		return unique([{}, ...single].flatMap((filters) => unfair(root, landing(root, filters).cards)));
 	}
 
 	function landing(root, filters = {}) {
@@ -121,10 +148,15 @@
 		return `${also}${then}`;
 	};
 
+	const versions = ({ version, next }) => (next && next.version !== version ? `${version}, against ${next.version}` : version);
+
 	const sentence = (headline) => `${headline.name}: ${headline.value} (${headline.metric}).${standing(headline)}`;
 
 	View.FILTERS = FILTERS;
 	View.landing = landing;
 	View.sentence = sentence;
 	View.standing = standing;
+	View.versionsShown = versions;
+	View.unfair = unfair;
+	View.headlineProblems = headlineProblems;
 })();

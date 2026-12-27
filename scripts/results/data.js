@@ -44,7 +44,8 @@ export function dataset(info, runs) {
 		const builds = info.applyTieLine
 			? Object.fromEntries(Object.entries(run.subjects).flatMap(([id, s]) => (s.version ? [[id, s.version]] : [])))
 			: run.builds ?? {};
-		const notes = run.caveats.filter((c) => c.kind === "note").map((c) => c.text);
+		const notes = run.caveats.filter((c) => c.kind === "note" || c.kind === "unequal").map((c) => c.text);
+		const unequal = run.caveats.filter((c) => c.kind === "unequal").map(({ text, metrics }) => ({ text, ...(metrics ? { metrics } : {}) }));
 		return {
 			id: run.id,
 			file: run.source.files[0],
@@ -54,6 +55,7 @@ export function dataset(info, runs) {
 			kind: run.design,
 			category: run.category,
 			tags: run.tags,
+			...(unequal.length ? { unequal } : {}),
 			...(tie ? { tieLine: tie.relative } : {}),
 			rounds: Math.max(0, ...run.results.map((r) => (r.sides ? r.rounds.length / 2 : r.rounds.length))),
 			interleaved: run.interleaved,
