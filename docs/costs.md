@@ -1,6 +1,6 @@
 # What the paid runs cost
 
-One line per rented-server run. Hours are per server. "Unknown" means nothing in the repository records it.
+One line per rented-server run of the [API benchmark](api-benchmark.md); the other projects' runs are not listed here. Hours are per server. "Unknown" means nothing in the repository records it.
 
 | Date (2026) | Provider | Servers | Hours | Approximate cost | Measured |
 |---|---|---|---|---|---|

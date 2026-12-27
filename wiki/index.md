@@ -1,6 +1,7 @@
 # bench-please wiki
 
-What each stack is tuned with, what was tried, and what it did, with the data behind it. Written to the
+What each stack in the [API benchmark](../docs/api-benchmark.md) is tuned with, what was tried, and what it did, with the data behind it.
+The other projects in this repo keep their notes in their own repos. Written to the
 [repo wiki conventions](https://github.com/keonik/skills/blob/main/skills/wiki/SKILL.md): claims are dated, and old ones are superseded rather than rewritten.
 
 ## Start here

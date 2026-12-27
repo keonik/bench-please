@@ -50,20 +50,20 @@ never made up. A ratio of two summaries is given the widest range the two allow.
 A reader arrives with a question, so runs are grouped by the question they answer and not by the repo they came from.
 Every run has exactly one category. The list is `CATEGORIES` in `scripts/format.js`:
 
-| id | Title | Question |
-|---|---|---|
-| `web-apis` | Web APIs | Which language serves a database API with the least CPU? |
-| `html-parsing` | HTML parsing | Which library parses HTML fastest? |
-| `diagram-rendering` | Diagram rendering | How quickly can a diagram be drawn from text? |
-| `coding-agents` | Coding agents | Which coding agent does a task with the least time, memory and tokens? |
-| `browser-testing` | Browser testing | Which tool runs browser tests fastest? |
-| `captcha-ocr` | Captcha and OCR accuracy | How often is a captcha or printed code read exactly right? |
-| `compilers-build` | Compilers and build times | Which builds faster and smaller, Blood or Rust? |
-
-`coding-agents` and `browser-testing` have no runs yet.
+<!-- generated: categories -->
+| id | Title | Question | Runs |
+|---|---|---|---|
+| `web-apis` | Web APIs | Which language serves a database API with the least CPU? | 33 |
+| `html-parsing` | HTML parsing | Which library parses HTML fastest? | 4 |
+| `diagram-rendering` | Diagram rendering | How quickly can a diagram be drawn from text? | 5 |
+| `coding-agents` | Coding agents | Which coding agent does a task with the least time, memory and tokens? | 0 |
+| `browser-testing` | Browser testing | Which tool runs browser tests fastest? | 0 |
+| `captcha-ocr` | Captcha and OCR accuracy | How often is a captcha or printed code read exactly right? | 1 |
+| `compilers-build` | Compilers and build times | Which builds faster and smaller, Blood or Rust? | 1 |
+<!-- /generated -->
 
 **Adding a category:** only when a run answers none of these questions. Add it to `CATEGORIES` with a title and a question
-in plain words, to the table above and to the schema, and give the importing project a default view for it. A new project,
+in plain words, and to the schema, and give the importing project a default view for it. A new project,
 library or language is never a reason on its own.
 
 Metric kinds are `speed`, `memory`, `accuracy`, `quality` (how good the output is, such as edge crossings or the share of 200

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { collect } from "./data.js";
+import { run as writeDocs } from "./docs.js";
 import "./view.js";
 import "./landing.js";
 
@@ -8,7 +9,7 @@ const View = globalThis.BenchView;
 const here = import.meta.dirname;
 const root = resolve(here, "../..");
 const USAGE = `usage:
-  bun scripts/results/build.js                                 rebuild docs/results/index.html
+  bun scripts/results/build.js                                 rebuild the page, runs/bench-please and the docs' generated tables
   bun scripts/results/build.js --check <spec.json>             validate a view and print its numbers and link
   bun scripts/results/build.js --landing <filters>             print the landing cards, e.g. --landing "language=rust&metric-kind=memory"
   bun scripts/results/build.js --view <spec.json> [-o <file>]  write a standalone page for one view`;
@@ -94,9 +95,12 @@ function main(args) {
 	if (!file) {
 		const out = options["-o"] ?? join(root, "docs/results/index.html");
 		writeFileSync(out, render(data, {}));
+		const docs = options["-o"] ? { changed: [], problems: [] } : writeDocs(root);
+		for (const problem of docs.problems) console.error(`error: ${problem}`);
 		const sets = [data, ...Object.values(data.projects)];
 		console.log(`wrote ${relative(process.cwd(), out)}: ${sets.length} projects, ${sets.reduce((n, d) => n + d.runs.length, 0)} runs, ${sets.reduce((n, d) => n + d.series.length, 0)} series`);
-		return 0;
+		if (docs.changed.length) console.log(`rewrote ${docs.changed.join(", ")}`);
+		return docs.problems.length ? 1 : 0;
 	}
 	let spec;
 	try {
