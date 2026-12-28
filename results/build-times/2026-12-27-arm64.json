@@ -1,0 +1,581 @@
+{
+	"machine": {
+		"cpu": "Apple M4 Max",
+		"cpus": 16,
+		"memory_bytes": 137438953472,
+		"os": "macOS 27.3.1",
+		"arch": "arm64"
+	},
+	"versions": {
+		"blood": "blood 0.0.23 (#d1b78d0b, store vintage #ce5d0f30)",
+		"clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+		"rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+		"cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+		"bench_please_commit": "e93678e4d68d179b627b7affa3e0baa497271b62",
+		"gateway_commit": "90f857cd6c0872c782d5f3c0390c2a0adb5c8133"
+	},
+	"commands": {
+		"bookshop-blood": "blood build shop.postgres.main --lto=full -o service",
+		"bookshop-rust-axum": "cargo +1.101.0 build --release --locked --offline --no-default-features --features postgres mimalloc --bin axum",
+		"bookshop-rust-axum-without-ntex": "cargo +1.101.0 build --release --locked --offline --no-default-features --features postgres mimalloc --bin axum",
+		"gateway-blood": "blood build gateway.main --lto=full -o service",
+		"gateway-rust": "cargo +1.101.0 build --release --locked --offline"
+	},
+	"started": "2026-12-28T03:10:13-05:00",
+	"load_at_start": [
+		2.48,
+		2.45,
+		2.74
+	],
+	"finished": "2026-12-28T03:17:46-05:00",
+	"load_at_end": [
+		3.83,
+		4.18,
+		3.55
+	],
+	"pauses": [
+		{
+			"from": "2026-12-28T02:59:52-05:00",
+			"to": "2026-12-28T03:10:13-05:00",
+			"seconds": 621,
+			"reason": "hourly window :55-:10"
+		},
+		{
+			"from": "2026-12-28T03:15:19-05:00",
+			"to": "2026-12-28T03:15:49-05:00",
+			"seconds": 30,
+			"reason": "load 6 or more"
+		},
+		{
+			"from": "2026-12-28T03:16:09-05:00",
+			"to": "2026-12-28T03:16:24-05:00",
+			"seconds": 15,
+			"reason": "load 6 or more"
+		}
+	],
+	"discarded": [],
+	"median_seconds": {
+		"bookshop-blood": {
+			"cold": 12.36,
+			"warm": 9.51,
+			"edit": 10.28
+		},
+		"bookshop-rust-axum": {
+			"cold": 20.07,
+			"warm": 6.81,
+			"edit": 6.77
+		},
+		"bookshop-rust-axum-without-ntex": {
+			"cold": 11.31,
+			"warm": 6.73,
+			"edit": 6.77
+		},
+		"gateway-blood": {
+			"cold": 3.59,
+			"warm": 2.61,
+			"edit": 2.8
+		},
+		"gateway-rust": {
+			"cold": 15.01,
+			"warm": 8.66,
+			"edit": 8.72
+		}
+	},
+	"runs": [
+		{
+			"program": "bookshop-blood",
+			"mode": "cold",
+			"round": 1,
+			"started": "2026-12-28T03:10:14-05:00",
+			"seconds": 12.36,
+			"load_start": 2.48,
+			"load_max": 5.81,
+			"other_cpu_percent_max": 133,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "warm",
+			"round": 1,
+			"started": "2026-12-28T03:10:26-05:00",
+			"seconds": 9.51,
+			"load_start": 5.07,
+			"load_max": 5.07,
+			"other_cpu_percent_max": 76,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "edit",
+			"round": 1,
+			"started": "2026-12-28T03:10:36-05:00",
+			"seconds": 10.27,
+			"load_start": 4.52,
+			"load_max": 4.52,
+			"other_cpu_percent_max": 135,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "cold",
+			"round": 1,
+			"started": "2026-12-28T03:10:46-05:00",
+			"seconds": 20.24,
+			"load_start": 4.3,
+			"load_max": 5.08,
+			"other_cpu_percent_max": 247,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "warm",
+			"round": 1,
+			"started": "2026-12-28T03:11:07-05:00",
+			"seconds": 6.85,
+			"load_start": 4.41,
+			"load_max": 4.41,
+			"other_cpu_percent_max": 119,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "edit",
+			"round": 1,
+			"started": "2026-12-28T03:11:14-05:00",
+			"seconds": 6.77,
+			"load_start": 4.21,
+			"load_max": 4.21,
+			"other_cpu_percent_max": 120,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "cold",
+			"round": 1,
+			"started": "2026-12-28T03:11:21-05:00",
+			"seconds": 11.31,
+			"load_start": 4.04,
+			"load_max": 4.04,
+			"other_cpu_percent_max": 120,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "warm",
+			"round": 1,
+			"started": "2026-12-28T03:11:32-05:00",
+			"seconds": 6.65,
+			"load_start": 3.58,
+			"load_max": 3.86,
+			"other_cpu_percent_max": 49,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "edit",
+			"round": 1,
+			"started": "2026-12-28T03:11:39-05:00",
+			"seconds": 6.8,
+			"load_start": 3.86,
+			"load_max": 4.19,
+			"other_cpu_percent_max": 97,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "cold",
+			"round": 1,
+			"started": "2026-12-28T03:11:46-05:00",
+			"seconds": 3.61,
+			"load_start": 4.09,
+			"load_max": 4.09,
+			"other_cpu_percent_max": 125,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "warm",
+			"round": 1,
+			"started": "2026-12-28T03:11:50-05:00",
+			"seconds": 2.71,
+			"load_start": 4.09,
+			"load_max": 4.09,
+			"other_cpu_percent_max": 108,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "edit",
+			"round": 1,
+			"started": "2026-12-28T03:11:53-05:00",
+			"seconds": 2.77,
+			"load_start": 3.93,
+			"load_max": 3.93,
+			"other_cpu_percent_max": 60,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "cold",
+			"round": 1,
+			"started": "2026-12-28T03:11:56-05:00",
+			"seconds": 15.01,
+			"load_start": 3.93,
+			"load_max": 3.93,
+			"other_cpu_percent_max": 81,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "warm",
+			"round": 1,
+			"started": "2026-12-28T03:12:11-05:00",
+			"seconds": 8.78,
+			"load_start": 3.3,
+			"load_max": 3.36,
+			"other_cpu_percent_max": 65,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "edit",
+			"round": 1,
+			"started": "2026-12-28T03:12:20-05:00",
+			"seconds": 8.74,
+			"load_start": 3.36,
+			"load_max": 3.36,
+			"other_cpu_percent_max": 165,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "cold",
+			"round": 2,
+			"started": "2026-12-28T03:12:29-05:00",
+			"seconds": 14.88,
+			"load_start": 3.16,
+			"load_max": 3.16,
+			"other_cpu_percent_max": 136,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "warm",
+			"round": 2,
+			"started": "2026-12-28T03:12:44-05:00",
+			"seconds": 8.64,
+			"load_start": 2.89,
+			"load_max": 3.3,
+			"other_cpu_percent_max": 88,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "edit",
+			"round": 2,
+			"started": "2026-12-28T03:12:53-05:00",
+			"seconds": 8.72,
+			"load_start": 3.27,
+			"load_max": 3.27,
+			"other_cpu_percent_max": 82,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "cold",
+			"round": 2,
+			"started": "2026-12-28T03:13:02-05:00",
+			"seconds": 3.59,
+			"load_start": 3.23,
+			"load_max": 3.23,
+			"other_cpu_percent_max": 90,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "warm",
+			"round": 2,
+			"started": "2026-12-28T03:13:06-05:00",
+			"seconds": 2.61,
+			"load_start": 3.23,
+			"load_max": 3.23,
+			"other_cpu_percent_max": 72,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "edit",
+			"round": 2,
+			"started": "2026-12-28T03:13:08-05:00",
+			"seconds": 2.8,
+			"load_start": 3.05,
+			"load_max": 3.05,
+			"other_cpu_percent_max": 47,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "cold",
+			"round": 2,
+			"started": "2026-12-28T03:13:11-05:00",
+			"seconds": 11.31,
+			"load_start": 3.21,
+			"load_max": 3.88,
+			"other_cpu_percent_max": 75,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "warm",
+			"round": 2,
+			"started": "2026-12-28T03:13:23-05:00",
+			"seconds": 6.79,
+			"load_start": 3.88,
+			"load_max": 3.88,
+			"other_cpu_percent_max": 106,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "edit",
+			"round": 2,
+			"started": "2026-12-28T03:13:30-05:00",
+			"seconds": 6.77,
+			"load_start": 3.73,
+			"load_max": 3.75,
+			"other_cpu_percent_max": 122,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "cold",
+			"round": 2,
+			"started": "2026-12-28T03:13:37-05:00",
+			"seconds": 19.88,
+			"load_start": 3.61,
+			"load_max": 4.34,
+			"other_cpu_percent_max": 98,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "warm",
+			"round": 2,
+			"started": "2026-12-28T03:13:57-05:00",
+			"seconds": 6.77,
+			"load_start": 4.23,
+			"load_max": 4.23,
+			"other_cpu_percent_max": 135,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "edit",
+			"round": 2,
+			"started": "2026-12-28T03:14:04-05:00",
+			"seconds": 6.79,
+			"load_start": 3.97,
+			"load_max": 3.97,
+			"other_cpu_percent_max": 84,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "cold",
+			"round": 2,
+			"started": "2026-12-28T03:14:11-05:00",
+			"seconds": 12.41,
+			"load_start": 3.81,
+			"load_max": 5.19,
+			"other_cpu_percent_max": 97,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "warm",
+			"round": 2,
+			"started": "2026-12-28T03:14:24-05:00",
+			"seconds": 9.47,
+			"load_start": 4.7,
+			"load_max": 4.7,
+			"other_cpu_percent_max": 97,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "edit",
+			"round": 2,
+			"started": "2026-12-28T03:14:33-05:00",
+			"seconds": 10.28,
+			"load_start": 4.21,
+			"load_max": 4.21,
+			"other_cpu_percent_max": 103,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "cold",
+			"round": 3,
+			"started": "2026-12-28T03:14:44-05:00",
+			"seconds": 12.25,
+			"load_start": 3.79,
+			"load_max": 5.17,
+			"other_cpu_percent_max": 117,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "warm",
+			"round": 3,
+			"started": "2026-12-28T03:14:56-05:00",
+			"seconds": 9.68,
+			"load_start": 4.92,
+			"load_max": 4.92,
+			"other_cpu_percent_max": 94,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-blood",
+			"mode": "edit",
+			"round": 3,
+			"started": "2026-12-28T03:15:06-05:00",
+			"seconds": 12.16,
+			"load_start": 4.31,
+			"load_max": 6.76,
+			"other_cpu_percent_max": 1013,
+			"binary_bytes": 2187604
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "cold",
+			"round": 3,
+			"started": "2026-12-28T03:15:49-05:00",
+			"seconds": 20.07,
+			"load_start": 5.99,
+			"load_max": 7.11,
+			"other_cpu_percent_max": 262,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "warm",
+			"round": 3,
+			"started": "2026-12-28T03:16:24-05:00",
+			"seconds": 6.81,
+			"load_start": 5.86,
+			"load_max": 5.86,
+			"other_cpu_percent_max": 128,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum",
+			"mode": "edit",
+			"round": 3,
+			"started": "2026-12-28T03:16:31-05:00",
+			"seconds": 6.77,
+			"load_start": 5.47,
+			"load_max": 5.47,
+			"other_cpu_percent_max": 76,
+			"binary_bytes": 1317520
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "cold",
+			"round": 3,
+			"started": "2026-12-28T03:16:38-05:00",
+			"seconds": 11.32,
+			"load_start": 5.1,
+			"load_max": 5.33,
+			"other_cpu_percent_max": 146,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "warm",
+			"round": 3,
+			"started": "2026-12-28T03:16:50-05:00",
+			"seconds": 6.73,
+			"load_start": 5.15,
+			"load_max": 5.15,
+			"other_cpu_percent_max": 92,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "bookshop-rust-axum-without-ntex",
+			"mode": "edit",
+			"round": 3,
+			"started": "2026-12-28T03:16:57-05:00",
+			"seconds": 6.67,
+			"load_start": 4.67,
+			"load_max": 4.67,
+			"other_cpu_percent_max": 101,
+			"binary_bytes": 1317536
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "cold",
+			"round": 3,
+			"started": "2026-12-28T03:17:04-05:00",
+			"seconds": 3.59,
+			"load_start": 4.46,
+			"load_max": 4.46,
+			"other_cpu_percent_max": 125,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "warm",
+			"round": 3,
+			"started": "2026-12-28T03:17:08-05:00",
+			"seconds": 2.61,
+			"load_start": 4.66,
+			"load_max": 4.66,
+			"other_cpu_percent_max": 58,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-blood",
+			"mode": "edit",
+			"round": 3,
+			"started": "2026-12-28T03:17:10-05:00",
+			"seconds": 2.84,
+			"load_start": 4.66,
+			"load_max": 4.85,
+			"other_cpu_percent_max": 201,
+			"binary_bytes": 683156
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "cold",
+			"round": 3,
+			"started": "2026-12-28T03:17:13-05:00",
+			"seconds": 15.03,
+			"load_start": 4.85,
+			"load_max": 4.85,
+			"other_cpu_percent_max": 104,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "warm",
+			"round": 3,
+			"started": "2026-12-28T03:17:29-05:00",
+			"seconds": 8.66,
+			"load_start": 4.36,
+			"load_max": 4.36,
+			"other_cpu_percent_max": 93,
+			"binary_bytes": 2166000
+		},
+		{
+			"program": "gateway-rust",
+			"mode": "edit",
+			"round": 3,
+			"started": "2026-12-28T03:17:37-05:00",
+			"seconds": 8.72,
+			"load_start": 4.08,
+			"load_max": 4.08,
+			"other_cpu_percent_max": 151,
+			"binary_bytes": 2166000
+		}
+	]
+}
