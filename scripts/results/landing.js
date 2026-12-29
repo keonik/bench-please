@@ -76,12 +76,12 @@
 			name: named(data, best),
 			run: data.runs[best.run].id,
 			metricId: result.spec.metric,
-			version: best.version,
+			version: View.versionName(data, best.version),
 			value: show(best),
 			metric: label,
 			case: `${panel.suite} · ${panel.case}`,
 			tied: tied.map((p) => named(data, p)),
-			next: next ? { name: named(data, next), value: show(next), version: next.version } : null,
+			next: next ? { name: named(data, next), value: show(next), version: View.versionName(data, next.version) } : null,
 			date: newest.slice(0, 10),
 		};
 	}

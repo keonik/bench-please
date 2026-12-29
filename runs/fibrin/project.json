@@ -1,7 +1,15 @@
 {
 	"project": "fibrin",
-	"title": "Fibrin: HTML parsers",
-	"repo": "keonik/fibrin",
+	"title": "aloha-html: HTML parsers",
+	"repo": "keonik/aloha-html",
+	"formerRepo": "keonik/fibrin",
+	"names": {
+		"fibrin": "aloha-html",
+		"fibrin-pgo": "aloha-html-pgo",
+		"fibrin-scalar": "aloha-html-scalar",
+		"fibrin-new-blood": "aloha-html-new-blood"
+	},
+	"note": "aloha-html was called Marrow, then Fibrin. Its run files and links keep the id fibrin.",
 	"applyTieLine": true,
 	"preferred": [
 		"mb_per_s",
@@ -10,7 +18,7 @@
 	],
 	"categories": {
 		"html-parsing": {
-			"caveat": "22 hand-picked pages (random Common Crawl corpus coming); Fibrin is zero-copy, much of its lead.",
+			"caveat": "22 hand-picked pages (random Common Crawl corpus coming); aloha-html is zero-copy, much of its lead.",
 			"views": {
 				"speed": {
 					"metric": "mb_per_s",

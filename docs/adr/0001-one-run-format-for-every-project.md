@@ -118,5 +118,5 @@ unversioned directory are not imported until the owner says to publish them.
 
 - **Keep each project's own files and teach the page every format.** Each new benchmark would change the page.
 - **A database or a service.** The data is small, changes a few times a week, and git already gives history and review.
-- **Store every iteration.** Fibrin records each parse, several megabytes a run. A round is one process, which is the unit
+- **Store every iteration.** aloha-html records each parse, several megabytes a run. A round is one process, which is the unit
   that varies, so its median is stored and `source` names the file with the rest.

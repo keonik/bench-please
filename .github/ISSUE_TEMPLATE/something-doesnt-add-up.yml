@@ -6,7 +6,7 @@ body:
     id: result
     attributes:
       label: The result
-      description: Which project (API benchmark, Fibrin, eel, tiny-captcha-reader), which version and case, and the number shown. A link to the line or chart is ideal.
+      description: Which project (API benchmark, aloha-html, eel, tiny-captcha-reader), which version and case, and the number shown. A link to the line or chart is ideal.
     validations:
       required: true
   - type: textarea

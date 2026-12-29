@@ -39,7 +39,7 @@ export function summary(result) {
 			}
 			continue;
 		}
-		const sorted = spec.statistic === "cv" ? ", sorted by spread (cv)" : panel.against ? `, × ${View.ratioName(spec, panel)}` : "";
+		const sorted = spec.statistic === "cv" ? ", sorted by spread (cv)" : panel.against ? `, × ${View.ratioName(spec, panel, result.data)}` : "";
 		lines.push(`\n${panel.environment} · ${panel.suite} · ${panel.case} · ${metrics[spec.metric].label} (${metrics[spec.metric].unit})${sorted}`);
 		for (const p of panel.rows) {
 			const ratio = p.ratio ? `  ×${(p.median / p.ratio.base.median).toFixed(2)} (rounds ${Math.min(...p.ratio.rounds).toFixed(2)}-${Math.max(...p.ratio.rounds).toFixed(2)})${p.ratio.crossSession ? " other session" : ""}${View.isTie(spec, p) ? " tie" : ""}` : "";

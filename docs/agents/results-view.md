@@ -35,7 +35,7 @@ A view reads one project, set by `project`. `bench-please` is the default, and e
 |---|---|---|
 | `bench-please` | `postgres`, `sqlite` | bench-please: one bookshop API per language |
 | `eel` | `blood-vs-eel`, `crossings`, `er-cold`, `gallery`, `layout`, `schema-generators` | eel: diagrams against Mermaid, and a Blood port against eel |
-| `fibrin` | `blood-parsers`, `parsers`, `toolchains` | Fibrin: HTML parsers |
+| `fibrin` | `blood-parsers`, `parsers`, `toolchains` | aloha-html: HTML parsers |
 | `tiny-captcha-reader` | `demo` | tiny-captcha-reader: generated demo captchas |
 <!-- /generated -->
 
@@ -116,7 +116,7 @@ Each file in [`docs/results/views/`](../results/views/) passes the check.
 | Does Bun beat Go on the servers? | [bun-vs-go-servers](../results/views/bun-vs-go-servers.json) | Same-session comparison |
 | What does each cost in CPU and memory? | [memory-against-cpu](../results/views/memory-against-cpu.json) | Scatter, one point per implementation |
 | How much memory does each hold, per route? | [memory-under-load](../results/views/memory-under-load.json) | One panel per route |
-| Did Fibrin get faster between versions? | [fibrin-over-versions](../results/views/fibrin-over-versions.json) | Trend over two versions |
+| Did aloha-html get faster between versions? | [fibrin-over-versions](../results/views/fibrin-over-versions.json) | Trend over two versions |
 | How much faster is eel than Mermaid? | [eel-vs-mermaid](../results/views/eel-vs-mermaid.json) | Ratios from a source that kept only a spread |
 | Is a Blood port faster than eel? | [blood-vs-rust-diagrams](../results/views/blood-vs-rust-diagrams.json) | Ratio, with the source's caveats |
 | How accurate is the demo captcha reader? | [captcha-demo-accuracy](../results/views/captcha-demo-accuracy.json) | Intervals rather than rounds |

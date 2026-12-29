@@ -16,14 +16,15 @@ Published server numbers come only from the owner's runs. [CONTRIBUTING.md](../C
 Clone its public repo and run its importer, which only reads the clone, then rebuild:
 
 ```sh
-bun scripts/import/fibrin.js <clone of keonik/fibrin>
+bun scripts/import/fibrin.js <clone of keonik/aloha-html>
 bun scripts/import/eel.js <clone of keonik/eel>
 bun scripts/import/tiny-captcha-reader.js <clone of keonik/tiny-captcha-reader>
 bun scripts/results/build.js
 ```
 
-Each importer reads particular files. A Fibrin run is picked up from `bench/results/<date>-v<version>.json` in its repo, with versions read from `bench/RESULTS.md` at that commit, and `unrecorded` means that report does not name one. For the others, the paths are at the top of the importer.
+Each importer reads particular files. An aloha-html run is picked up from `bench/results/<date>-v<version>.json` in its repo, with versions read from `bench/RESULTS.md` at that commit, and `unrecorded` means that report does not name one. For the others, the paths are at the top of the importer.
 A run with a new suite or file name may need a change to the importer.
+aloha-html was called Marrow, then Fibrin. Its project id, run folder, importer and view names stay `fibrin`, so that old links keep working.
 
 ## A new project
 

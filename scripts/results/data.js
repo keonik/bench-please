@@ -35,7 +35,7 @@ export function dataset(info, runs) {
 		for (const [subject, { language, runtime, kind, label }] of Object.entries(run.subjects)) {
 			if (subject.includes(".")) continue;
 			implementations[subject] ??= { language, runtime, kind, labels: {} };
-			implementations[subject].labels[run.suite] = label ?? subject;
+			implementations[subject].labels[run.suite] = info.names?.[subject] ?? label ?? subject;
 		}
 		for (const [id, metric] of Object.entries(run.metrics)) if (!metric.hidden) metrics[id] ??= viewMetric(metric);
 		for (const result of run.results) series.push(...points(run, index, result));
@@ -44,7 +44,7 @@ export function dataset(info, runs) {
 		const builds = info.applyTieLine
 			? Object.fromEntries(Object.entries(run.subjects).flatMap(([id, s]) => (s.version ? [[id, s.version]] : [])))
 			: run.builds ?? {};
-		const notes = run.caveats.filter((c) => c.kind === "note" || c.kind === "unequal").map((c) => c.text);
+		const notes = [...(info.note ? [info.note] : []), ...run.caveats.filter((c) => c.kind === "note" || c.kind === "unequal").map((c) => c.text)];
 		const unequal = run.caveats.filter((c) => c.kind === "unequal").map(({ text, metrics }) => ({ text, ...(metrics ? { metrics } : {}) }));
 		return {
 			id: run.id,
@@ -68,7 +68,7 @@ export function dataset(info, runs) {
 			...(run.dirty ? { dirty: true } : {}),
 			...(run.superseded ? { superseded: true } : {}),
 			...(run.note ? { note: run.note } : {}),
-			...(info.applyTieLine ? { repo: run.source.repo, ...(tie ? { tie: tie.relative } : {}), notes } : {}),
+			...(info.applyTieLine ? { repo: run.source.repo === info.formerRepo ? info.repo : run.source.repo, ...(tie ? { tie: tie.relative } : {}), notes } : {}),
 		};
 	});
 	const suites = unique(rows.map((r) => r.database));
@@ -77,6 +77,7 @@ export function dataset(info, runs) {
 		project: info.project,
 		title: info.title,
 		repo: info.repo,
+		...(info.names ? { names: info.names } : {}),
 		runs: rows,
 		implementations,
 		annotations: info.annotations ?? [],
