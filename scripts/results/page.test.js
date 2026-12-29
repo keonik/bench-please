@@ -182,7 +182,9 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		await pick("fibrin");
 		expect(await page.evaluate(metric)).toBe("mb_per_s");
 		expect(await page.evaluate("document.querySelector('#panels h2').textContent")).toContain("parsers · corpus");
-		expect(await page.evaluate("document.querySelector('#panels a, #panels td a').href")).toContain("keonik/fibrin/commit/");
+		expect(await page.evaluate("document.querySelector('#panels a, #panels td a').href")).toContain("keonik/aloha-html/commit/");
+		expect(await page.evaluate("document.querySelector('[data-path=project]').selectedOptions[0].textContent")).toBe("aloha-html");
+		expect(await page.evaluate("[document.querySelector('#panels svg').textContent, document.querySelector('#controls').textContent].join().includes('fibrin')")).toBe(false);
 		await pick("bench-please");
 		expect(await page.evaluate(metric)).toBe("app_cpu_us");
 		expect(await page.evaluate(rows)).toBeGreaterThan(5);

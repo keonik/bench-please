@@ -28,14 +28,17 @@
 
 	const environmentName = (environment) => data.machines?.[environment] ?? { server: "server (Hetzner)", laptop: "laptop" }[environment];
 	const metricNames = () => Object.keys(View.metricsOf(data));
+	const name = (id) => View.nameOf(data, id);
+	const version = (p) => View.versionName(data, p.version);
+	const projectName = (project) => View.nameOf(View.datasetFor(root, project), project);
 	let controls = [];
 	const controlsFor = (versions, languages, implementations) => [
-		{ path: "project", label: "Project", options: View.projectsOf(root) },
+		{ path: "project", label: "Project", options: View.projectsOf(root), text: projectName },
 		{ path: "chart", label: "Chart", options: View.CHARTS },
 		{ path: "metric", label: "Metric", options: metricNames(), text: (m) => View.metricsOf(data)[m].label },
 		{ path: "yMetric", label: "Up", options: metricNames(), text: (m) => View.metricsOf(data)[m].label, only: () => spec.chart === "scatter" },
 		{ path: "statistic", label: "Draw", options: View.STATISTICS, text: (s) => (s === "cv" ? "spread (CV)" : "median") },
-		{ path: "baseline", label: "Baseline", options: ["", ...implementations], text: (v) => v || "none" },
+		{ path: "baseline", label: "Baseline", options: ["", ...implementations], text: (v) => (v ? name(v) : "none") },
 		{ group: "Environment", items: [
 			{ path: "filters.environments", checks: View.ENVIRONMENTS, text: environmentName },
 			{ path: "filters.splitEnvironments", label: "Draw both as separate panels", check: true },
@@ -44,10 +47,10 @@
 			{ path: "filters.suites", checks: View.suitesOf(data), hint: data.suites ? "None ticked means all." : null },
 			{ path: "filters.cases", checks: View.casesOf(data), hint: data.cases ? "None ticked means all." : null },
 		] },
-		{ group: "Implementations", items: [{ path: "filters.implementations", checks: implementations, hint: "None ticked means all." }] },
+		{ group: "Implementations", items: [{ path: "filters.implementations", checks: implementations, text: name, hint: "None ticked means all." }] },
 		{ group: "Language and kind", items: [{ path: "filters.languages", checks: languages, hint: "None ticked means all." }, { path: "filters.kinds", checks: View.KINDS }] },
 		{ group: "Category", items: [{ path: "filters.categories", checks: View.categoriesOf(data), hint: "None ticked means all." }] },
-		{ group: "Versions", items: [{ path: "filters.versions", checks: versions, hint: "None ticked means all." }] },
+		{ group: "Versions", items: [{ path: "filters.versions", checks: versions, text: (v) => View.versionName(data, v), hint: "None ticked means all." }] },
 		{ group: "Dates and runs", items: [
 			{ path: "filters.from", label: "From", date: true },
 			{ path: "filters.to", label: "To", date: true },
@@ -60,7 +63,7 @@
 			{ path: "noise.band", label: "Spread band", options: View.BANDS, text: (b) => (b === "iqr" ? "middle half (IQR)" : "min to max") },
 		] },
 		{ group: "Highlight and notes", items: [
-			{ path: "highlight", checks: implementations },
+			{ path: "highlight", checks: implementations, text: name },
 			{ path: "marks.harness", label: "Mark harness changes", check: true },
 			{ path: "marks.versions", label: "Mark version bumps", check: true },
 			{ path: "annotations", label: "Notes, one per line: 2026-12-23 | text", notes: true },
@@ -154,7 +157,7 @@
 	};
 	const what = (panel) => {
 		if (spec.statistic === "cv") return `${metric(spec.metric).label}, spread (CV)`;
-		if (panel.against) return `${metric(spec.metric).label}, × ${View.ratioName(spec, panel)}`;
+		if (panel.against) return `${metric(spec.metric).label}, × ${View.ratioName(spec, panel, data)}`;
 		return `${metric(spec.metric).label}${unit() ? ` (${unit()})` : ""}`;
 	};
 	const showUp = (value) => View.format(spec.yMetric, value, data);
@@ -162,9 +165,9 @@
 	const titled = (id) => `${metric(id).label}${metric(id).unit ? ` (${metric(id).unit})` : ""}`;
 	const label = (p) => {
 		const [base, experiment] = p.impl.split(".");
-		return experiment ? `${base} + ${experiment}` : p.impl;
+		return experiment ? `${name(base)} + ${experiment}` : name(p.impl);
 	};
-	const longLabel = (p) => data.implementations[p.impl.split(".")[0]].labels[p.suite] ?? p.impl;
+	const longLabel = (p) => data.implementations[p.impl.split(".")[0]].labels[p.suite] ?? name(p.impl);
 	const runTime = (run) => data.runs[run].time.slice(5).replace("T", " ");
 	const day = (run) => data.runs[run].time.slice(5, 10);
 	const highlighted = (p) => spec.highlight.includes(p.impl) || spec.highlight.includes(p.impl.split(".")[0]);
@@ -178,10 +181,10 @@
 			el("div", {}, `${show(p.median)} ${unit()} median · ${show(p.min)}–${show(p.max)} · IQR ${show(p.q1)}–${show(p.q3)} · CV ${cv(p)}`),
 			p.y ? el("div", {}, `${metric(spec.yMetric).label}: ${showUp(p.y.median)} ${unitUp()} median · ${showUp(p.y.min)}–${showUp(p.y.max)} · ${p.y.n} rounds`) : null,
 			p.failed ? el("div", { class: "error" }, "Failed in this run: see the notes under the chart.") : null,
-			el("div", {}, `${p.version} · ${p.n} rounds · ${environmentName(p.environment)} · ${p.suite} ${p.case}`),
+			el("div", {}, `${version(p)} · ${p.n} rounds · ${environmentName(p.environment)} · ${p.suite} ${p.case}`),
 			el("div", {}, `${run.time.replace("T", " ")} · commit `, commitLink(run), run.interleaved ? "" : " · not interleaved", run.superseded ? " · superseded" : "", run.reconstructed ? " · metadata reconstructed from git" : ""),
 		];
-		if (p.ratio) lines.push(el("div", {}, `${ratioValue(p)} of ${p.base ? "its own base" : spec.baseline}${p.ratio.crossSession ? ` (other session, ${day(p.ratio.baseRun)})` : ""}`));
+		if (p.ratio) lines.push(el("div", {}, `${ratioValue(p)} of ${p.base ? "its own base" : name(spec.baseline)}${p.ratio.crossSession ? ` (other session, ${day(p.ratio.baseRun)})` : ""}`));
 		if (run.note) lines.push(el("div", {}, run.note));
 		return lines.filter(Boolean);
 	}
@@ -204,7 +207,7 @@
 	function hover(p, ...marks) {
 		const node = el("svg:g", {
 			class: "hit", role: "button", tabindex: -1,
-			"aria-label": `${label(p)}, ${show(p.median)} ${unit()}${p.y ? `, ${showUp(p.y.median)} ${unitUp()}` : ""}${p.failed ? ", failed" : ""}${p.ratio ? `, ${ratioValue(p)}` : ""}, ${data.runs[p.run].time.replace("T", " ")}, ${p.version}`,
+			"aria-label": `${label(p)}, ${show(p.median)} ${unit()}${p.y ? `, ${showUp(p.y.median)} ${unitUp()}` : ""}${p.failed ? ", failed" : ""}${p.ratio ? `, ${ratioValue(p)}` : ""}, ${data.runs[p.run].time.replace("T", " ")}, ${version(p)}`,
 		}, marks);
 		const open = (e) => { if (!pinned) tip(node, e, p); };
 		const close = () => { if (!pinned) $("tooltip").hidden = true; };
@@ -388,7 +391,7 @@
 			if (spec.statistic === "cv") value = `CV ${cv(p)}`;
 			if (ratio) value = `${ratioValue(p)}${tie ? " tie" : ""}${p.ratio.crossSession ? (narrow ? " other" : " other session") : ""}`;
 			const nameClass = strong ? "name strong" : "name";
-			const meta = `${p.failed ? "FAILED · " : ""}${day(p.run)} · ${p.version}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
+			const meta = `${p.failed ? "FAILED · " : ""}${day(p.run)} · ${version(p)}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
 			if (narrow) svg.append(text(0, top + 12, label(p), { class: nameClass }), text(0, top + 26, meta, { class: "meta" }), text(width, top + 12, value, { "text-anchor": "end", class: nameClass }));
 			else svg.append(text(left - 12, top + 13, label(p), { "text-anchor": "end", class: nameClass }), text(left - 12, top + 26, meta, { "text-anchor": "end", class: "meta" }), text(width - right + 10, y + 4, value, { class: nameClass }));
 			const { value: center, low: from, high: to } = View.drawn(spec, p);
@@ -406,7 +409,7 @@
 		roving(svg);
 		if (!ratio) return [svg];
 		const better = metric(spec.metric).better;
-		return [el("p", { class: "hint" }, `×1 is ${View.ratioName(spec, panel)}; ${better} is better. Blue is better, red is worse, grey is a range that includes ×1: a tie. Hollow marks compare different sessions, or come from a run that was not interleaved.`), svg];
+		return [el("p", { class: "hint" }, `×1 is ${View.ratioName(spec, panel, data)}; ${better} is better. Blue is better, red is worse, grey is a range that includes ×1: a tie. Hollow marks compare different sessions, or come from a run that was not interleaved.`), svg];
 	}
 
 	function scatterChart(panel, width) {
@@ -449,14 +452,14 @@
 	function scatterTable(panel) {
 		const head = ["Implementation", `${metric(spec.metric).label} (${unit()})`, "min–max", `${metric(spec.yMetric).label} (${unitUp()})`, "min–max", "rounds", "version", "session", "commit"];
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
-			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), `${show(p.min)}–${show(p.max)}`, showUp(p.y.median), `${showUp(p.y.min)}–${showUp(p.y.max)}`, `${p.n}, ${p.y.n}`, p.version, runTime(p.run), commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
+			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), `${show(p.min)}–${show(p.max)}`, showUp(p.y.median), `${showUp(p.y.min)}–${showUp(p.y.max)}`, `${p.n}, ${p.y.n}`, version(p), runTime(p.run), commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
 		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.suite} ${panel.case}` },
 			el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body)));
 	}
 
 	function missing(panel) {
 		return [
-			panel.unmeasured.length ? el("p", { class: "hint unmeasured" }, `Not measured, which is not zero: ${panel.unmeasured.join(", ")}.`) : null,
+			panel.unmeasured.length ? el("p", { class: "hint unmeasured" }, `Not measured, which is not zero: ${View.namesOf(data, panel.unmeasured)}.`) : null,
 			panel.failures.length ? el("ul", { class: "error failures" }, panel.failures.map((f) => el("li", {}, View.failureText(data, f)))) : null,
 		];
 	}
@@ -467,7 +470,7 @@
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
 			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), show(p.min), show(p.max), cv(p), String(p.n),
 				...(ratio ? [p.ratio ? `${ratioValue(p)}${p.ratio.crossSession ? " *" : ""}` : "–"] : []),
-				p.version, runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
+				version(p), runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
 		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.suite} ${panel.case}` },
 			el("table", {}, el("thead", {}, el("tr", {}, head.map((h) => el("th", {}, h)))), el("tbody", {}, body)));
 	}
@@ -534,7 +537,7 @@
 				find(Object.fromEntries(next));
 				document.querySelector(`[data-filter="${key}"]`).focus();
 			},
-		}, ["", ...found.options[key]].map((value) => el("option", { value, selected: (filters[key] ?? "") === value }, value ? (key === "category" ? categoryTitle(value) : value) : "all"))));
+		}, ["", ...found.options[key]].map((value) => el("option", { value, selected: (filters[key] ?? "") === value }, value ? (key === "category" ? categoryTitle(value) : key === "project" ? projectName(value) : value) : "all"))));
 		$("title").textContent = "What do you want to compare?";
 		$("answer").textContent = "";
 		document.title = "bench-please results";

@@ -140,7 +140,7 @@ function headlines(world, from) {
 		const category = `[${card.title}](${PAGES}#category=${card.category})`;
 		if (!card.entries.length) return [[category, card.question, "No results here yet.", ""]];
 		return card.entries.map((e) => {
-			const project = `[${e.project}](${relative(from, `runs/${e.project}`)})`;
+			const project = `[${View.nameOf(View.datasetFor(data, e.project), e.project)}](${relative(from, `runs/${e.project}`)})`;
 			if (!e.headline) return [category, card.question, `No fair comparison yet. ${cell(e.reason)}`, project];
 			const measured = `[${cell(View.sentence(e.headline))}](${PAGES}${e.href}) ${cell(e.headline.case)}, ${cell(View.versionsShown(e.headline))}, ${day(e.headline.date)}. *${cell(e.caveat)}*`;
 			return [category, card.question, measured, project];

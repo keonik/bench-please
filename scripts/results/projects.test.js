@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DIRECTORY, problems, readProjects, serialize } from "../format.js";
 import { importRuns, sourceFiles } from "../import/bench-please.js";
+import { importRuns as importParser, PROJECT as PARSER } from "../import/fibrin.js";
 import { importRuns as importCaptcha } from "../import/tiny-captcha-reader.js";
 import { source } from "../import/source.js";
 import { collect, dataset } from "./data.js";
@@ -157,8 +158,8 @@ describe("finding results", () => {
 
 	test("the HTML parsing card names its corpus, its version and the zero-copy caveat", () => {
 		const [{ headline, caveat }] = all.cards.find((c) => c.category === "html-parsing").entries;
-		expect([headline.version, caveat.includes("22 hand-picked pages"), caveat.includes("zero-copy")]).toEqual(["fibrin 0.1.1", true, true]);
-		expect(View.landing(data, { language: "blood" }).cards.find((c) => c.category === "html-parsing").entries[0].headline.name).toBe("fibrin");
+		expect([headline.version, caveat.includes("22 hand-picked pages"), caveat.includes("zero-copy")]).toEqual(["aloha-html 0.1.1", true, true]);
+		expect(View.landing(data, { language: "blood" }).cards.find((c) => c.category === "html-parsing").entries[0].headline.name).toBe("aloha-html");
 	});
 
 	test("a language filter changes the headline and drops categories without that language", () => {
@@ -168,6 +169,32 @@ describe("finding results", () => {
 
 	test("an unknown filter value is named with the valid ones", () => {
 		expect(View.landing(data, { language: "cobol" }).errors.join()).toContain('Unknown language "cobol". Valid values: ');
+	});
+});
+
+describe("importing the parser repo across its renames", () => {
+	const imported = (packageName, engine) => {
+		const directory = mkdtempSync(join(tmpdir(), "parser-"));
+		const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: directory });
+		mkdirSync(join(directory, "bench/results"), { recursive: true });
+		writeFileSync(join(directory, "package.blood"), `Package {\n    name: "${packageName}"\n}\n`);
+		writeFileSync(join(directory, "bench/RESULTS.md"), "lexbor 3.0.0, Blood 0.0.23\n");
+		const parse = { [engine]: [[1000, 1000, 1000]], [`${engine}-pgo`]: [[900, 900, 900]] };
+		writeFileSync(join(directory, "bench/results/2026-12-30-v0.4.0.json"), JSON.stringify({ pages: { spec: { bytes: 100, parse } } }));
+		git("init", "-q");
+		git("add", ".");
+		git("commit", "-qm", "results");
+		const [run] = importParser(source(directory, PARSER.repo));
+		rmSync(directory, { recursive: true, force: true });
+		return [run.source.repo, Object.keys(run.subjects), run.subjects.fibrin.version, run.caveats[0].text];
+	};
+
+	test.each([["marrow", "marrow"], ["fibrin", "fibrin"]])("a commit of the %s package keeps the ids and the repo it was recorded under", (packageName, engine) => {
+		expect(imported(packageName, engine)).toEqual(["keonik/fibrin", ["fibrin", "fibrin-pgo"], "0.4.0", "Fibrin was called Marrow until v0.2.0. Fibrin builds use Blood 0.0.23."]);
+	});
+
+	test("a commit after the rename to aloha reads the new engine names into the same ids", () => {
+		expect(imported("aloha", "aloha")).toEqual(["keonik/aloha-html", ["fibrin", "fibrin-pgo"], "0.4.0", "aloha-html builds use Blood 0.0.23."]);
 	});
 });
 
@@ -189,7 +216,14 @@ describe("views of any project", () => {
 	test("a project trends over its versions and marks each bump", () => {
 		const [panel] = of({ project: "fibrin", chart: "trend", filters: { implementations: ["fibrin"], to: "2026-12-26" } }).panels;
 		expect([panel.chart, panel.rows.map((p) => p.version)]).toEqual(["trend", ["fibrin 0.1.0", "fibrin 0.1.1"]]);
-		expect(panel.marks.map((m) => m.text)).toContain("fibrin 0.1.0 → 0.1.1");
+		expect(panel.marks.map((m) => m.text)).toContain("aloha-html 0.1.0 → 0.1.1");
+	});
+
+	test("the parser is shown as aloha-html while its ids stay fibrin, so old links still select it", () => {
+		const result = of({ project: "fibrin", filters: { implementations: ["fibrin"], versions: ["fibrin 0.1.1"] } });
+		expect([result.errors, result.panels[0].rows.map((p) => p.impl)]).toEqual([[], ["fibrin"]]);
+		expect([View.nameOf(result.data, "fibrin"), View.versionName(result.data, "fibrin 0.1.1"), View.versionName(result.data, "lexbor 3.0.0")]).toEqual(["aloha-html", "aloha-html 0.1.1", "lexbor 3.0.0"]);
+		expect(result.warnings.join()).toContain("aloha-html was called Marrow, then Fibrin.");
 	});
 
 	test("noise filters apply to an imported project", () => {

@@ -121,6 +121,10 @@ globalThis.BenchView = (() => {
 		return { ...given, filters };
 	}
 
+	const nameOf = (data, id) => data.names?.[id] ?? id;
+	const namesOf = (data, ids) => ids.map((id) => nameOf(data, id)).join(", ");
+	const versionName = (data, version) => version.replace(/^\S+/, (runtime) => nameOf(data, runtime));
+
 	const versionOf = (data, run, impl) => {
 		const runtime = data.implementations[impl.split(".")[0]].runtime;
 		return `${runtime} ${data.runs[run].builds?.[impl] ?? data.runs[run].versions[runtime] ?? "unrecorded"}`;
@@ -313,17 +317,17 @@ globalThis.BenchView = (() => {
 
 	const failureText = (data, f) => {
 		const what = { oom_kills: "was killed at the memory limit", limit_hits: "hit the memory limit", exited: "exited", failed: `failed${f.text ? `: ${f.text}` : ""}` }[f.reason];
-		return `${f.impl} ${what} (${f.route}, ${data.runs[f.run].id})`;
+		return `${nameOf(data, f.impl)} ${what} (${f.route}, ${data.runs[f.run].id})`;
 	};
 
 	function annotate(spec, data, panel, metrics, result) {
 		const where = `${panel.environment} ${panel.suite} ${panel.case}`;
 		panel.unmeasured = [...new Set(metrics.flatMap((metric) => unmeasured(spec, data, metric, panel.environment, panel.suite)))].sort();
-		if (panel.unmeasured.length) result.warnings.push(`${where}: not measured (not zero): ${panel.unmeasured.join(", ")}.`);
+		if (panel.unmeasured.length) result.warnings.push(`${where}: not measured (not zero): ${namesOf(data, panel.unmeasured)}.`);
 		panel.failures = failuresIn(spec, data, panel.environment, panel.suite, panel.case);
 		for (const failure of panel.failures) result.warnings.push(`${where}: ${failureText(data, failure)}.`);
 		const single = panel.rows.filter((p) => data.runs[p.run].notes && !p.summary && p.n === 1).map((p) => p.impl);
-		if (single.length) result.warnings.push(`${where}: one value recorded, so no spread and a tie cannot be ruled out: ${unique(single).sort().join(", ")}.`);
+		if (single.length) result.warnings.push(`${where}: one value recorded, so no spread and a tie cannot be ruled out: ${namesOf(data, unique(single).sort())}.`);
 		panel.rows = panel.rows.map((p) => (panel.failures.some((f) => f.run === p.run && f.impl === p.impl) ? { ...p, failed: true } : p));
 	}
 
@@ -390,7 +394,7 @@ globalThis.BenchView = (() => {
 					if (before && before !== p.version && !changes.some((c) => c.startsWith(`${before} →`))) changes.push(`${before} → ${p.version.slice(runtime.length + 1)}`);
 					seen.set(runtime, p.version);
 				}
-				if (changes.length) marks.push({ date: data.runs[run].time, text: changes.join(", "), type: "version" });
+				if (changes.length) marks.push({ date: data.runs[run].time, text: changes.map((change) => versionName(data, change)).join(", "), type: "version" });
 			}
 		}
 		const first = runs.length ? data.runs[runs[0]].time : "";
@@ -491,17 +495,17 @@ globalThis.BenchView = (() => {
 			let rows = chart === "trend" ? [...pool].sort(byTime(data)).filter((p) => series.has(p.impl)) : latestPerImplementation(data, pool, spec.baseline);
 			if (chart === "trend") {
 				const left = unique(pool.map((p) => p.impl)).filter((impl) => !series.has(impl));
-				if (left.length) result.warnings.push(`${where}: left out of the trend for having fewer than two comparable sessions: ${left.sort().join(", ")}.`);
+				if (left.length) result.warnings.push(`${where}: left out of the trend for having fewer than two comparable sessions: ${namesOf(data, left.sort())}.`);
 			}
 			rows = withRatios(spec, data, rows, pool);
 			if (chart === "ratio" || (chart === "trend" && spec.baseline)) {
 				rows = ratioRows(spec, rows);
 				if (chart === "trend" && rows.some((p) => p.ratio.crossSession)) {
-					result.warnings.push(`${where}: sessions that did not measure ${spec.baseline} are left out of the ratio trend.`);
+					result.warnings.push(`${where}: sessions that did not measure ${nameOf(data, spec.baseline)} are left out of the ratio trend.`);
 					rows = rows.filter((p) => !p.ratio.crossSession);
 				}
 				if (!rows.length) {
-					result.warnings.push(`${where}: nothing to compare with the baseline ${spec.baseline}.`);
+					result.warnings.push(`${where}: nothing to compare with the baseline ${nameOf(data, spec.baseline)}.`);
 					continue;
 				}
 				if (chart === "ratio") rows.sort((a, b) => a.ratio.value - b.ratio.value);
@@ -518,7 +522,7 @@ globalThis.BenchView = (() => {
 			for (const run of runs.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is superseded and drawn hollow. ${data.runs[run].note}`);
 			for (const impl of spec.filters.implementations) {
 				const expected = !(chart === "ratio" && impl === spec.baseline);
-				if (expected && !rows.some((p) => p.impl === impl || p.impl.split(".")[0] === impl)) result.warnings.push(`${where}: no ${impl} results ${chart === "trend" ? "can be trended" : "pass the filters"}.`);
+				if (expected && !rows.some((p) => p.impl === impl || p.impl.split(".")[0] === impl)) result.warnings.push(`${where}: no ${nameOf(data, impl)} results ${chart === "trend" ? "can be trended" : "pass the filters"}.`);
 			}
 			const own = rows.filter((p) => isRatioRow(p) && p.base).length;
 			const ratios = rows.filter(isRatioRow).length;
@@ -532,10 +536,10 @@ globalThis.BenchView = (() => {
 		return result;
 	}
 
-	function ratioName(spec, panel) {
+	function ratioName(spec, panel, data) {
 		if (panel.against === "own") return "its own base";
-		if (panel.against === "mixed") return `${spec.baseline} (experiments: their own base)`;
-		return spec.baseline;
+		const baseline = nameOf(data, spec.baseline);
+		return panel.against === "mixed" ? `${baseline} (experiments: their own base)` : baseline;
 	}
 
 	const FACTORS = { MB: 1e-6, MiB: 1 / 1048576 };
@@ -547,5 +551,5 @@ globalThis.BenchView = (() => {
 		return v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v < 10 ? 2 : 1);
 	}
 
-	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText };
+	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText, nameOf, namesOf, versionName };
 })();

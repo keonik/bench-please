@@ -1,6 +1,6 @@
 {
 	"project": "fibrin",
-	"title": "Did Fibrin's parsing get faster from v0.1.0 to v0.1.1?",
+	"title": "Did aloha-html's parsing get faster from v0.1.0 to v0.1.1?",
 	"chart": "trend",
 	"filters": { "implementations": ["fibrin", "lexbor"], "to": "2026-12-26" }
 }

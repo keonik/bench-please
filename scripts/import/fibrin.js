@@ -6,13 +6,16 @@ const corpusView = { filters: { suites: ["parsers"], cases: ["corpus"], implemen
 
 export const PROJECT = {
 	project: "fibrin",
-	title: "Fibrin: HTML parsers",
-	repo: "keonik/fibrin",
+	title: "aloha-html: HTML parsers",
+	repo: "keonik/aloha-html",
+	formerRepo: "keonik/fibrin",
+	names: { fibrin: "aloha-html", "fibrin-pgo": "aloha-html-pgo", "fibrin-scalar": "aloha-html-scalar", "fibrin-new-blood": "aloha-html-new-blood" },
+	note: "aloha-html was called Marrow, then Fibrin. Its run files and links keep the id fibrin.",
 	applyTieLine: true,
 	preferred: ["mb_per_s", "parse_us", "peak_rss_bytes"],
 	categories: {
 		"html-parsing": {
-			caveat: "22 hand-picked pages (random Common Crawl corpus coming); Fibrin is zero-copy, much of its lead.",
+			caveat: "22 hand-picked pages (random Common Crawl corpus coming); aloha-html is zero-copy, much of its lead.",
 			views: {
 				speed: { metric: "mb_per_s", ...corpusView },
 				memory: { metric: "peak_rss_bytes", filters: { suites: ["parsers"], cases: ["spec"], implementations: LIBRARIES } },
@@ -24,7 +27,7 @@ export const PROJECT = {
 };
 
 const MACHINE = { class: "laptop", id: "apple-m4-max", cpu: "Apple M4 Max" };
-const RENAMED = { marrow: "fibrin", "marrow-pgo": "fibrin-pgo", "marrow-scalar": "fibrin-scalar", html5: "blood-html5", bb: "blood-browser", adonm: "blood-web", jw: "whatwg", "marrow-0.0.23": "fibrin-new-blood" };
+const RENAMED = { marrow: "fibrin", "marrow-pgo": "fibrin-pgo", "marrow-scalar": "fibrin-scalar", aloha: "fibrin", "aloha-pgo": "fibrin-pgo", "aloha-scalar": "fibrin-scalar", html5: "blood-html5", bb: "blood-browser", adonm: "blood-web", jw: "whatwg", "marrow-0.0.23": "fibrin-new-blood" };
 const ENGINES = {
 	fibrin: ["Blood", "fibrin"],
 	"fibrin-pgo": ["Blood", "fibrin"],
@@ -75,6 +78,7 @@ function read(from, file) {
 	const raw = from.json(path);
 	const { commit } = from.changed(path);
 	const report = from.at(commit, "bench/RESULTS.md");
+	const renamed = /name: "aloha"/.test(from.at(commit, "package.blood"));
 	const fibrin = named ?? report.match(/\(v(\d+\.\d+\.\d+)/)?.[1];
 	const blood = raw.toolchain ?? report.match(/blood (\d+\.\d+\.\d+)/i)?.[1];
 	const typical = others ? median : warm;
@@ -90,11 +94,12 @@ function read(from, file) {
 		harness: others ? "bench/blood-parsers/run.py" : toolchains ? "toolchain comparison" : "bench/run.py",
 		interleaved: true,
 		caveats: [
-			note(`Fibrin was called Marrow until v0.2.0. Fibrin builds use Blood ${toolchains ? "0.0.22, and fibrin-new-blood 0.0.23" : (blood ?? "unrecorded")}.`),
+			note(`${renamed ? "aloha-html" : "Fibrin was called Marrow until v0.2.0. Fibrin"} builds use Blood ${toolchains ? "0.0.22, and fibrin-new-blood 0.0.23" : (blood ?? "unrecorded")}.`),
 			note(`Each round is one process; its value is the median of that process's iterations${others ? "" : " after the first third"}. Every iteration is in the source file.`),
 			note("Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."),
 		],
 	});
+	if (!renamed) build.run.source.repo = PROJECT.formerRepo;
 	const pages = Object.entries(raw.pages ?? raw.parse);
 	const totals = new Map();
 	const use = (engine) => {
