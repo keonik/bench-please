@@ -29,6 +29,7 @@ caveat. Where nothing does, it says so ([the rule](docs/adr/0001-one-run-format-
 | Read results | [the results page](https://keonik.github.io/bench-please/results/); [how to ask it a question](docs/agents/results-view.md) |
 | Find the runs | `runs/<project>/`, one JSON file per run, in the format of [ADR 0001](docs/adr/0001-one-run-format-for-every-project.md) |
 | Add a run or a project, or import aloha-html, eel and tiny-captcha-reader | [adding results](docs/adding-results.md) |
+| Compare what building takes, Blood against Rust | [build times](results/build-times/README.md) and [disk space](results/build-disk/README.md) |
 | Understand the API benchmark | [its method and full tables](docs/api-benchmark.md), and the [wiki](wiki/index.md) for how each stack is tuned |
 | Send a faster version or a correction | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
