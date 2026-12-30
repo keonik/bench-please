@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { FORMAT, writeProject } from "../format.js";
 
 export function source(directory, repo) {
@@ -18,6 +19,7 @@ export function source(directory, repo) {
 		list: (path) => (existsSync(join(directory, path)) ? readdirSync(join(directory, path)).sort() : []),
 		text: (path) => readFileSync(join(directory, path), "utf8"),
 		json: (path) => JSON.parse(readFileSync(join(directory, path), "utf8")),
+		gzipped: (path) => JSON.parse(gunzipSync(readFileSync(join(directory, path)))),
 		at(commit, path) {
 			try {
 				return git("show", `${commit}:${path}`);
