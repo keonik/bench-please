@@ -11,7 +11,7 @@
 	"machine": {"class":"laptop","id":"apple-m4-max","cpu":"Apple M4 Max"},
 	"harness": "bench/wide/run.py",
 	"interleaved": true,
-	"caveats": [{"kind":"unequal","text":"These build no tree: a streaming rewriter and a tokenizer."},{"kind":"note","text":"aloha-html (formerly Fibrin) was measured at 0.2.1, built with Blood 0.0.23, not at a later release. It is zero-copy."},{"kind":"note","text":"The machine was shared and its load varied between rounds. A warm value is one process's mean, garbage collection included."},{"kind":"note","text":"Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."}],
+	"caveats": [{"kind":"unequal","text":"These build no tree: a streaming rewriter and a tokenizer."},{"kind":"note","text":"aloha-html (formerly Fibrin) was measured at 0.2.1, built with Blood 0.0.23, not at a later release. It is zero-copy."},{"kind":"note","text":"The machine was shared and its load varied between rounds. A warm value is one process's mean, garbage collection included."},{"kind":"note","text":"Corpus throughput is the source report's figure: the corpus size over the sum of each page's median. Its range is the slowest and fastest single round."}],
 	"subjects": {"lol_html":{"kind":"benchmark","language":"Rust","runtime":"lol-html","version":"3.0.3","label":"lol_html"},"html5gum":{"kind":"benchmark","language":"Rust","runtime":"html5gum","version":"0.9.2","label":"html5gum"}},
 	"metrics": {"parse_us":{"label":"Warm parse","unit":"µs","better":"lower","kind":"speed"},"cold_us":{"label":"Cold process, one parse","unit":"µs","better":"lower","kind":"speed"},"cold_parse_us":{"label":"First parse in a new process","unit":"µs","better":"lower","kind":"speed"},"peak_rss_bytes":{"label":"Peak memory (RSS)","unit":"B","better":"lower","kind":"memory","display":{"unit":"MiB"}},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher","kind":"speed"}},
 	"results": [
@@ -104,7 +104,7 @@
 		{"subject":"lol_html","case":"example","metric":"cold_parse_us","rounds":[1,2,3,4,5],"values":[29.416,30.125,28.75,27.834,29.542]},
 		{"subject":"lol_html","case":"example","metric":"peak_rss_bytes","rounds":[1],"values":[2605056]},
 		{"subject":"lol_html","case":"empty-input","metric":"peak_rss_bytes","rounds":[1,2,3],"values":[2588672,2588672,2588672]},
-		{"subject":"lol_html","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[377.9138020626318,369.471425201329,369.38137107108554,370.511859416861,329.0642086155804]},
+		{"subject":"lol_html","case":"corpus","metric":"mb_per_s","rounds":[1],"values":[374.6234882371919],"summary":{"min":329.0642086155804,"max":377.9138020626318,"n":5}},
 		{"subject":"html5gum","case":"spec","metric":"parse_us","rounds":[1,2,3,4,5],"values":[88581.98975,86378.48925,88310.34375,86494.2705,111769.306]},
 		{"subject":"html5gum","case":"spec","metric":"cold_us","rounds":[1,2,3,4,5],"values":[102036.167,90322.791,90564.375,94398.833,90609.209]},
 		{"subject":"html5gum","case":"spec","metric":"cold_parse_us","rounds":[1,2,3,4,5],"values":[96621.916,86094.458,86470.375,89907.209,86274.333]},
@@ -194,7 +194,7 @@
 		{"subject":"html5gum","case":"example","metric":"cold_parse_us","rounds":[1,2,3,4,5],"values":[17.5,17.791,17.458,17.042,17.875]},
 		{"subject":"html5gum","case":"example","metric":"peak_rss_bytes","rounds":[1],"values":[2457600]},
 		{"subject":"html5gum","case":"empty-input","metric":"peak_rss_bytes","rounds":[1,2,3],"values":[2392064,2375680,2375680]},
-		{"subject":"html5gum","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5],"values":[193.0120552183011,197.03435862563342,186.26709336774982,190.93055482506676,175.42333272195472]}
+		{"subject":"html5gum","case":"corpus","metric":"mb_per_s","rounds":[1],"values":[192.90067510752854],"summary":{"min":175.42333272195472,"max":197.03435862563342,"n":5}}
 	],
 	"failures": [],
 	"tags": {"languages":["rust"],"metrics":["speed","memory"]}

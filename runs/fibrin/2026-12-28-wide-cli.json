@@ -11,7 +11,7 @@
 	"machine": {"class":"laptop","id":"apple-m4-max","cpu":"Apple M4 Max"},
 	"harness": "bench/wide/run.py",
 	"interleaved": true,
-	"caveats": [{"kind":"note","text":"Each tool writes every a[href] of a page: process start and output are timed, and pup pretty-prints."},{"kind":"note","text":"aloha-html (formerly Fibrin) was measured at 0.2.1, built with Blood 0.0.23, not at a later release. It is zero-copy."},{"kind":"note","text":"The machine was shared and its load varied between rounds. A warm value is one process's mean, garbage collection included."},{"kind":"note","text":"Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."}],
+	"caveats": [{"kind":"note","text":"Each tool writes every a[href] of a page: process start and output are timed, and pup pretty-prints."},{"kind":"note","text":"aloha-html (formerly Fibrin) was measured at 0.2.1, built with Blood 0.0.23, not at a later release. It is zero-copy."},{"kind":"note","text":"The machine was shared and its load varied between rounds. A warm value is one process's mean, garbage collection included."},{"kind":"note","text":"Corpus throughput is the source report's figure: the corpus size over the sum of each page's median. Its range is the slowest and fastest single round."}],
 	"subjects": {"fibrin":{"kind":"benchmark","language":"Blood","runtime":"fibrin","version":"0.2.1","label":"fibrin"},"htmlq":{"kind":"benchmark","language":"Rust","runtime":"htmlq","version":"0.4.0","label":"htmlq"},"pup":{"kind":"benchmark","language":"Go","runtime":"pup","version":"0.4.0","label":"pup"}},
 	"metrics": {"cli_us":{"label":"Command line, a[href]","unit":"µs","better":"lower","kind":"speed"},"mb_per_s":{"label":"Corpus throughput","unit":"MB/s","better":"higher","kind":"speed"}},
 	"results": [
@@ -37,7 +37,7 @@
 		{"subject":"fibrin","case":"lobsters","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[4179.5,3979.375,3741.5,4112.167,4203.375,4535.708,3959.875,4237.458,3919.375,3829.833]},
 		{"subject":"fibrin","case":"arxiv","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[4664.375,4046.834,3850.291,3657.25,3839.083,4064.583,3839.292,4590.542,4157.125,5157.417]},
 		{"subject":"fibrin","case":"example","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[3728.834,3758.708,4245.375,3712.75,4642.791,3603.333,3499.834,3389.709,3298.333,3186.334]},
-		{"subject":"fibrin","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[223.2937068420029,229.61471749447244,239.43064760949844,237.42464391892952,239.98856335296995,240.96466182337622,240.6061672908662,236.50845593681007,233.75352372697537,236.1016873521584]},
+		{"subject":"fibrin","case":"corpus","metric":"mb_per_s","rounds":[1],"values":[241.05059268733248],"summary":{"min":223.2937068420029,"max":240.96466182337622,"n":10}},
 		{"subject":"htmlq","case":"spec","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[337909.166,327363.542,318513.416,339886.75,316756.75,311143.208,314115.375,309954.25,310049.333,310015.042]},
 		{"subject":"htmlq","case":"ecma262","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[159429.875,157820.167,158474.25,159048.333,164848.083,158210.292,166157.833,169033.083,167479.792,172434.959]},
 		{"subject":"htmlq","case":"wiki-us","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[40847.5,40681.875,43123.417,40786.75,40159.917,40227.417,48422.208,40855.75,40493.25,40554.375]},
@@ -60,7 +60,7 @@
 		{"subject":"htmlq","case":"lobsters","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[5490.917,5012.958,5181.625,5603.709,5811,5341,5229.416,5467.041,5277,5163.042]},
 		{"subject":"htmlq","case":"arxiv","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[5057.083,4712.167,4708.333,4542.625,4784.5,5150.125,4627.541,4835.958,5055.292,5568.875]},
 		{"subject":"htmlq","case":"example","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[3806.291,4218.25,4138.625,4725.458,4388.334,3510.625,3540.542,3553.875,3353.375,3358.25]},
-		{"subject":"htmlq","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[51.68623582131145,52.76318594344054,53.26752528755784,51.897530797321586,53.21789651299701,54.048680317463756,52.53808626527815,53.31471334298023,53.452609565590706,52.93539956129778]},
+		{"subject":"htmlq","case":"corpus","metric":"mb_per_s","rounds":[1],"values":[53.478371111123515],"summary":{"min":51.68623582131145,"max":54.048680317463756,"n":10}},
 		{"subject":"pup","case":"spec","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[425792.959,394744.625,415817.042,384373.542,382549.416,383975.708,382972.542,381239.834,381463.333,378737.833]},
 		{"subject":"pup","case":"ecma262","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[185173.291,187243.166,183649.75,186048.5,184892.167,185803.333,198773.875,200393.584,198899.208,193314.708]},
 		{"subject":"pup","case":"wiki-us","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[68019.542,67701.958,67413.25,68021.083,67663.583,67453.458,68172.375,66524.25,66742.583,67185.959]},
@@ -83,7 +83,7 @@
 		{"subject":"pup","case":"lobsters","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[6470.125,5766.166,6075.25,6420.25,6907.75,6150.25,6286.208,6698.625,6036.833,5774.292]},
 		{"subject":"pup","case":"arxiv","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[5728.542,5532.958,4942.416,5114.291,5698.584,5598.125,5030.125,5521.708,6381.833,6154.667]},
 		{"subject":"pup","case":"example","metric":"cli_us","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[4451.584,4603.125,4724.208,4949.291,4567.916,4061.458,4079.125,4073.916,3871.792,3849.833]},
-		{"subject":"pup","case":"corpus","metric":"mb_per_s","rounds":[1,2,3,4,5,6,7,8,9,10],"values":[40.13423534346421,41.18804122348868,40.722714765346105,41.988242486140045,41.933439893204,41.8675081734543,41.32176007312141,41.57507369060949,41.44502459961139,41.929615039135214]}
+		{"subject":"pup","case":"corpus","metric":"mb_per_s","rounds":[1],"values":[42.00280330388084],"summary":{"min":40.13423534346421,"max":41.988242486140045,"n":10}}
 	],
 	"failures": [],
 	"tags": {"languages":["blood","go","rust"],"metrics":["speed"]}

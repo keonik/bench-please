@@ -200,14 +200,18 @@ describe("importing the parser repo across its renames", () => {
 });
 
 describe("the wide parser comparison", () => {
-	const imported = () => {
+	const imported = (pageNs = { spec: [1000] }) => {
 		const directory = mkdtempSync(join(tmpdir(), "wide-"));
 		const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: directory, encoding: "utf8" });
 		mkdirSync(join(directory, "bench/results"), { recursive: true });
 		writeFileSync(join(directory, "bench/RESULTS.md"), "| **aloha-html** | 0.2.1 (867ede7) |\n| lexbor | 3.0.1 |\n| pup (Go) | 0.4.0 |\n");
 		const every = (value) => new Proxy({}, { get: () => value });
-		const units = { "warm/0/spec": every({ timed_mean: 1000 }), "cold/spec": every({ wall: [5000], parse: [3000] }), "rss/spec": every([1024]), "rss/empty": every([512]), "cli/spec": every([2000]) };
-		const raw = { bytes: { spec: 100 }, sessions: [{ started: "2026-12-28 09:13:06 EST" }], units };
+		const units = { "rss/empty": every([512]) };
+		for (const [page, rounds] of Object.entries(pageNs)) {
+			rounds.forEach((ns, i) => (units[`warm/${i}/${page}`] = every({ timed_mean: ns })));
+			Object.assign(units, { [`cold/${page}`]: every({ wall: [5000], parse: [3000] }), [`rss/${page}`]: every([1024]), [`cli/${page}`]: every([2000]) });
+		}
+		const raw = { bytes: Object.fromEntries(Object.keys(pageNs).map((page) => [page, 100])), sessions: [{ started: "2026-12-28 09:13:06 EST" }], units };
 		const serialised = Object.fromEntries(Object.entries(units).map(([key, row]) => [key, Object.fromEntries(["fibrin", "lexbor", "selectolax", "jsoup", "scraper", "go", "html5ever", "gumbo", "parse5", "nokogiri", "cheerio", "jsdom", "tl", "lxml", "htmlparser2", "node-html-parser", "bs4-lxml", "happy-dom", "bs4-htmlparser", "lol_html", "html5gum", "htmlq", "pup"].map((engine) => [engine, row[engine]]))]));
 		writeFileSync(join(directory, "bench/results/2026-12-28-wide.json.gz"), gzipSync(JSON.stringify({ ...raw, units: serialised })));
 		writeFileSync(join(directory, "bench/results/2026-12-27-wide-conformance.json"), "{}");
@@ -226,6 +230,12 @@ describe("the wide parser comparison", () => {
 		const [html5, others] = runs;
 		expect([html5.subjects.fibrin.version, html5.subjects.lexbor.version, "tl" in html5.subjects, "tl" in others.subjects]).toEqual(["0.2.1", "3.0.1", false, true]);
 		expect(html5.results.find((r) => r.subject === "fibrin" && r.metric === "mb_per_s").values).toEqual([100]);
+	});
+
+	test("corpus throughput is the sum of each page's median, as the report works it out, not the median of each round's figure", () => {
+		const [html5] = imported({ first: [1000, 2000, 9000], second: [9000, 1000, 2000] });
+		const { values, summary } = html5.results.find((r) => r.subject === "fibrin" && r.metric === "mb_per_s");
+		expect([values, summary]).toEqual([[50], { min: 18.18181818181818, max: 66.66666666666667, n: 3 }]);
 	});
 });
 
