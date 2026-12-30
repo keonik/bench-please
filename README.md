@@ -194,6 +194,17 @@ somewhere other than HTTP, JSON and one small query.
 
 #### TypeScript and JavaScript
 
+**Before you pick on numbers alone:** Bun, Node and Deno ship stable releases, but Deno's team has joined Cloudflare and will end its development of the runtime after another year of fixes, around October 2027; it stays open source. scriptc looks promising, with the least memory of any runtime measured here (its Postgres figure uses this repo's own driver), but its makers call it experimental and it supports only a subset of JavaScript, TypeScript and Node.js APIs. In the makers' words, as of 30 December 2026:
+
+| Runtime (version measured) | In its makers' words | Source |
+|---|---|---|
+| Bun (1.5.0) | "stable and production-ready" | [Bun 1.0 announcement, 2023](https://bun.com/blog/bun-v1.0) |
+| Node (26.15.1) | the 26.x line is "Active LTS" | [release schedule](https://github.com/nodejs/release#release-schedule) |
+| Deno (2.9.10) | "After that year we will end our development of the Deno runtime." | [Deno is joining Cloudflare, 9 October 2026](https://deno.com/blog/cloudflare) |
+| tsn (0.7.0) | no stability statement found; it "is under active development" | [README](https://github.com/typenoon/tsn#roadmap) |
+| scriptc (0.6.0) | "experimental" | [README](https://github.com/vercel-labs/scriptc#readme) |
+| Perry (main at e8516c3) | "pre-1.0 and changes quickly" | [perryts.com](https://www.perryts.com/) |
+
 - **On a lookup, CPU rarely decides the runtime.** The best builds of Deno, Node (uWebSockets.js), Bun, scriptc and tsn are within about 15% of each other
   on Postgres (tsn's and scriptc's, and Bun's lowest row, use the own driver). Perry is the exception.
 - **Memory does differ:** on Postgres, scriptc about 5 MB (own driver), tsn about 13 (own driver), Bun about 30, Node about 100, Deno about 125.

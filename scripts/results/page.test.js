@@ -90,6 +90,16 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		await page.until("!document.querySelector('#landing').hidden");
 	});
 
+	test("the runtime stability note sits with the TypeScript results and nowhere else", async () => {
+		const notes = "[...document.querySelectorAll('.runtimes')].map((n) => n.closest('article')?.dataset.category ?? n.parentElement.id)";
+		await page.open(url(), 1180, "#cards article");
+		expect(await page.evaluate(notes)).toEqual(["web-apis"]);
+		await page.open(url({}));
+		expect(await page.evaluate(notes)).toEqual(["runtime-note"]);
+		await page.open(url({ project: "fibrin" }));
+		expect(await page.evaluate(notes)).toEqual([]);
+	});
+
 	test("landing filters narrow the cards and stay in the address", async () => {
 		await page.open(`${url()}#language=c`, 1180, "#cards article");
 		const shown = "[...document.querySelectorAll('#cards article')].map((a) => a.dataset.category)";

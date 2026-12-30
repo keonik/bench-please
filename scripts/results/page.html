@@ -21,6 +21,20 @@ __CSS__
 		<span id="status" role="status"></span>
 	</div>
 </header>
+<template id="runtime-status">
+<div class="runtimes">
+	<p><b>TypeScript and JavaScript runtimes: before you pick on numbers alone.</b> Bun, Node and Deno ship stable releases, but Deno’s team has joined Cloudflare and will end its development of the runtime after another year of fixes, around October 2027; it stays open source. scriptc looks promising, with the least memory of any runtime measured here (its Postgres figure uses this repo’s own driver), but its makers call it experimental and it supports only a subset of JavaScript, TypeScript and Node.js APIs.</p>
+	<p class="hint">In the makers’ words, as of 30 December 2026:</p>
+	<ul>
+		<li><b>Bun</b> (1.5.0 measured): “stable and production-ready” <a href="https://bun.com/blog/bun-v1.0">Bun 1.0 announcement, 2023</a></li>
+		<li><b>Node</b> (26.15.1 measured): the 26.x line is “Active LTS” <a href="https://github.com/nodejs/release#release-schedule">release schedule</a></li>
+		<li><b>Deno</b> (2.9.10 measured): “After that year we will end our development of the Deno runtime.” <a href="https://deno.com/blog/cloudflare">Deno is joining Cloudflare, 9 October 2026</a></li>
+		<li><b>tsn</b> (0.7.0 measured): no stability statement found; it “is under active development” <a href="https://github.com/typenoon/tsn#roadmap">README</a></li>
+		<li><b>scriptc</b> (0.6.0 measured): “experimental” <a href="https://github.com/vercel-labs/scriptc#readme">README</a></li>
+		<li><b>Perry</b> (main at e8516c3 measured): “pre-1.0 and changes quickly” <a href="https://www.perryts.com/">perryts.com</a></li>
+	</ul>
+</div>
+</template>
 <main>
 <div id="landing" hidden>
 <form id="find" autocomplete="off" aria-label="Find results"></form>
@@ -29,6 +43,7 @@ __CSS__
 <form id="controls" autocomplete="off" aria-label="View settings"></form>
 <div id="messages" role="status"></div>
 <div id="panels"></div>
+<div id="runtime-note"></div>
 </main>
 <div id="tooltip" role="tooltip" hidden></div>
 <script>globalThis.DATA = __DATA__; globalThis.SPEC = __SPEC__;</script>

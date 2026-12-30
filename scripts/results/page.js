@@ -509,6 +509,7 @@
 			controls = controlsFor(View.allVersions(data), View.languagesOf(data).sort(), Object.keys(data.implementations).sort());
 		}
 		drawControls();
+		$("runtime-note").replaceChildren(...(data.project === "bench-please" ? [runtimeStatus()] : []));
 		$("title").textContent = spec.title;
 		$("answer").textContent = spec.answer;
 		document.title = `${spec.title} · bench-please`;
@@ -517,9 +518,11 @@
 		drawPanels();
 	}
 
+	const runtimeStatus = () => $("runtime-status").content.cloneNode(true);
+
 	function showing(landing) {
 		$("landing").hidden = !landing;
-		for (const id of ["controls", "messages", "panels", "export", "reset", "back"]) $(id).hidden = landing;
+		for (const id of ["controls", "messages", "panels", "runtime-note", "export", "reset", "back"]) $(id).hidden = landing;
 		$("load").closest("label").hidden = landing;
 	}
 
@@ -561,7 +564,8 @@
 			...found.errors.map((m) => el("p", { class: "error" }, m)),
 			...found.cards.map((card) => el("article", { "data-category": card.category, class: card.entries.length ? null : "empty" },
 				el("h2", {}, card.title), el("p", { class: "question" }, card.question),
-				card.entries.length ? card.entries.map(entry) : el("p", { class: "hint" }, "No results here yet."))),
+				card.entries.length ? card.entries.map(entry) : el("p", { class: "hint" }, "No results here yet."),
+				card.entries.some((e) => e.project === "bench-please") ? runtimeStatus() : null)),
 			...(found.cards.length || found.errors.length ? [] : [el("p", {}, "Nothing matches these filters. Set one back to all.")]),
 		);
 	}
