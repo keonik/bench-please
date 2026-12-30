@@ -54,7 +54,7 @@ Every run has exactly one category. The list is `CATEGORIES` in `scripts/format.
 | id | Title | Question | Runs |
 |---|---|---|---|
 | `web-apis` | Web APIs | Which language serves a database API with the least CPU? | 33 |
-| `html-parsing` | HTML parsing | Which library parses HTML fastest? | 4 |
+| `html-parsing` | HTML parsing | Which library parses HTML fastest? | 8 |
 | `diagram-rendering` | Diagram rendering | How quickly can a diagram be drawn from text? | 5 |
 | `coding-agents` | Coding agents | Which coding agent does a task with the least time, memory and tokens? | 0 |
 | `browser-testing` | Browser testing | Which tool runs browser tests fastest? | 0 |

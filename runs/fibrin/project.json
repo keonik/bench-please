@@ -24,7 +24,7 @@
 					"metric": "mb_per_s",
 					"filters": {
 						"suites": [
-							"parsers"
+							"wide-html5"
 						],
 						"cases": [
 							"corpus"
@@ -32,11 +32,16 @@
 						"implementations": [
 							"fibrin",
 							"lexbor",
-							"html5ever",
+							"selectolax",
+							"jsoup",
 							"scraper",
 							"go",
+							"html5ever",
+							"gumbo",
 							"parse5",
-							"cheerio"
+							"nokogiri",
+							"cheerio",
+							"jsdom"
 						]
 					}
 				},
@@ -44,7 +49,7 @@
 					"metric": "peak_rss_bytes",
 					"filters": {
 						"suites": [
-							"parsers"
+							"wide-html5"
 						],
 						"cases": [
 							"spec"
@@ -52,11 +57,16 @@
 						"implementations": [
 							"fibrin",
 							"lexbor",
-							"html5ever",
+							"selectolax",
+							"jsoup",
 							"scraper",
 							"go",
+							"html5ever",
+							"gumbo",
 							"parse5",
-							"cheerio"
+							"nokogiri",
+							"cheerio",
+							"jsdom"
 						]
 					}
 				}
@@ -74,7 +84,8 @@
 				"laptop"
 			],
 			"suites": [
-				"parsers"
+				"parsers",
+				"wide-html5"
 			],
 			"cases": [
 				"corpus"

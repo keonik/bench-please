@@ -35,7 +35,7 @@ A view reads one project, set by `project`. `bench-please` is the default, and e
 |---|---|---|
 | `bench-please` | `postgres`, `sqlite` | bench-please: one bookshop API per language |
 | `eel` | `blood-vs-eel`, `crossings`, `er-cold`, `gallery`, `layout`, `schema-generators` | eel: diagrams against Mermaid, and a Blood port against eel |
-| `fibrin` | `blood-parsers`, `parsers`, `toolchains` | aloha-html: HTML parsers |
+| `fibrin` | `blood-parsers`, `parsers`, `toolchains`, `wide-cli`, `wide-html5`, `wide-no-tree`, `wide-other-trees` | aloha-html: HTML parsers |
 | `tiny-captcha-reader` | `demo` | tiny-captcha-reader: generated demo captchas |
 <!-- /generated -->
 

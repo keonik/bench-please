@@ -2,7 +2,8 @@ import { tagged } from "../format.js";
 import { builder, main, median, note } from "./source.js";
 
 const LIBRARIES = ["fibrin", "lexbor", "html5ever", "scraper", "go", "parse5", "cheerio"];
-const corpusView = { filters: { suites: ["parsers"], cases: ["corpus"], implementations: LIBRARIES } };
+const HTML5_BUILDERS = ["fibrin", "lexbor", "selectolax", "jsoup", "scraper", "go", "html5ever", "gumbo", "parse5", "nokogiri", "cheerio", "jsdom"];
+const corpusView = { filters: { suites: ["wide-html5"], cases: ["corpus"], implementations: HTML5_BUILDERS } };
 
 export const PROJECT = {
 	project: "fibrin",
@@ -18,12 +19,12 @@ export const PROJECT = {
 			caveat: "22 hand-picked pages (random Common Crawl corpus coming); aloha-html is zero-copy, much of its lead.",
 			views: {
 				speed: { metric: "mb_per_s", ...corpusView },
-				memory: { metric: "peak_rss_bytes", filters: { suites: ["parsers"], cases: ["spec"], implementations: LIBRARIES } },
+				memory: { metric: "peak_rss_bytes", filters: { suites: ["wide-html5"], cases: ["spec"], implementations: HTML5_BUILDERS } },
 			},
 		},
 	},
 	machines: { laptop: "one Mac (Apple M4 Max)" },
-	defaults: { metric: "mb_per_s", yMetric: "peak_rss_bytes", filters: { environments: ["laptop"], suites: ["parsers"], cases: ["corpus"] } },
+	defaults: { metric: "mb_per_s", yMetric: "peak_rss_bytes", filters: { environments: ["laptop"], suites: ["parsers", "wide-html5"], cases: ["corpus"] } },
 };
 
 const MACHINE = { class: "laptop", id: "apple-m4-max", cpu: "Apple M4 Max" };
@@ -52,6 +53,8 @@ const METRICS = {
 	query_us: ["16 selectors", "µs", "lower", "speed"],
 	cold_us: ["Cold process, one parse", "µs", "lower", "speed"],
 	peak_rss_bytes: ["Peak memory (RSS)", "B", "lower", "memory"],
+	cold_parse_us: ["First parse in a new process", "µs", "lower", "speed"],
+	cli_us: ["Command line, a[href]", "µs", "lower", "speed"],
 };
 
 const NAMED = /^(\d{4}-\d{2}-\d{2})-(?:v(\d+\.\d+\.\d+)(-first-comparison)?|(blood-parsers))\.json$/;
@@ -130,6 +133,125 @@ function read(from, file) {
 	return build.run;
 }
 
-export const importRuns = (from) => from.list("bench/results").filter((f) => f.endsWith(".json")).map((file) => tagged(read(from, file)));
+const WIDE_GROUPS = [
+	{
+		suite: "wide-html5",
+		caveats: [note("Full DOM builders that follow the HTML5 tree construction algorithm.")],
+		subjects: {
+			fibrin: ["Blood", "fibrin", "aloha-html"],
+			lexbor: ["C", "lexbor", "lexbor"],
+			selectolax: ["Python", "selectolax", "selectolax (Python)"],
+			jsoup: ["Java", "jsoup", "jsoup (Java)"],
+			scraper: ["Rust", "scraper", "scraper (Rust)"],
+			go: ["Go", "x-net-html", "x/net/html (Go)"],
+			html5ever: ["Rust", "html5ever", "html5ever + rcdom (Rust)"],
+			gumbo: ["C", "gumbo", "Gumbo"],
+			parse5: ["TypeScript", "parse5", "parse5 (Node)"],
+			nokogiri: ["Ruby", "nokogiri", "Nokogiri HTML5 (Ruby)"],
+			cheerio: ["TypeScript", "cheerio", "cheerio (Node)"],
+			jsdom: ["TypeScript", "jsdom", "jsdom (Node)"],
+		},
+	},
+	{
+		suite: "wide-other-trees",
+		caveats: [{ kind: "unequal", text: "These build a tree without following the HTML5 algorithm, so they do not do the same job as a HTML5 parser." }],
+		subjects: {
+			tl: ["Rust", "tl", "tl (Rust)"],
+			lxml: ["Python", "lxml", "lxml (Python)"],
+			htmlparser2: ["TypeScript", "htmlparser2", "htmlparser2 (Node)"],
+			"node-html-parser": ["TypeScript", "node-html-parser", "node-html-parser (Node)"],
+			"bs4-lxml": ["Python", "beautifulsoup4", "Beautiful Soup + lxml (Python)"],
+			"happy-dom": ["TypeScript", "happy-dom", "happy-dom (Node)"],
+			"bs4-htmlparser": ["Python", "beautifulsoup4", "Beautiful Soup + html.parser (Python)"],
+		},
+	},
+	{
+		suite: "wide-no-tree",
+		caveats: [{ kind: "unequal", text: "These build no tree: a streaming rewriter and a tokenizer." }],
+		subjects: {
+			lol_html: ["Rust", "lol-html", "lol_html, one `*` handler (Rust)"],
+			html5gum: ["Rust", "html5gum", "html5gum (Rust)"],
+		},
+	},
+];
+const WIDE_TOOLS = {
+	fibrin: ["Blood", "fibrin", "**aloha-html CLI**"],
+	htmlq: ["Rust", "htmlq", "htmlq (Rust)"],
+	pup: ["Go", "pup", "pup (Go)"],
+};
+
+function readWide(from, file) {
+	const path = `bench/results/${file}`;
+	const raw = from.gzipped(path);
+	const { commit } = from.changed(path);
+	const report = from.at(commit, "bench/RESULTS.md");
+	const version = (label) => report.split("\n").find((line) => line.startsWith(`| ${label} | `))?.split("|")[2].match(/\d+\.\d+\.\d+/)?.[0] ?? "unrecorded";
+	const pages = Object.keys(raw.bytes);
+	const total = pages.reduce((sum, page) => sum + raw.bytes[page], 0);
+	const rounds = [...Array(5).keys()].filter((i) => pages.every((page) => raw.units[`warm/${i}/${page}`]));
+	const measured = version("**aloha-html**");
+	const open = (suite, caveats) =>
+		builder(from, {
+			project: PROJECT.project,
+			suite,
+			category: "html-parsing",
+			id: `${file.replace(/-wide\.json\.gz$/, "")}-${suite}`,
+			files: [path, "bench/RESULTS.md"],
+			time: raw.sessions[0].started.slice(0, 16).replace(" ", "T"),
+			machine: MACHINE,
+			harness: "bench/wide/run.py",
+			interleaved: true,
+			caveats: [
+				...caveats,
+				note(`aloha-html (formerly Fibrin) was measured at ${measured}, built with Blood 0.0.23, not at a later release. It is zero-copy.`),
+				note("The machine was shared and its load varied between rounds. A warm value is one process's mean, garbage collection included."),
+				note("Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."),
+			],
+		});
+	const add = (build, subject, name, metric, value) => {
+		build.metric(metric, ...METRICS[metric]);
+		build.add(subject, name, metric, value);
+	};
+	const throughput = (build, subject, nsOf) => {
+		for (const i of rounds) add(build, subject, "corpus", "mb_per_s", (total / pages.reduce((sum, page) => sum + nsOf(page, i), 0)) * 1000);
+	};
+	const finish = (build) => {
+		if (build.run.metrics.peak_rss_bytes) build.run.metrics.peak_rss_bytes.display = { unit: "MiB" };
+		return build.run;
+	};
+	const parsers = WIDE_GROUPS.map(({ suite, caveats, subjects }) => {
+		const build = open(suite, caveats);
+		for (const [engine, [language, runtime, label]] of Object.entries(subjects)) {
+			build.subject(engine, { language, runtime, version: engine === "fibrin" ? measured : version(label) });
+			for (const page of pages) {
+				for (const i of rounds) add(build, engine, page, "parse_us", raw.units[`warm/${i}/${page}`][engine].timed_mean / 1000);
+				const cold = raw.units[`cold/${page}`][engine];
+				for (const ns of cold.wall) add(build, engine, page, "cold_us", ns / 1000);
+				for (const ns of cold.parse) add(build, engine, page, "cold_parse_us", ns / 1000);
+				for (const bytes of raw.units[`rss/${page}`][engine]) add(build, engine, page, "peak_rss_bytes", bytes);
+			}
+			for (const bytes of raw.units["rss/empty"][engine]) add(build, engine, "empty-input", "peak_rss_bytes", bytes);
+			throughput(build, engine, (page, i) => raw.units[`warm/${i}/${page}`][engine].timed_mean);
+		}
+		return finish(build);
+	});
+	const tools = open("wide-cli", [note("Each tool writes every a[href] of a page: process start and output are timed, and pup pretty-prints.")]);
+	for (const [tool, [language, runtime, label]] of Object.entries(WIDE_TOOLS)) {
+		tools.subject(tool, { language, runtime, version: tool === "fibrin" ? measured : version(label) });
+		for (const page of pages) for (const ns of raw.units[`cli/${page}`][tool]) add(tools, tool, page, "cli_us", ns / 1000);
+		const times = (page) => raw.units[`cli/${page}`][tool];
+		for (const i of times(pages[0]).keys()) add(tools, tool, "corpus", "mb_per_s", (total / pages.reduce((sum, page) => sum + times(page)[i], 0)) * 1000);
+	}
+	return [...parsers, finish(tools)];
+}
+
+const isWide = (file) => file.endsWith("-wide.json.gz");
+
+export const importRuns = (from) =>
+	from
+		.list("bench/results")
+		.filter((f) => isWide(f) || (f.endsWith(".json") && !f.endsWith("-wide-conformance.json")))
+		.flatMap((file) => (isWide(file) ? readWide(from, file) : read(from, file)))
+		.map(tagged);
 
 main(import.meta, PROJECT, importRuns);

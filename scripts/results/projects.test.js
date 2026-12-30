@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -158,7 +159,7 @@ describe("finding results", () => {
 
 	test("the HTML parsing card names its corpus, its version and the zero-copy caveat", () => {
 		const [{ headline, caveat }] = all.cards.find((c) => c.category === "html-parsing").entries;
-		expect([headline.version, caveat.includes("22 hand-picked pages"), caveat.includes("zero-copy")]).toEqual(["aloha-html 0.1.1", true, true]);
+		expect([headline.version, caveat.includes("22 hand-picked pages"), caveat.includes("zero-copy")]).toEqual(["aloha-html 0.2.1", true, true]);
 		expect(View.landing(data, { language: "blood" }).cards.find((c) => c.category === "html-parsing").entries[0].headline.name).toBe("aloha-html");
 	});
 
@@ -195,6 +196,36 @@ describe("importing the parser repo across its renames", () => {
 
 	test("a commit after the rename to aloha reads the new engine names into the same ids", () => {
 		expect(imported("aloha", "aloha")).toEqual(["keonik/aloha-html", ["fibrin", "fibrin-pgo"], "0.4.0", "aloha-html builds use Blood 0.0.23."]);
+	});
+});
+
+describe("the wide parser comparison", () => {
+	const imported = () => {
+		const directory = mkdtempSync(join(tmpdir(), "wide-"));
+		const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: directory, encoding: "utf8" });
+		mkdirSync(join(directory, "bench/results"), { recursive: true });
+		writeFileSync(join(directory, "bench/RESULTS.md"), "| **aloha-html** | 0.2.1 (867ede7) |\n| lexbor | 3.0.1 |\n| pup (Go) | 0.4.0 |\n");
+		const every = (value) => new Proxy({}, { get: () => value });
+		const units = { "warm/0/spec": every({ timed_mean: 1000 }), "cold/spec": every({ wall: [5000], parse: [3000] }), "rss/spec": every([1024]), "rss/empty": every([512]), "cli/spec": every([2000]) };
+		const raw = { bytes: { spec: 100 }, sessions: [{ started: "2026-12-28 09:13:06 EST" }], units };
+		const serialised = Object.fromEntries(Object.entries(units).map(([key, row]) => [key, Object.fromEntries(["fibrin", "lexbor", "selectolax", "jsoup", "scraper", "go", "html5ever", "gumbo", "parse5", "nokogiri", "cheerio", "jsdom", "tl", "lxml", "htmlparser2", "node-html-parser", "bs4-lxml", "happy-dom", "bs4-htmlparser", "lol_html", "html5gum", "htmlq", "pup"].map((engine) => [engine, row[engine]]))]));
+		writeFileSync(join(directory, "bench/results/2026-12-28-wide.json.gz"), gzipSync(JSON.stringify({ ...raw, units: serialised })));
+		writeFileSync(join(directory, "bench/results/2026-12-27-wide-conformance.json"), "{}");
+		git("init", "-q");
+		git("add", ".");
+		git("commit", "-qm", "results");
+		const runs = importParser(source(directory, PARSER.repo));
+		rmSync(directory, { recursive: true, force: true });
+		return runs;
+	};
+
+	test("parsers that do a different job are in their own runs, marked unequal, and the conformance file is not a run", () => {
+		const runs = imported();
+		expect(runs.flatMap((run) => problems(run))).toEqual([]);
+		expect(runs.map((run) => [run.suite, run.caveats.some((c) => c.kind === "unequal")])).toEqual([["wide-html5", false], ["wide-other-trees", true], ["wide-no-tree", true], ["wide-cli", false]]);
+		const [html5, others] = runs;
+		expect([html5.subjects.fibrin.version, html5.subjects.lexbor.version, "tl" in html5.subjects, "tl" in others.subjects]).toEqual(["0.2.1", "3.0.1", false, true]);
+		expect(html5.results.find((r) => r.subject === "fibrin" && r.metric === "mb_per_s").values).toEqual([100]);
 	});
 });
 
