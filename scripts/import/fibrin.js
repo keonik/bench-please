@@ -205,15 +205,18 @@ function readWide(from, file) {
 				...caveats,
 				note(`aloha-html (formerly Fibrin) was measured at ${measured}, built with Blood 0.0.23, not at a later release. It is zero-copy.`),
 				note("The machine was shared and its load varied between rounds. A warm value is one process's mean, garbage collection included."),
-				note("Corpus throughput is worked out here for each round, so its median can differ by about 1% from the source's report."),
+				note("Corpus throughput is the source report's figure: the corpus size over the sum of each page's median. Its range is the slowest and fastest single round."),
 			],
 		});
 	const add = (build, subject, name, metric, value) => {
 		build.metric(metric, ...METRICS[metric]);
 		build.add(subject, name, metric, value);
 	};
-	const throughput = (build, subject, nsOf) => {
-		for (const i of rounds) add(build, subject, "corpus", "mb_per_s", (total / pages.reduce((sum, page) => sum + nsOf(page, i), 0)) * 1000);
+	const throughput = (build, subject, timesOf) => {
+		const speed = (nsOf) => (total / pages.reduce((sum, page) => sum + nsOf(timesOf(page)), 0)) * 1000;
+		const single = [...timesOf(pages[0]).keys()].map((i) => speed((times) => times[i]));
+		build.metric("mb_per_s", ...METRICS.mb_per_s);
+		build.add(subject, "corpus", "mb_per_s", speed(median), { min: Math.min(...single), max: Math.max(...single), n: single.length });
 	};
 	const finish = (build) => {
 		if (build.run.metrics.peak_rss_bytes) build.run.metrics.peak_rss_bytes.display = { unit: "MiB" };
@@ -231,7 +234,7 @@ function readWide(from, file) {
 				for (const bytes of raw.units[`rss/${page}`][engine]) add(build, engine, page, "peak_rss_bytes", bytes);
 			}
 			for (const bytes of raw.units["rss/empty"][engine]) add(build, engine, "empty-input", "peak_rss_bytes", bytes);
-			throughput(build, engine, (page, i) => raw.units[`warm/${i}/${page}`][engine].timed_mean);
+			throughput(build, engine, (page) => rounds.map((i) => raw.units[`warm/${i}/${page}`][engine].timed_mean));
 		}
 		return finish(build);
 	});
@@ -239,8 +242,7 @@ function readWide(from, file) {
 	for (const [tool, [language, runtime, label]] of Object.entries(WIDE_TOOLS)) {
 		tools.subject(tool, { language, runtime, version: tool === "fibrin" ? measured : version(label) });
 		for (const page of pages) for (const ns of raw.units[`cli/${page}`][tool]) add(tools, tool, page, "cli_us", ns / 1000);
-		const times = (page) => raw.units[`cli/${page}`][tool];
-		for (const i of times(pages[0]).keys()) add(tools, tool, "corpus", "mb_per_s", (total / pages.reduce((sum, page) => sum + times(page)[i], 0)) * 1000);
+		throughput(tools, tool, (page) => raw.units[`cli/${page}`][tool]);
 	}
 	return [...parsers, finish(tools)];
 }
