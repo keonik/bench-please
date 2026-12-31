@@ -163,11 +163,12 @@
 	const showUp = (value) => View.format(spec.yMetric, value, data);
 	const unitUp = () => metric(spec.yMetric).unit;
 	const titled = (id) => `${metric(id).label}${metric(id).unit ? ` (${metric(id).unit})` : ""}`;
-	const label = (p) => {
+	const label = (p) => View.rowName(data, p.impl);
+	const longLabel = (p) => {
 		const [base, experiment] = p.impl.split(".");
-		return experiment ? `${name(base)} + ${experiment}` : name(p.impl);
+		const droppedMark = experiment && data.experimental?.includes(base) && !data.experimental.includes(p.impl);
+		return droppedMark ? label(p) : data.implementations[base].labels[p.suite] ?? name(p.impl);
 	};
-	const longLabel = (p) => data.implementations[p.impl.split(".")[0]].labels[p.suite] ?? name(p.impl);
 	const runTime = (run) => data.runs[run].time.slice(5).replace("T", " ");
 	const day = (run) => data.runs[run].time.slice(5, 10);
 	const highlighted = (p) => spec.highlight.includes(p.impl) || spec.highlight.includes(p.impl.split(".")[0]);

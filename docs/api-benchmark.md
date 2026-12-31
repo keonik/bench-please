@@ -40,7 +40,7 @@ method and the detail behind [the results in the README](../README.md#the-api-be
 - **The `postgres` (npm) rows use 4.x.** 3.x slows down the longer it runs under constant load.
 - **tsn, scriptc and Perry are young.** None should be taken as production-ready because it does well here. Perry is built from its
   main branch (commit `e8516c3` for the server results, `713eac5` for the laptop's), which is newer than its last release; the release is measured against it on [its page](../wiki/subsystem-perry.md).
-- **The Bun rows use `--aot`,** which is in Bun 1.5.0. `docker/bun.Dockerfile` pins the release by digest (the laptop results used `1.5.0-canary.1+9ffa33620`); `BUN_IMAGE` picks another.
+- **The Bun rows use `--aot`,** which is in Bun 1.5.0. Bun's [bundler docs](https://bun.com/docs/bundler) label it "Experimental", so those rows are marked (experimental); its [1.5 post](https://bun.com/blog/bun-v1.5) says it is already in production, compiling Claude Code. `docker/bun.Dockerfile` pins the release by digest (the laptop results used `1.5.0-canary.1+9ffa33620`); `BUN_IMAGE` picks another.
 
 ## How the server results were measured
 
@@ -86,18 +86,18 @@ Run [2026-12-26-1024-postgres-x86_64](../runs/bench-please/2026-12-26-1024-postg
 | Deno: Deno.serve + postgres (npm) | 33.4-36.7 | 57.4-59.0 | 56.2-58.0 | 99.99% |
 | Java JIT: Vert.x + its Postgres client | 33.6-34.3 | 46.3-51.6 | 63.2-65.2 | 99.99% |
 | Node: uWebSockets.js + postgres (npm) | 34.6-37.9 | 53.9-54.6 | 52.9-54.8 | 99.99% |
-| Bun AOT: node:http + pg-wire.ts | 35.1-35.7 | 49.1-50.6 | 55.3-56.3 | 99.99% |
+| Bun AOT (experimental): node:http + pg-wire.ts | 35.1-35.7 | 49.1-50.6 | 55.3-56.3 | 99.99% |
 | scriptc: node:http + pg-wire.ts | 35.2-36.0 | 57.1-58.1 | 52.0-53.1 | 99.99% |
 | Bun without --aot: Bun.serve + Bun.SQL | 35.2-37.1 | 51.0-52.6 | 54.2-55.2 | 99.99% |
-| Bun AOT: Bun.serve + Bun.SQL | 35.8-36.5 | 49.8-50.5 | 52.8-54.2 | 99.99% |
-| Bun AOT: Hono + Bun.SQL | 36.1-37.1 | 50.8-51.4 | 53.6-54.3 | 99.99% |
-| Bun AOT: Elysia + Bun.SQL | 37.2-37.9 | 52.1-53.6 | 55.4-56.5 | 99.99% |
+| Bun AOT (experimental): Bun.serve + Bun.SQL | 35.8-36.5 | 49.8-50.5 | 52.8-54.2 | 99.99% |
+| Bun AOT (experimental): Hono + Bun.SQL | 36.1-37.1 | 50.8-51.4 | 53.6-54.3 | 99.99% |
+| Bun AOT (experimental): Elysia + Bun.SQL | 37.2-37.9 | 52.1-53.6 | 55.4-56.5 | 99.99% |
 | Frozen control: Node: node:http + pg-wire.ts | 37.8-39.2 | 58.5-61.1 | 59.4-62.4 | 99.99% |
 | tsn: node:http + pg-wire.ts | 38.1-38.7 | 61.1-62.9 | 60.0-61.1 | 99.99% |
 | Go: Fiber + pgx | 38.0-38.6 | 62.3-66.2 | 65.7-66.2 | 99.99% |
 | Node: node:http + pg-wire.ts | 37.8-39.1 | 59.8-61.2 | 59.5-62.4 | 99.99% |
 | Java native (GraalVM): Vert.x + its Postgres client | 39.5-39.9 | 60.4-64.4 | 74.0-74.7 | 99.99% |
-| Bun AOT: node:http + postgres (npm) | 40.3-40.5 | 57.0-58.6 | 59.5-61.0 | 99.99% |
+| Bun AOT (experimental): node:http + postgres (npm) | 40.3-40.5 | 57.0-58.6 | 59.5-61.0 | 99.99% |
 | C# JIT: ASP.NET Core + Npgsql | 40.8-41.8 | 66.4-70.2 | 70.3-76.8 | 99.99% |
 | Node: node:http + postgres (npm) | 41.2-45.4 | 57.1-61.8 | 60.0-62.6 | 99.99% |
 | C# Native AOT: ASP.NET Core + Npgsql | 43.0-44.6 | 75.2-77.8 | 75.4-81.3 | 99.99% |
@@ -123,13 +123,13 @@ Run [2026-12-26-1245-sqlite-x86_64](../runs/bench-please/2026-12-26-1245-sqlite-
 | Frozen control: Rust: axum + rusqlite | 20.8-21.0 | 35.5-36.1 | 36.7-37.4 | 99.99% |
 | Rust: ntex + rusqlite | 20.7-21.4 | 35.3-36.6 | 35.7-36.6 | 99.99% |
 | Rust: axum + rusqlite | 20.9-21.2 | 35.3-36.1 | 37.0-37.9 | 99.99% |
-| Bun AOT: Bun.serve + bun:sqlite | 22.0-23.0 | 43.6-45.5 | 40.2-41.5 | 99.99% |
+| Bun AOT (experimental): Bun.serve + bun:sqlite | 22.0-23.0 | 43.6-45.5 | 40.2-41.5 | 99.99% |
 | Node: uWebSockets.js + node:sqlite | 22.4-22.7 | 53.6-54.3 | 41.0-41.9 | 99.99% |
 | Bun without --aot: Bun.serve + bun:sqlite | 22.3-23.2 | 43.8-44.6 | 40.3-42.1 | 99.99% |
 | Blood: pkg/http + sql.sqlite (bsqlite) | 22.4-23.0 | 48.7-49.6 | 55.8-57.2 | 99.99% |
-| Bun AOT: Hono + bun:sqlite | 23.3-23.8 | 46.5-47.0 | 42.0-43.3 | 99.99% |
-| Bun AOT: node:http + node:sqlite | 23.2-23.9 | 46.5-48.8 | 43.2-45.3 | 99.99% |
-| Bun AOT: Elysia + bun:sqlite | 23.7-24.0 | 46.5-47.5 | 43.0-43.6 | 99.99% |
+| Bun AOT (experimental): Hono + bun:sqlite | 23.3-23.8 | 46.5-47.0 | 42.0-43.3 | 99.99% |
+| Bun AOT (experimental): node:http + node:sqlite | 23.2-23.9 | 46.5-48.8 | 43.2-45.3 | 99.99% |
+| Bun AOT (experimental): Elysia + bun:sqlite | 23.7-24.0 | 46.5-47.5 | 43.0-43.6 | 99.99% |
 | scriptc: node:http + node:sqlite | 23.7-24.6 | 56.0-58.3 | 40.0-41.3 | 99.99% |
 | Go: Fiber + zombiezen | 24.0-24.2 | 49.6-51.3 | 43.7-45.2 | 99.99% |
 | Java JIT: Vert.x + sqlite-jdbc | 24.2-25.2 | 59.2-60.8 | 45.5-47.3 | 99.99% |
@@ -272,15 +272,15 @@ Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgr
 | Rust: axum + tokio-postgres | 3.2 | 6.4 | 15.2 | 22.7 | 153,726 | 0.86 ms | 9.3 MB | 11.3 MB | 1.5 MB |
 | Rust: ntex + tokio-postgres | 3.2 | 6.4 | 14.3 | 22.9 | 153,582 | 0.82 ms | 17.5 MB | 18.0 MB | 3.6 MB |
 | Bun without --aot: Bun.serve + Bun.SQL | 3.2 | 9.7 | 16.6 | 26.9 | 102,551 | 1.27 ms | 22.3 MB | 48.0 MB | 144.3 MB |
-| Bun AOT: Bun.serve + Bun.SQL | 3.2 | 9.8 | 16.8 | 27.5 | 100,985 | 1.08 ms | 24.2 MB | 42.2 MB | 42.9 MB |
+| Bun AOT (experimental): Bun.serve + Bun.SQL | 3.2 | 9.8 | 16.8 | 27.5 | 100,985 | 1.08 ms | 24.2 MB | 42.2 MB | 42.9 MB |
 | Deno: Deno.serve + postgres (npm) | 3.6 | 9.9 | 18.6 | 31.6 | 100,235 | 0.97 ms | 49.0 MB | 126.2 MB | 110.4 MB |
 | Java JIT: Vert.x + its Postgres client | 3.2 | 10.3 | 22.4 | 38.6 | 95,071 | 0.90 ms | 84.9 MB | 112.5 MB | 59.1 MB |
 | Node: uWebSockets.js + postgres (npm) | 3.1 | 10.3 | 21.1 | 29.4 | 95,806 | 1.69 ms | 63.2 MB | 128.7 MB | 160.4 MB |
-| Bun AOT: Hono + Bun.SQL | 3.4 | 10.7 | 17.9 | 28.7 | 92,648 | 1.18 ms | 26.0 MB | 42.2 MB | 43.2 MB |
-| Bun AOT: Elysia + Bun.SQL | 3.3 | 10.7 | 17.7 | 28.6 | 92,990 | 1.20 ms | 33.1 MB | 46.5 MB | 63.2 MB |
+| Bun AOT (experimental): Hono + Bun.SQL | 3.4 | 10.7 | 17.9 | 28.7 | 92,648 | 1.18 ms | 26.0 MB | 42.2 MB | 43.2 MB |
+| Bun AOT (experimental): Elysia + Bun.SQL | 3.3 | 10.7 | 17.7 | 28.6 | 92,990 | 1.20 ms | 33.1 MB | 46.5 MB | 63.2 MB |
 | Java native (GraalVM): Vert.x + its Postgres client | 5.9 | 12.3 | 25.6 | 43.8 | 80,918 | 1.41 ms | 45.9 MB | 60.3 MB | 85.0 MB |
 | Go: Fiber + pgx | 3.2 | 13.0 | 28.8 | 30.2 | 76,380 | 1.70 ms | 13.5 MB | 20.7 MB | 13.5 MB |
-| Bun AOT: node:http + postgres (npm) | 3.8 | 13.1 | 22.9 | 32.5 | 75,579 | 1.42 ms | 30.9 MB | 52.7 MB | 58.9 MB |
+| Bun AOT (experimental): node:http + postgres (npm) | 3.8 | 13.1 | 22.9 | 32.5 | 75,579 | 1.42 ms | 30.9 MB | 52.7 MB | 58.9 MB |
 | C# JIT: ASP.NET Core + Npgsql | 4.0 | 13.3 | 22.9 | 33.6 | 74,545 | 1.51 ms | 101.4 MB | 134.4 MB | 122.3 MB |
 | Node: node:http + postgres (npm) | 7.1 | 13.9 | 23.4 | 33.7 | 71,327 | 2.38 ms | 67.7 MB | 104.6 MB | 153.3 MB |
 | C# Native AOT: ASP.NET Core + Npgsql | 4.2 | 14.6 | 28.8 | 35.4 | 67,812 | 1.62 ms | 39.5 MB | 56.8 MB | 11.0 MB |
@@ -305,7 +305,7 @@ Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgr
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
 | scriptc: node:http + pg-wire.ts | 3.5 | 8.6 | 18.7 | 24.9 | 115,389 | 0.86 ms | 3.3 MB | 5.5 MB | 1.5 MB |
-| Bun AOT: node:http + pg-wire.ts | 3.8 | 9.3 | 16.9 | 27.5 | 106,070 | 1.05 ms | 27.0 MB | 53.8 MB | 42.9 MB |
+| Bun AOT (experimental): node:http + pg-wire.ts | 3.8 | 9.3 | 16.9 | 27.5 | 106,070 | 1.05 ms | 27.0 MB | 53.8 MB | 42.9 MB |
 | tsn: node:http + pg-wire.ts | 6.4 | 12.0 | 25.6 | 30.1 | 83,234 | 1.28 ms | 12.5 MB | 49.2 MB | 6.6 MB |
 | Node: node:http + pg-wire.ts | 7.1 | 12.0 | 23.7 | 31.8 | 82,847 | 1.42 ms | 65.6 MB | 103.9 MB | 153.2 MB |
 | Deno: node:http + pg-wire.ts | 9.2 | 16.3 | 29.5 | 35.9 | 60,965 | 3.96 ms | 48.0 MB | 143.3 MB | 110.3 MB |
@@ -324,12 +324,12 @@ Run [2026-12-17-1855-sqlite-arm64](../runs/bench-please/2026-12-17-1855-sqlite-a
 | Rust: ntex + rusqlite | 3.4 | 4.8 | 14.2 | 11.1 | 209,629 | 0.47 ms | 16.8 MB | 19.9 MB | 5.0 MB |
 | Rust: axum + rusqlite | 3.4 | 5.5 | 17.4 | 14.5 | 180,994 | 0.57 ms | 8.4 MB | 11.8 MB | 2.9 MB |
 | Bun without --aot: Bun.serve + bun:sqlite | 3.4 | 6.0 | 21.2 | 16.0 | 165,350 | 0.78 ms | 19.5 MB | 39.7 MB | 144.3 MB |
-| Bun AOT: Bun.serve + bun:sqlite | 3.5 | 6.3 | 21.7 | 17.1 | 159,435 | 0.81 ms | 21.9 MB | 35.5 MB | 42.2 MB |
+| Bun AOT (experimental): Bun.serve + bun:sqlite | 3.5 | 6.3 | 21.7 | 17.1 | 159,435 | 0.81 ms | 21.9 MB | 35.5 MB | 42.2 MB |
 | Node: uWebSockets.js + node:sqlite | 3.1 | 6.8 | 27.4 | 18.0 | 146,052 | 0.85 ms | 54.4 MB | 72.3 MB | 160.3 MB |
 | scriptc: node:http + node:sqlite | 3.9 | 7.3 | 28.8 | 13.7 | 136,189 | 0.97 ms | 4.9 MB | 8.6 MB | 3.7 MB |
-| Bun AOT: Elysia + bun:sqlite | 3.4 | 7.6 | 22.7 | 17.1 | 131,956 | 0.96 ms | 32.6 MB | 42.3 MB | 63.2 MB |
-| Bun AOT: node:http + node:sqlite | 4.0 | 7.7 | 23.8 | 18.4 | 129,857 | 0.98 ms | 27.7 MB | 46.2 MB | 44.9 MB |
-| Bun AOT: Hono + bun:sqlite | 3.5 | 7.7 | 23.3 | 17.8 | 128,718 | 0.98 ms | 24.2 MB | 37.2 MB | 42.5 MB |
+| Bun AOT (experimental): Elysia + bun:sqlite | 3.4 | 7.6 | 22.7 | 17.1 | 131,956 | 0.96 ms | 32.6 MB | 42.3 MB | 63.2 MB |
+| Bun AOT (experimental): node:http + node:sqlite | 4.0 | 7.7 | 23.8 | 18.4 | 129,857 | 0.98 ms | 27.7 MB | 46.2 MB | 44.9 MB |
+| Bun AOT (experimental): Hono + bun:sqlite | 3.5 | 7.7 | 23.3 | 17.8 | 128,718 | 0.98 ms | 24.2 MB | 37.2 MB | 42.5 MB |
 | C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 4.1 | 8.0 | 32.0 | 15.9 | 125,148 | 0.98 ms | 93.1 MB | 113.8 MB | 122.6 MB |
 | Java JIT: Vert.x + sqlite-jdbc | 3.2 | 8.1 | 31.8 | 18.9 | 123,955 | 1.00 ms | 82.9 MB | 115.9 MB | 71.0 MB |
 | Go: Fiber + zombiezen | 3.3 | 8.3 | 27.9 | 19.2 | 121,224 | 1.21 ms | 12.2 MB | 23.2 MB | 13.8 MB |

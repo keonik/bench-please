@@ -128,7 +128,7 @@ function experimentsTable(world, run, from) {
 		const after = memory ? `${["base", "try"].map((side) => (memory.values[memory.sides.indexOf(side)] / 1e6).toFixed(0)).join(" → ")} MB` : "not measured";
 		const name = own[0]?.as ?? subject;
 		const [base, experiment] = name.split(".");
-		return [base, `\`${experiment}\`${world.tries[name] ? `: ${cell(world.tries[name])}` : ""}`, ...ROUTES.map(change), after];
+		return [View.nameOf(world.data, base), `\`${experiment}\`${world.tries[name] ? `: ${cell(world.tries[name])}` : ""}`, ...ROUTES.map(change), after];
 	});
 	const paired = Math.max(...run.results.filter((r) => r.sides && r.metric === "app_cpu_us").map((r) => r.values.length / 2));
 	return `Run [${run.id}](${relative(from, `runs/bench-please/${run.id}.json`)}), ${day(run.time)}, ${paired} paired turns. Change in CPU per request, minus is better, with its 95% range.\n\n${table(["Version", "Experiment", ...ROUTE_TITLES, "memory after load"], rows)}`;

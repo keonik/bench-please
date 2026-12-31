@@ -121,9 +121,15 @@ globalThis.BenchView = (() => {
 		return { ...given, filters };
 	}
 
-	const nameOf = (data, id) => data.names?.[id] ?? id;
+	const plainName = (data, id) => data.names?.[id] ?? id;
+	const nameOf = (data, id) => `${plainName(data, id)}${data.experimental?.includes(id) ? " (experimental)" : ""}`;
+	const rowName = (data, impl) => {
+		const [base, experiment] = impl.split(".");
+		if (!experiment) return nameOf(data, base);
+		return `${data.experimental?.includes(impl) ? nameOf(data, base) : plainName(data, base)} + ${experiment}`;
+	};
 	const namesOf = (data, ids) => ids.map((id) => nameOf(data, id)).join(", ");
-	const versionName = (data, version) => version.replace(/^\S+/, (runtime) => nameOf(data, runtime));
+	const versionName = (data, version) => version.replace(/^\S+/, (runtime) => plainName(data, runtime));
 
 	const versionOf = (data, run, impl) => {
 		const runtime = data.implementations[impl.split(".")[0]].runtime;
@@ -551,5 +557,5 @@ globalThis.BenchView = (() => {
 		return v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v < 10 ? 2 : 1);
 	}
 
-	return { CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText, nameOf, namesOf, versionName };
+	return { rowName, CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText, nameOf, namesOf, versionName };
 })();
