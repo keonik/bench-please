@@ -5,5 +5,6 @@
 	{ "date": "2026-12-21T01:54", "text": "Harness: Node, Deno, tsn and Perry bundled with Bun 1.5.0 (PR 7)", "commit": "7a8689f" },
 	{ "date": "2026-12-24T15:11", "text": "Harness: parity.sh became a conformance suite and routing was fixed (PR 11)", "commit": "3bab1cc" },
 	{ "date": "2026-12-26T10:00", "text": "Harness 2: every stack bumped, frozen control added, 5 turns instead of 10 (PR 12)", "commit": "e1f2696" },
-	{ "date": "2026-12-26T18:00", "text": "Harness 3: memory sampled during every turn, swap off for the services (PR 15)", "commit": "741d258" }
+	{ "date": "2026-12-26T18:00", "text": "Harness 3: memory sampled during every turn, swap off for the services (PR 15)", "commit": "741d258" },
+	{ "date": "2026-12-31T18:00", "text": "Harness 4: trend runs stop every other version while one is measured (PR 28)", "commit": "aa29e61" }
 ]

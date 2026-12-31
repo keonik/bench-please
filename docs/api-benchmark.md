@@ -180,6 +180,43 @@ and the database and load generator should have room. Median over the versions, 
 - **On Postgres writes Java shows 0.34 to 0.38 of a CPU,** so it was waiting rather than computing.
 - **The Postgres server used at most 2.87 of its 4 CPUs.**
 
+## Bun and Node over versions
+
+`./bench.sh --trend --rounds 5` runs one app, `node:http` with `pg-wire.ts` (own driver), on the last patch of Bun 1.0 to 1.5 and of Node 18 to 26,
+with the two frozen controls. Every plain Bun row is built with `--compile --minify`. The `--aot` row has the whole flag set of the main Bun rows,
+not only `--aot`. Node runs one bundle made by Bun 1.5.0. All 12 versions passed the conformance suite with no code change.
+
+Unlike the other server runs, no other version is running while one is measured: each version is started, warmed for 15 s per route, given its turn
+and removed. These runs record harness 4 and do not feed the README tables.
+
+**Compare these rows with each other only.** In this session the frozen controls served 22% (Rust) and 36% (Node) fewer lookups per second than on
+26 December, and the database spent more CPU per request too. The session does not show why. Inside it, the Node control and Node 26.15.1, the same
+code on the same release, are within 2% of each other on a lookup.
+
+The table is sorted by `book`. Memory after load is the highest of the four routes. Some Bun rows differ a lot between their three starts
+(1.2: 117.5 to 142.7 MB, 1.3: 94.6 to 143.8 MB, on a lookup).
+
+<!-- generated: versions 2026-12-31-1857-postgres-x86_64 -->
+Run [2026-12-31-1857-postgres-x86_64](../runs/bench-please/2026-12-31-1857-postgres-x86_64.json), 31 December 2026, median of 5 turns.
+
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
+|---|---|---|---|---|---|---|---|---|---|
+| Frozen control: Rust: axum + tokio-postgres | 20.4 | 36.7 | 52.8 | 73.8 | 27,437 | 4.03 ms | 9.5 MB | 11.3 MB | 1.5 MB |
+| Bun 1.5.0 --aot: node:http + pg-wire.ts | 25.4 | 52.8 | 74.3 | 87.4 | 19,240 | 5.74 ms | 27.8 MB | 43.9 MB | 42.6 MB |
+| Bun 1.5.0: node:http + pg-wire.ts | 28.9 | 53.2 | 90.0 | 85.8 | 19,042 | 6.06 ms | 30.2 MB | 61.5 MB | 161.2 MB |
+| Bun 1.4.5: node:http + pg-wire.ts | 32.0 | 58.8 | 96.3 | 96.5 | 17,351 | 6.91 ms | 41.1 MB | 69.4 MB | 109.2 MB |
+| Node 26.15.1: node:http + pg-wire.ts | 32.9 | 59.4 | 89.5 | 100.1 | 17,042 | 6.38 ms | 68.9 MB | 103.8 MB | 153.7 MB |
+| Frozen control: Node: node:http + pg-wire.ts | 33.3 | 60.0 | 88.5 | 100.1 | 16,854 | 6.58 ms | 68.8 MB | 102.4 MB | 153.7 MB |
+| Node 24.24.0: node:http + pg-wire.ts | 37.2 | 62.3 | 106.4 | 107.3 | 16,291 | 6.51 ms | 63.5 MB | 101.0 MB | 127.0 MB |
+| Bun 1.3.14: node:http + pg-wire.ts | 36.2 | 64.4 | 97.3 | 109.6 | 15,768 | 7.50 ms | 49.4 MB | 143.1 MB | 93.6 MB |
+| Bun 1.2.23: node:http + pg-wire.ts | 36.1 | 69.1 | 104.1 | 113.1 | 14,727 | 10.90 ms | 47.9 MB | 142.6 MB | 104.0 MB |
+| Node 18.20.8: node:http + pg-wire.ts | 43.6 | 70.0 | 113.3 | 110.7 | 14,498 | 7.42 ms | 47.5 MB | 96.7 MB | 91.4 MB |
+| Node 22.24.0: node:http + pg-wire.ts | 45.5 | 71.2 | 116.4 | 115.3 | 14,200 | 7.50 ms | 60.1 MB | 83.4 MB | 124.7 MB |
+| Bun 1.1.45: node:http + pg-wire.ts | 39.4 | 71.6 | 104.1 | 155.4 | 14,155 | 8.60 ms | 47.6 MB | 141.0 MB | 98.1 MB |
+| Node 20.20.2: node:http + pg-wire.ts | 44.0 | 72.6 | 130.2 | 118.7 | 13,960 | 7.05 ms | 46.1 MB | 71.0 MB | 98.9 MB |
+| Bun 1.0.36: node:http + pg-wire.ts | 45.6 | 83.1 | 119.3 | 181.1 | 12,162 | 9.84 ms | 48.8 MB | 199.4 MB | 94.4 MB |
+<!-- /generated -->
+
 ## Versions used
 
 <!-- written-from: 2026-12-26-1024-postgres-x86_64 2026-12-26-1245-sqlite-x86_64 -->

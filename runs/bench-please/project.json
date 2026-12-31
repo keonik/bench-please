@@ -60,6 +60,11 @@
 			"date": "2026-12-26T18:00",
 			"text": "Harness 3: memory sampled during every turn, swap off for the services (PR 15)",
 			"commit": "741d258"
+		},
+		{
+			"date": "2026-12-31T18:00",
+			"text": "Harness 4: trend runs stop every other version while one is measured (PR 28)",
+			"commit": "aa29e61"
 		}
 	]
 }
