@@ -17,12 +17,12 @@ SQLITE_CONTROLS=(
 )
 
 POSTGRES_VERSIONS=(
-	"bun|bun|ENTRY=bun.ts||Bun AOT: Bun.serve + Bun.SQL"
+	"bun|bun|ENTRY=bun.ts||Bun AOT (experimental): Bun.serve + Bun.SQL"
 	"bun-jit|bun|ENTRY=bun.ts FLAGS=||Bun without --aot: Bun.serve + Bun.SQL"
-	"bun-portable|bun|ENTRY=portable.ts||Bun AOT: node:http + pg-wire.ts"
-	"bun-postgresjs|bun|ENTRY=postgresjs.ts||Bun AOT: node:http + postgres (npm)"
-	"bun-hono|bun|ENTRY=hono.ts||Bun AOT: Hono + Bun.SQL"
-	"bun-elysia|bun|ENTRY=elysia.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT: Elysia + Bun.SQL"
+	"bun-portable|bun|ENTRY=portable.ts||Bun AOT (experimental): node:http + pg-wire.ts"
+	"bun-postgresjs|bun|ENTRY=postgresjs.ts||Bun AOT (experimental): node:http + postgres (npm)"
+	"bun-hono|bun|ENTRY=hono.ts||Bun AOT (experimental): Hono + Bun.SQL"
+	"bun-elysia|bun|ENTRY=elysia.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT (experimental): Elysia + Bun.SQL"
 	"deno|deno|ENTRY=deno.ts||Deno: Deno.serve + postgres (npm)"
 	"deno-portable|deno|ENTRY=portable.ts||Deno: node:http + pg-wire.ts"
 	"tsn|tsn|ENTRY=postgresjs.ts||tsn: node:http + postgres (npm)"
@@ -46,11 +46,11 @@ POSTGRES_VERSIONS=(
 	"java-native|java-native|||Java native (GraalVM): Vert.x + its Postgres client"
 )
 SQLITE_VERSIONS=(
-	"sqlite-bun|bun|ENTRY=bun-sqlite.ts||Bun AOT: Bun.serve + bun:sqlite"
+	"sqlite-bun|bun|ENTRY=bun-sqlite.ts||Bun AOT (experimental): Bun.serve + bun:sqlite"
 	"sqlite-bun-jit|bun|ENTRY=bun-sqlite.ts FLAGS=||Bun without --aot: Bun.serve + bun:sqlite"
-	"sqlite-bun-portable|bun|ENTRY=portable-sqlite.ts||Bun AOT: node:http + node:sqlite"
-	"sqlite-bun-hono|bun|ENTRY=hono-sqlite.ts||Bun AOT: Hono + bun:sqlite"
-	"sqlite-bun-elysia|bun|ENTRY=elysia-sqlite.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT: Elysia + bun:sqlite"
+	"sqlite-bun-portable|bun|ENTRY=portable-sqlite.ts||Bun AOT (experimental): node:http + node:sqlite"
+	"sqlite-bun-hono|bun|ENTRY=hono-sqlite.ts||Bun AOT (experimental): Hono + bun:sqlite"
+	"sqlite-bun-elysia|bun|ENTRY=elysia-sqlite.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT (experimental): Elysia + bun:sqlite"
 	"sqlite-deno|deno|ENTRY=deno-sqlite.ts||Deno: Deno.serve + node:sqlite"
 	"sqlite-tsn|tsn|ENTRY=portable-sqlite.ts||tsn: node:http + node:sqlite"
 	"sqlite-perry|perry|ENTRY=portable-sqlite.ts PERRY=main||Perry: node:http + node:sqlite"
@@ -76,7 +76,7 @@ TREND_VERSIONS=(
 	"trend-bun-1-3|trend-bun|BUN_IMAGE=oven/bun:1.3.14-slim@sha256:d56a2534ffd262e92c12fd3249d3924d296d97086da773f821d7d0477435ea04||Bun 1.3.14: node:http + pg-wire.ts"
 	"trend-bun-1-4|trend-bun|BUN_IMAGE=oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643||Bun 1.4.5: node:http + pg-wire.ts"
 	"trend-bun-1-5|trend-bun|BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d||Bun 1.5.0: node:http + pg-wire.ts"
-	"trend-bun-1-5-aot|trend-bun|BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d FLAGS=--production+--aot+--trim+--trim-locales=en+--disallow-code-generation-from-strings+--no-compile-function-source||Bun 1.5.0 --aot: node:http + pg-wire.ts"
+	"trend-bun-1-5-aot|trend-bun|BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d FLAGS=--production+--aot+--trim+--trim-locales=en+--disallow-code-generation-from-strings+--no-compile-function-source||Bun 1.5.0 --aot (experimental): node:http + pg-wire.ts"
 	"trend-node-18|node|ENTRY=portable.ts NODE_IMAGE=node:18.20.8-bookworm@sha256:c6ae79e38498325db67193d391e6ec1d224d96c693a8a4d943498556716d3783||Node 18.20.8: node:http + pg-wire.ts"
 	"trend-node-20|node|ENTRY=portable.ts NODE_IMAGE=node:20.20.2-bookworm@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5||Node 20.20.2: node:http + pg-wire.ts"
 	"trend-node-22|node|ENTRY=portable.ts NODE_IMAGE=node:22.24.0-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63||Node 22.24.0: node:http + pg-wire.ts"

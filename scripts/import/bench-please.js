@@ -258,7 +258,7 @@ export function importRuns(root) {
 			const [base] = subject.split(".");
 			for (const one of [base, subject]) {
 				const { info } = identify(base);
-				const label = names[base]?.[database] ?? (info.kind === "spec-build" ? `Agent-written ${base.slice(6)} build (dropped from PR 11)` : base);
+				const label = names[base]?.[database] ?? (info.kind === "spec-build" ? `Agent-written ${base.slice(6)} build${base === "agent-bun" ? " (experimental)" : ""} (dropped from PR 11)` : base);
 				const version = builds?.[base] ?? versions?.[info.runtime];
 				subjects[one] ??= { ...info, ...(version ? { version } : {}), label: one === base ? label : `${label} + ${one.slice(base.length + 1)}` };
 			}

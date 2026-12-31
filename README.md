@@ -98,12 +98,12 @@ Run [2026-12-26-1024-postgres-x86_64](runs/bench-please/2026-12-26-1024-postgres
 | Java JIT: Vert.x + its Postgres client | 17.1 | 34.0 | 49.2 | 64.5 | 23,446 | 4.62 ms | 92.7 MB | 121.3 MB | 61.1 MB |
 | Node: uWebSockets.js + postgres (npm) | 15.8 | 35.3 | 54.2 | 53.6 | 28,568 | 3.56 ms | 65.9 MB | 100.1 MB | 161.2 MB |
 | Bun without --aot: Bun.serve + Bun.SQL | 17.0 | 36.2 | 51.4 | 54.7 | 27,784 | 3.76 ms | 23.9 MB | 43.7 MB | 161.1 MB |
-| Bun AOT: Bun.serve + Bun.SQL | 16.9 | 36.3 | 50.1 | 54.0 | 27,751 | 3.61 ms | 25.2 MB | 30.4 MB | 42.9 MB |
-| Bun AOT: Hono + Bun.SQL | 17.4 | 36.7 | 51.1 | 54.0 | 27,446 | 3.28 ms | 26.5 MB | 32.8 MB | 43.2 MB |
-| Bun AOT: Elysia + Bun.SQL | 17.3 | 37.5 | 52.4 | 55.5 | 26,765 | 3.55 ms | 33.3 MB | 42.7 MB | 65.4 MB |
+| Bun AOT (experimental): Bun.serve + Bun.SQL | 16.9 | 36.3 | 50.1 | 54.0 | 27,751 | 3.61 ms | 25.2 MB | 30.4 MB | 42.9 MB |
+| Bun AOT (experimental): Hono + Bun.SQL | 17.4 | 36.7 | 51.1 | 54.0 | 27,446 | 3.28 ms | 26.5 MB | 32.8 MB | 43.2 MB |
+| Bun AOT (experimental): Elysia + Bun.SQL | 17.3 | 37.5 | 52.4 | 55.5 | 26,765 | 3.55 ms | 33.3 MB | 42.7 MB | 65.4 MB |
 | Go: Fiber + pgx | 17.2 | 38.4 | 65.8 | 66.2 | 26,213 | 3.88 ms | 13.5 MB | 21.3 MB | 14.3 MB |
 | Java native (GraalVM): Vert.x + its Postgres client | 20.1 | 39.7 | 61.3 | 74.2 | 22,312 | 5.01 ms | 46.1 MB | 64.0 MB | 87.4 MB |
-| Bun AOT: node:http + postgres (npm) | 18.3 | 40.4 | 58.4 | 59.9 | 24,924 | 4.13 ms | 31.5 MB | 49.1 MB | 60.9 MB |
+| Bun AOT (experimental): node:http + postgres (npm) | 18.3 | 40.4 | 58.4 | 59.9 | 24,924 | 4.13 ms | 31.5 MB | 49.1 MB | 60.9 MB |
 | C# JIT: ASP.NET Core + Npgsql | 19.3 | 41.4 | 68.6 | 71.4 | 24,257 | 4.39 ms | 73.5 MB | 108.3 MB | 113.0 MB |
 | Node: node:http + postgres (npm) | 21.0 | 42.1 | 58.3 | 60.8 | 23,913 | 5.58 ms | 70.9 MB | 107.0 MB | 153.8 MB |
 | C# Native AOT: ASP.NET Core + Npgsql | 19.9 | 44.1 | 76.2 | 77.5 | 22,822 | 4.52 ms | 21.6 MB | 40.6 MB | 10.9 MB |
@@ -125,7 +125,7 @@ Run [2026-12-26-1024-postgres-x86_64](runs/bench-please/2026-12-26-1024-postgres
 
 | Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
 |---|---|---|---|---|---|---|---|---|---|
-| Bun AOT: node:http + pg-wire.ts | 18.4 | 35.6 | 50.0 | 55.7 | 28,284 | 3.48 ms | 27.7 MB | 37.8 MB | 42.6 MB |
+| Bun AOT (experimental): node:http + pg-wire.ts | 18.4 | 35.6 | 50.0 | 55.7 | 28,284 | 3.48 ms | 27.7 MB | 37.8 MB | 42.6 MB |
 | scriptc: node:http + pg-wire.ts | 17.7 | 36.0 | 57.8 | 52.7 | 27,958 | 2.85 ms | 3.5 MB | 5.3 MB | 1.4 MB |
 | Frozen control: Node: node:http + pg-wire.ts | 21.0 | 38.1 | 59.6 | 59.8 | 26,389 | 4.14 ms | 68.8 MB | 104.3 MB | 153.7 MB |
 | tsn: node:http + pg-wire.ts | 20.9 | 38.4 | 61.7 | 60.4 | 26,234 | 3.48 ms | 13.0 MB | 12.7 MB | 6.4 MB |
@@ -146,13 +146,13 @@ Run [2026-12-26-1245-sqlite-x86_64](runs/bench-please/2026-12-26-1245-sqlite-x86
 | Frozen control: Rust: axum + rusqlite | 16.3 | 20.9 | 35.6 | 37.0 | 44,000 | 1.86 ms | 9.2 MB | 12.8 MB | 3.2 MB |
 | Rust: ntex + rusqlite | 16.6 | 21.0 | 36.2 | 36.2 | 45,248 | 1.82 ms | 17.6 MB | 20.8 MB | 5.4 MB |
 | Rust: axum + rusqlite | 16.2 | 21.1 | 35.9 | 37.4 | 44,244 | 1.85 ms | 9.3 MB | 13.4 MB | 3.2 MB |
-| Bun AOT: Bun.serve + bun:sqlite | 17.0 | 22.5 | 44.6 | 40.9 | 43,062 | 2.43 ms | 23.6 MB | 27.7 MB | 42.2 MB |
+| Bun AOT (experimental): Bun.serve + bun:sqlite | 17.0 | 22.5 | 44.6 | 40.9 | 43,062 | 2.43 ms | 23.6 MB | 27.7 MB | 42.2 MB |
 | Node: uWebSockets.js + node:sqlite | 15.7 | 22.5 | 54.0 | 41.4 | 43,236 | 2.43 ms | 57.3 MB | 75.9 MB | 161.0 MB |
 | Bun without --aot: Bun.serve + bun:sqlite | 17.0 | 22.9 | 43.8 | 41.1 | 42,864 | 2.59 ms | 21.0 MB | 35.7 MB | 161.1 MB |
 | Blood: pkg/http + sql.sqlite (bsqlite) | 15.8 | 22.9 | 49.1 | 56.3 | 43,123 | 2.56 ms | 9.8 MB | 27.3 MB | 6.4 MB |
-| Bun AOT: Hono + bun:sqlite | 17.6 | 23.4 | 46.7 | 43.0 | 42,141 | 2.72 ms | 25.3 MB | 29.2 MB | 42.4 MB |
-| Bun AOT: node:http + node:sqlite | 18.0 | 23.8 | 47.4 | 43.8 | 42,115 | 2.78 ms | 28.9 MB | 41.2 MB | 44.9 MB |
-| Bun AOT: Elysia + bun:sqlite | 17.4 | 23.9 | 47.0 | 43.3 | 41,924 | 2.85 ms | 33.1 MB | 36.3 MB | 65.4 MB |
+| Bun AOT (experimental): Hono + bun:sqlite | 17.6 | 23.4 | 46.7 | 43.0 | 42,141 | 2.72 ms | 25.3 MB | 29.2 MB | 42.4 MB |
+| Bun AOT (experimental): node:http + node:sqlite | 18.0 | 23.8 | 47.4 | 43.8 | 42,115 | 2.78 ms | 28.9 MB | 41.2 MB | 44.9 MB |
+| Bun AOT (experimental): Elysia + bun:sqlite | 17.4 | 23.9 | 47.0 | 43.3 | 41,924 | 2.85 ms | 33.1 MB | 36.3 MB | 65.4 MB |
 | scriptc: node:http + node:sqlite | 17.6 | 24.1 | 57.3 | 41.0 | 41,742 | 2.21 ms | 5.5 MB | 9.1 MB | 3.6 MB |
 | Go: Fiber + zombiezen | 17.2 | 24.1 | 49.7 | 44.4 | 41,564 | 2.88 ms | 13.2 MB | 22.2 MB | 14.8 MB |
 | Java JIT: Vert.x + sqlite-jdbc | 17.2 | 24.3 | 60.6 | 46.2 | 41,226 | 2.89 ms | 93.1 MB | 115.1 MB | 73.0 MB |
@@ -199,6 +199,7 @@ somewhere other than HTTP, JSON and one small query.
 | Runtime (version measured) | In its makers' words | Source |
 |---|---|---|
 | Bun (1.5.0) | "stable and production-ready" | [Bun 1.0 announcement, 2023](https://bun.com/blog/bun-v1.0) |
+| Bun's `--aot` compiler (1.5.0) | "Experimental"; the [1.5 post](https://bun.com/blog/bun-v1.5) says it is "already in production", compiling Claude Code | [bundler docs](https://bun.com/docs/bundler) |
 | Node (26.15.1) | the 26.x line is "Active LTS" | [release schedule](https://github.com/nodejs/release#release-schedule) |
 | Deno (2.9.10) | "After that year we will end our development of the Deno runtime." | [Deno is joining Cloudflare, 9 October 2026](https://deno.com/blog/cloudflare) |
 | tsn (0.7.0) | no stability statement found; it "is under active development" | [README](https://github.com/typenoon/tsn#roadmap) |
@@ -211,7 +212,7 @@ somewhere other than HTTP, JSON and one small query.
 
 **Bun**
 
-- **Use `Bun.serve` with `Bun.SQL` or `bun:sqlite`** (the `Bun AOT: Bun.serve` rows): built in, and on Postgres 70% less memory than Node's best.
+- **Use `Bun.serve` with `Bun.SQL` or `bun:sqlite`** (the `Bun AOT (experimental): Bun.serve` rows): built in, and on Postgres 70% less memory than Node's best.
 - **`--aot` is a size choice:** it ties on lookup CPU and makes the binary 73% smaller.
 - **`postgres` (npm), Hono and Elysia:** none costs enough CPU to decide on. Pick on the API you want.
 
