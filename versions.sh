@@ -17,12 +17,12 @@ SQLITE_CONTROLS=(
 )
 
 POSTGRES_VERSIONS=(
-	"bun|bun|ENTRY=bun.ts||Bun AOT: Bun.serve + Bun.SQL"
+	"bun|bun|ENTRY=bun.ts||Bun AOT (experimental): Bun.serve + Bun.SQL"
 	"bun-jit|bun|ENTRY=bun.ts FLAGS=||Bun without --aot: Bun.serve + Bun.SQL"
-	"bun-portable|bun|ENTRY=portable.ts||Bun AOT: node:http + pg-wire.ts"
-	"bun-postgresjs|bun|ENTRY=postgresjs.ts||Bun AOT: node:http + postgres (npm)"
-	"bun-hono|bun|ENTRY=hono.ts||Bun AOT: Hono + Bun.SQL"
-	"bun-elysia|bun|ENTRY=elysia.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT: Elysia + Bun.SQL"
+	"bun-portable|bun|ENTRY=portable.ts||Bun AOT (experimental): node:http + pg-wire.ts"
+	"bun-postgresjs|bun|ENTRY=postgresjs.ts||Bun AOT (experimental): node:http + postgres (npm)"
+	"bun-hono|bun|ENTRY=hono.ts||Bun AOT (experimental): Hono + Bun.SQL"
+	"bun-elysia|bun|ENTRY=elysia.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT (experimental): Elysia + Bun.SQL"
 	"deno|deno|ENTRY=deno.ts||Deno: Deno.serve + postgres (npm)"
 	"deno-portable|deno|ENTRY=portable.ts||Deno: node:http + pg-wire.ts"
 	"tsn|tsn|ENTRY=postgresjs.ts||tsn: node:http + postgres (npm)"
@@ -46,11 +46,11 @@ POSTGRES_VERSIONS=(
 	"java-native|java-native|||Java native (GraalVM): Vert.x + its Postgres client"
 )
 SQLITE_VERSIONS=(
-	"sqlite-bun|bun|ENTRY=bun-sqlite.ts||Bun AOT: Bun.serve + bun:sqlite"
+	"sqlite-bun|bun|ENTRY=bun-sqlite.ts||Bun AOT (experimental): Bun.serve + bun:sqlite"
 	"sqlite-bun-jit|bun|ENTRY=bun-sqlite.ts FLAGS=||Bun without --aot: Bun.serve + bun:sqlite"
-	"sqlite-bun-portable|bun|ENTRY=portable-sqlite.ts||Bun AOT: node:http + node:sqlite"
-	"sqlite-bun-hono|bun|ENTRY=hono-sqlite.ts||Bun AOT: Hono + bun:sqlite"
-	"sqlite-bun-elysia|bun|ENTRY=elysia-sqlite.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT: Elysia + bun:sqlite"
+	"sqlite-bun-portable|bun|ENTRY=portable-sqlite.ts||Bun AOT (experimental): node:http + node:sqlite"
+	"sqlite-bun-hono|bun|ENTRY=hono-sqlite.ts||Bun AOT (experimental): Hono + bun:sqlite"
+	"sqlite-bun-elysia|bun|ENTRY=elysia-sqlite.ts FLAGS=--aot+--trim+--trim-locales=en||Bun AOT (experimental): Elysia + bun:sqlite"
 	"sqlite-deno|deno|ENTRY=deno-sqlite.ts||Deno: Deno.serve + node:sqlite"
 	"sqlite-tsn|tsn|ENTRY=portable-sqlite.ts||tsn: node:http + node:sqlite"
 	"sqlite-perry|perry|ENTRY=portable-sqlite.ts PERRY=main||Perry: node:http + node:sqlite"
