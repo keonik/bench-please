@@ -12,8 +12,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 CYCLES = 5
 RUST = "1.101.0"
-BLOOD_VERSION = "0.0.23"
-BLOOD = Path(os.environ.get("BLOOD", Path.home() / ".blood/toolchains/v0.0.23/blood"))
+BLOOD_VERSION = "0.0.28"
+BLOOD = Path(os.environ.get("BLOOD", Path.home() / ".blood/toolchains/v0.0.28/blood"))
 GATEWAY_COMMIT = "90f857c"
 EEL_RUST = "v0.8.0"
 EEL_BLOOD = "76e622d09de56713935c5e2c181d1af9596b5933"

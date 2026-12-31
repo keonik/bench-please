@@ -1,12 +1,147 @@
-# Disk space to build: Blood 0.0.23 against Rust 1.101.0
+# Disk space to build: Blood against Rust 1.101.0
 
-Measured 29 December 2026, 19:52 to 20:08 EST. One run per build, on macOS arm64 (APFS). Lower is better.
-The projects and compilers are those of [the build times](../build-times/README.md), plus eel.
+Sizes of downloads, build output and caches on macOS arm64 (APFS). One run per build. Lower is better.
 
-## In short
+- [Blood 0.0.28](#blood-0028-31-december-2026), 31 December 2026: eel and the gateway. **The current figures.**
+- [Blood 0.0.23](#older-blood-0023-29-december-2026), 29 December 2026: bookshop, gateway and eel. Older, and still the only bookshop figures.
 
 MB is 1,000,000 bytes, `du`. "Total" is the downloads, plus a release and a debug build in the same folders, each after 5 edits.
 For Blood, "debug" means its default `blood build`, which is optimised.
+
+## Blood 0.0.28, 31 December 2026
+
+Measured 18:20 to 18:32 EST. The method, the sources, the edits and Rust 1.101.0 are those of the older run.
+
+### In short
+
+| Project | Blood 0.0.23 total (older) | Blood 0.0.28 total | Rust total, 31 Dec | Gap now |
+|---|--:|--:|--:|---|
+| eel | 342 MB | 153 MB | 1,548 MB | Rust takes 10x |
+| Gateway | 136 MB | 29 MB | 608 MB | Rust takes 21x |
+
+- **Blood takes much less than it did:** 55% less in total on eel and 79% less on the gateway.
+- **With release builds only,** downloads included and after 5 edits, Rust now takes 2.3x on eel (older: 5% more) and 10x on the gateway (older: 2.2x).
+- **Blood's cache still grew with every edit,** but by less. eel's release cache grew 2.2 MB and 1.1 MB on the first two edits, then 0.1 MB an edit.
+  The gateway's grew 2.2 MB on the first edit, then about 0.05 MB an edit. Five edits do not show where either stops.
+- **The release binaries:** eel's Blood binary is 7.4 MB (7.7 MB with 0.0.23). The gateway's is the same size by `du`, 0.7 MB.
+- **Rust changed little,** by under 1% in total on both projects. Its `target/` sizes vary a little from run to run.
+
+### eel, Blood 0.0.28
+
+| Bytes | Blood `du` | Blood apparent | Rust `du` | Rust apparent | Gap (`du`) |
+|---|--:|--:|--:|--:|---|
+| Downloads | 0 | 0 | 51,695,616 | 43,828,263 | Rust only |
+| Clean release build and cache | 141,230,080 | 138,420,048 | 280,391,680 | 277,124,352 | Rust 99% more |
+| Release, after 5 edits | 144,871,424 | 139,352,714 | 280,391,680 | 277,124,354 | Rust 94% more |
+| Release only: downloads + build after 5 edits | 144,871,424 | 139,352,714 | 332,144,640 | 321,009,961 | Rust 2.3x |
+| Clean debug build and cache | 141,221,888 | 138,420,099 | 1,231,273,984 | 1,216,615,001 | Rust 8.7x |
+| Debug, after 5 edits | 144,863,232 | 139,352,565 | 1,229,619,200 | 1,209,575,774 | Rust 8.5x |
+| **Total**, release and debug | 152,875,008 | 147,777,305 | 1,547,960,320 | 1,530,564,721 | Rust 10x |
+| Release binary | 7,442,432 | 7,439,200 | 8,425,472 | 8,423,376 | Rust 13% more |
+
+| Files | Blood | Rust |
+|---|--:|--:|
+| Downloads | 0 | 3,024 |
+| Clean release build and cache | 1,019 | 688 |
+| Release, after 5 edits | 1,035 | 688 |
+| Release only: downloads + build after 5 edits | 1,036 | 3,715 |
+| Clean debug build and cache | 1,019 | 1,488 |
+| Debug, after 5 edits | 1,035 | 2,918 |
+| **Total**, release and debug | 1,054 | 6,631 |
+
+### eel, old against new
+
+| MB (`du`) | Blood 0.0.23 (older) | Blood 0.0.28 | Rust, 29 Dec (older) | Rust, 31 Dec |
+|---|--:|--:|--:|--:|
+| Downloads | 0.0 | 0.0 | 51.7 | 51.7 |
+| Clean release build and cache | 274.7 | 141.2 | 280.0 | 280.4 |
+| Release, after 5 edits | 315.2 | 144.9 | 280.0 | 280.4 |
+| Release only: downloads + build after 5 edits | 315.2 | 144.9 | 331.8 | 332.1 |
+| Clean debug build and cache | 274.7 | 141.2 | 1,231.1 | 1,231.3 |
+| Debug, after 5 edits | 315.2 | 144.9 | 1,229.0 | 1,229.6 |
+| **Total**, release and debug | 341.9 | 152.9 | 1,560.8 | 1,548.0 |
+| Release binary | 7.7 | 7.4 | 8.4 | 8.4 |
+
+### Gateway, Blood 0.0.28
+
+| Bytes | Blood `du` | Blood apparent | Rust `du` | Rust apparent | Gap (`du`) |
+|---|--:|--:|--:|--:|---|
+| Downloads | 0 | 0 | 73,555,968 | 62,273,866 | Rust only |
+| Clean release build and cache | 22,052,864 | 21,177,052 | 181,932,032 | 178,996,714 | Rust 8.2x |
+| Release, after 5 edits | 24,461,312 | 21,733,311 | 181,932,032 | 178,996,716 | Rust 7.4x |
+| Release only: downloads + build after 5 edits | 24,461,312 | 21,733,311 | 255,545,344 | 241,327,926 | Rust 10x |
+| Clean debug build and cache | 19,996,672 | 19,141,804 | 335,417,344 | 331,545,185 | Rust 17x |
+| Debug, after 5 edits | 22,306,816 | 19,603,317 | 352,419,840 | 348,417,860 | Rust 16x |
+| **Total**, release and debug | 28,987,392 | 25,005,038 | 607,948,800 | 589,731,824 | Rust 21x |
+| Release binary | 684,032 | 683,412 | 2,183,168 | 2,182,512 | Rust 3.2x |
+
+| Files | Blood | Rust |
+|---|--:|--:|
+| Downloads | 0 | 4,517 |
+| Clean release build and cache | 341 | 915 |
+| Release, after 5 edits | 356 | 915 |
+| Release only: downloads + build after 5 edits | 357 | 5,435 |
+| Clean debug build and cache | 341 | 1,606 |
+| Debug, after 5 edits | 356 | 2,886 |
+| **Total**, release and debug | 522 | 8,319 |
+
+### Gateway, old against new
+
+| MB (`du`) | Blood 0.0.23 (older) | Blood 0.0.28 | Rust, 29 Dec (older) | Rust, 31 Dec |
+|---|--:|--:|--:|--:|
+| Downloads | 0.0 | 0.0 | 73.5 | 73.6 |
+| Clean release build and cache | 107.7 | 22.1 | 181.6 | 181.9 |
+| Release, after 5 edits | 118.1 | 24.5 | 181.6 | 181.9 |
+| Release only: downloads + build after 5 edits | 118.1 | 24.5 | 255.1 | 255.5 |
+| Clean debug build and cache | 106.4 | 20.0 | 334.9 | 335.4 |
+| Debug, after 5 edits | 116.0 | 22.3 | 351.9 | 352.4 |
+| **Total**, release and debug | 136.0 | 29.0 | 607.0 | 607.9 |
+| Release binary | 0.7 | 0.7 | 2.2 | 2.2 |
+
+### After each edit, Blood 0.0.28
+
+`du`, MB, build output and cache without downloads. The last column is how many files the 5 edits added.
+
+| Program | Build | Clean | Edit 1 | Edit 2 | Edit 3 | Edit 4 | Edit 5 | Files added |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| eel, Blood | release | 141.2 | 143.4 | 144.6 | 144.7 | 144.8 | 144.9 | +16 |
+| eel, Blood | default | 141.2 | 143.4 | 144.6 | 144.7 | 144.8 | 144.9 | +16 |
+| eel, Blood | `--dev` | 155.1 | 157.7 | 158.1 | 158.6 | 160.1 | 160.6 | +16 |
+| eel, Rust | release | 280.4 | 280.4 | 280.4 | 280.4 | 280.4 | 280.4 | +0 |
+| eel, Rust | debug | 1231.3 | 1221.8 | 1220.5 | 1229.2 | 1229.4 | 1229.6 | +1430 |
+| Gateway, Blood | release | 22.1 | 24.3 | 24.3 | 24.4 | 24.4 | 24.5 | +15 |
+| Gateway, Blood | default | 20.0 | 21.1 | 22.2 | 22.2 | 22.3 | 22.3 | +15 |
+| Gateway, Blood | `--dev` | 20.9 | 21.0 | 21.2 | 22.3 | 22.4 | 22.4 | +15 |
+| Gateway, Rust | release | 181.9 | 181.9 | 181.9 | 181.9 | 181.9 | 181.9 | +0 |
+| Gateway, Rust | debug | 335.4 | 338.6 | 342.0 | 345.5 | 349.0 | 352.4 | +1280 |
+
+### Versions
+
+- Blood: `blood 0.0.28 (#43475fb3, store vintage #b6a0044a)`, the `macos-arm64` release archive, its SHA-256 checked. Its folder is 260 MB (`du`) and is not counted.
+- Rust, Apple clang, the machine, the gateway and eel commits and the commands are those [of the older run](#versions-and-commands).
+  eel's Blood port is still [pull request 38](https://github.com/keonik/eel/pull/38) at `76e622d`, its head on 31 December. It pins Blood 0.0.25 and built unchanged.
+- Bookshop was not measured: with 0.0.28, `blood pkg fetch` rejects `blood/package.blood` (`12:9: Grant needs a field 'source'`).
+
+Every size, apparent size and file count is in [the JSON](2026-12-31-arm64.json). The caveats [below](#what-this-does-not-show) apply to this run too,
+except those about Blood 0.0.23 and newer releases.
+
+### Rerun
+
+On macOS, with rustup, Blood 0.0.28, and clones of [private-ai-stack](https://github.com/keonik/private-ai-stack) and [eel](https://github.com/keonik/eel):
+
+```sh
+rustup toolchain install 1.101.0 --profile minimal
+git -C <eel> fetch origin pull/38/head
+BLOOD=<path to blood 0.0.28> CARGO_BUILD_JOBS=8 python3 scripts/build_disk.py <result>.json --work <empty scratch folder> --gateway-repo <private-ai-stack> --eel-repo <eel> --only eel-blood eel-rust gateway-blood gateway-rust
+```
+
+`--work` is deleted before and after the run.
+
+## Older: Blood 0.0.23, 29 December 2026
+
+Measured 29 December 2026, 19:52 to 20:08 EST, with the compilers and projects of [the build times](../build-times/README.md), plus eel.
+
+### In short
 
 | Project | Blood total | Rust total | Gap |
 |---|--:|--:|---|
@@ -23,12 +158,12 @@ For Blood, "debug" means its default `blood build`, which is optimised.
   Five edits do not show where either one stops.
 - **Downloads:** the gateway and eel fetch no packages in Blood. On the bookshop, Rust downloads 2.7x as much, or 23% more without `ntex`.
 
-## Tables
+### Tables
 
 `du` is `du -sk` times 1,024: the blocks in use. Apparent is the sum of file lengths, with a hard-linked file counted once.
 The gap compares `du` bytes. "Rust 69% more" means Rust takes 69% more than Blood; a multiple is used from 2x.
 
-### Bookshop
+#### Bookshop
 
 | Bytes | Blood `du` | Blood apparent | Rust `du` | Rust apparent | Gap (`du`) |
 |---|--:|--:|--:|--:|---|
@@ -51,7 +186,7 @@ The gap compares `du` bytes. "Rust 69% more" means Rust takes 69% more than Bloo
 | Debug, after 5 edits | 983 | 4,372 |
 | **Total**, release and debug | 2,242 | 15,477 |
 
-### Bookshop, `ntex` removed from Rust
+#### Bookshop, `ntex` removed from Rust
 
 | Bytes | Blood `du` | Blood apparent | Rust `du` | Rust apparent | Gap (`du`) |
 |---|--:|--:|--:|--:|---|
@@ -74,7 +209,7 @@ The gap compares `du` bytes. "Rust 69% more" means Rust takes 69% more than Bloo
 | Debug, after 5 edits | 983 | 3,030 |
 | **Total**, release and debug | 2,242 | 8,244 |
 
-### Gateway
+#### Gateway
 
 | Bytes | Blood `du` | Blood apparent | Rust `du` | Rust apparent | Gap (`du`) |
 |---|--:|--:|--:|--:|---|
@@ -97,7 +232,7 @@ The gap compares `du` bytes. "Rust 69% more" means Rust takes 69% more than Bloo
 | Debug, after 5 edits | 324 | 2,886 |
 | **Total**, release and debug | 565 | 8,319 |
 
-### eel
+#### eel
 
 | Bytes | Blood `du` | Blood apparent | Rust `du` | Rust apparent | Gap (`du`) |
 |---|--:|--:|--:|--:|---|
@@ -123,7 +258,7 @@ The gap compares `du` bytes. "Rust 69% more" means Rust takes 69% more than Bloo
 Build rows leave out the downloads; the rows naming them and the total include them. The debug rows come from folders that never held a release build.
 The total is measured, not summed: the release build and its 5 edits, then the debug build and 5 more edits in the same folders.
 
-## After each edit
+### After each edit
 
 `du`, MB, build output and cache without downloads. The last column is how many files the 5 edits added.
 `--dev` is Blood's unoptimised build, which `blood run` and `blood test` use by default.
@@ -148,7 +283,7 @@ The total is measured, not summed: the release build and its 5 edits, then the d
 | eel, Rust | release | 280.0 | 280.0 | 280.0 | 280.0 | 280.0 | 280.0 | +0 |
 | eel, Rust | debug | 1231.1 | 1228.3 | 1228.5 | 1228.7 | 1217.7 | 1229.0 | +1430 |
 
-## What was counted
+### What was counted
 
 | | Blood | Rust |
 |---|---|---|
@@ -160,7 +295,7 @@ The total is measured, not summed: the release build and its 5 edits, then the d
 - `HOME` (for Blood) and `TMPDIR` started as empty folders and held no bytes afterwards. Rust also writes 0.1 MB beside its registry in `CARGO_HOME`; only the total includes it.
 - The compilers themselves are not counted: the Rust 1.101.0 toolchain folder is 453 MB and the Blood 0.0.23 folder 238 MB (`du`).
 
-## What this does not show
+### What this does not show
 
 - One machine, one run of each build. No Linux or Windows, and no other filesystem.
 - No compression or deduplication across projects. Cargo's registry is shared by all of a user's projects, and Blood's cache holds packages for all of them too.
@@ -170,10 +305,10 @@ The total is measured, not summed: the release build and its 5 edits, then the d
 - Old compiler versions, many checkouts and months of work are not covered. `BLOOD_CACHE_MAX_GB` was left unset, and 5 edits do not show when Blood prunes.
 - Blood 0.0.23 keeps a project's build cache outside the project folder, so deleting the folder does not delete the cache
   ([its upgrade notes](https://github.com/anomalyco/blood/releases/tag/v0.0.23) say so; not tested here).
-- Newer Blood releases exist and were not measured.
+- Newer Blood releases existed and were not measured on this date. [0.0.28](#blood-0028-31-december-2026) was, later.
 - eel's port pins Blood 0.0.25; it was built here with 0.0.23, to match the build times. It built unchanged. Its output was not checked against Rust's in this run.
 
-## Versions and commands
+### Versions and commands
 
 - Blood: `blood 0.0.23 (#d1b78d0b, store vintage #ce5d0f30)`, linking through Apple clang 21.0.0 (clang-2100.3.34.2)
 - Rust: `rustc 1.101.0 (4fe83d837 2026-12-22)`, `cargo 1.101.0 (6b5fa4792 2026-12-16)`
@@ -198,14 +333,5 @@ because Blood 0.0.23 refuses a cache directory inside the checkout it is buildin
 
 Every size, apparent size and file count, with a per-folder breakdown, is in [the JSON](2026-12-29-arm64.json).
 
-## Rerun
-
-On macOS, with rustup, Blood 0.0.23, and clones of [private-ai-stack](https://github.com/keonik/private-ai-stack) and [eel](https://github.com/keonik/eel):
-
-```sh
-rustup toolchain install 1.101.0 --profile minimal
-git -C <eel> fetch origin pull/38/head
-BLOOD=<path to blood 0.0.23> python3 scripts/build_disk.py <result>.json --work <empty scratch folder> --gateway-repo <private-ai-stack> --eel-repo <eel>
-```
-
-`--work` is deleted before and after the run. The run here set `CARGO_BUILD_JOBS=8`.
+To rerun it, check out bench-please at `6d94b56`, where `scripts/build_disk.py` expects Blood 0.0.23, and run the script without `--only`.
+The run here set `CARGO_BUILD_JOBS=8`.
