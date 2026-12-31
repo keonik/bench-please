@@ -3,7 +3,7 @@ globalThis.BenchView = (() => {
 	const ENVIRONMENTS = ["server", "laptop"];
 	const DATABASES = ["postgres", "sqlite"];
 	const ROUTES = ["health", "book", "list", "write"];
-	const KINDS = ["benchmark", "experiment", "spec-build", "control"];
+	const KINDS = ["benchmark", "experiment", "spec-build", "control", "trend"];
 	const BANDS = ["minmax", "iqr"];
 	const STATISTICS = ["median", "cv"];
 	const METRICS = {

@@ -23,7 +23,7 @@ export function versionsAt(root, commit) {
 	const found = {
 		bun: find("bun", /oven\/bun:([\w.]+?)(?:-slim)?(?:@|\s|$)/m),
 		deno: find("deno", /denoland\/deno:([\d.]+)/),
-		node: find("node", /FROM node:([\d.]+)/),
+		node: find("node", /(?:FROM |NODE_IMAGE=)node:([\d.]+)/),
 		tsn: find("tsn", /TSN_VERSION=v?([\d.]+)/),
 		scriptc: find("scriptc", /SCRIPTC_VERSION=v?([\d.]+)/),
 		perry: perry && `main ${perry}`,
@@ -51,11 +51,11 @@ function runtimeOf(base) {
 
 export function identify(version) {
 	const unprefixed = version.replace(/^sqlite-/, "");
-	const prefix = unprefixed.match(/^(agent|control)-(?:sqlite-)?/);
+	const prefix = unprefixed.match(/^(agent|control|trend)-(?:sqlite-)?/);
 	const stripped = prefix ? unprefixed.slice(prefix[0].length) : unprefixed;
 	const impl = prefix ? `${prefix[1]}-${stripped}` : stripped;
 	const family = stripped.split(/[-.]/)[0];
-	const kind = prefix ? { agent: "spec-build", control: "control" }[prefix[1]] : "benchmark";
+	const kind = prefix ? { agent: "spec-build", control: "control", trend: "trend" }[prefix[1]] : "benchmark";
 	return { impl, info: { language: LANGUAGES[family] ?? family, runtime: runtimeOf(stripped.split(".")[0]), kind } };
 }
 
@@ -98,7 +98,7 @@ function builtVersions(meta) {
 
 function fromMetadata(meta, built, mined) {
 	const versions = { ...mined?.versions };
-	for (const [impl, { runtime, version }] of Object.entries(built).reverse()) if (!impl.startsWith("control-") && !impl.includes(".")) versions[runtime] = version;
+	for (const [impl, { runtime, version }] of Object.entries(built).reverse()) if (!impl.startsWith("control-") && !impl.startsWith("trend-") && !impl.includes(".")) versions[runtime] = version;
 	const builds = Object.fromEntries(Object.entries(built).filter(([, b]) => versions[b.runtime] !== b.version).map(([impl, b]) => [impl, b.version]));
 	const stopped = meta.status && meta.status !== "complete";
 	const server = meta.hosts?.app?.server_type;

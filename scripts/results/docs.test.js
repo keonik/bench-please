@@ -61,7 +61,7 @@ describe("generated sections", () => {
 	});
 
 	test("the latest full run is the newest one with the frozen controls", () => {
-		const runs = [benchRun("full", "2026-01-01T00:00", ["benchmark", "control"]), benchRun("partial", "2026-02-01T00:00", ["benchmark"])];
+		const runs = [benchRun("full", "2026-01-01T00:00", ["benchmark", "control"]), benchRun("partial", "2026-02-01T00:00", ["benchmark"]), benchRun("versions", "2026-03-01T00:00", ["trend", "control"])];
 		expect(latestFull(runs, "postgres").id).toBe("full");
 	});
 
