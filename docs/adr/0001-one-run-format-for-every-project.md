@@ -97,6 +97,13 @@ run and that the metadata file is carried whole in `record`. For `tries`, `value
 keeps both numbers. One rename: older files call the after-load reading of a route `rss_bytes`, and runs call it
 `warm_rss_bytes`, as newer files do.
 
+### Figures taken when an image is built
+
+Install size and build time can only be read while an image is built, and server images are built on one machine and measured on another. So the build
+writes them to `results/builds*.jsonl`, keyed by the image's name and config digest, and `bench.sh` takes them from there: as the `install_bytes` and
+`build_seconds` readings of the run's TSV, and whole, with the build machine, in `record.images.<name>.build`. An image with no matching entry, such as
+a frozen control, has neither. The format number does not change: these are two more metrics.
+
 ## The page
 
 With no view in its address the page shows the cards. `#category=`, `project=`, `language=` and `metric-kind=` filter them.

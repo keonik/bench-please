@@ -8,6 +8,7 @@ while [ $# -gt 0 ]; do case $1 in
 	*) echo "unknown option $1" >&2; exit 2 ;;
 esac; done
 . ./lib.sh
+RECORD_BUILD=1
 case $db in
 	postgres) VERSIONS=("${POSTGRES_VERSIONS[@]}") CONTROLS=("${POSTGRES_CONTROLS[@]}") ;;
 	sqlite) VERSIONS=("${SQLITE_VERSIONS[@]}") CONTROLS=("${SQLITE_CONTROLS[@]}") ;;
@@ -132,6 +133,7 @@ for i in "${!names[@]}"; do
 		row idle image_bytes "$(on_app image inspect -f '{{.Size}}' "bp:$name")"
 		row idle binary_bytes "$(on_app exec "$APP" du -sb /service | cut -f1)"
 	fi
+	while read -r metric value; do row idle "$metric" "$value"; done < <(record facts "$RUN" "$name")
 	if [ -n "$OTHERS_STOPPED" ]; then on_app rm -f "$APP" >/dev/null; fi
 done
 for ((round = 1; round <= rounds; round++)); do

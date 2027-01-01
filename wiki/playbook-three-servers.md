@@ -55,7 +55,9 @@ Keep the server types (CCX13 service, CCX23 database, CCX13 load), location and 
 ## Lessons from the one-core runs (2026-12-18)
 
 - **Build the images elsewhere.** `.github/workflows/images.yml` builds every version for x86-64 on GitHub's runners, runs `smoke.sh` on each, and keeps the images as artifacts
-  (`gh run download`). On the app server, `zstd -dc images-x.tar.zst | docker load`, then `./bench.sh --no-build`. Building Perry from source alone takes about 45 minutes there.
+  (`gh run download`). On the app server, `zstd -dc images-x.tar.zst | docker load`, then `./bench.sh --no-build`.
+  Each artifact also holds `results/builds-<dockerfile>.jsonl`: put those files in `results/` of the checkout that runs `bench.sh`, or the run records no
+  build time or install size. Building Perry from source alone takes about 45 minutes there.
 - **Hetzner layout** (project limit: 8 dedicated vCPUs at once): Postgres run = service CCX13, database CCX23, load generator CCX13. SQLite run = service CCX13 and load generator CCX13 (delete the database server first). One private network, one firewall that only opens SSH from your IP.
 - **Every turn records the CPU of all machines:** `app_cpu_us`, `db_cpu_us` and `load_cpu_us` (the load server's busy time from `/proc/stat`). `report.py` prints the sanity-check tables from them.
 - **A full Postgres run takes about 6 hours:** the memory phase (three starts, 15 s warm-up per route) about 1 h 45 min, then about 17 minutes per round for 24 versions. SQLite, 20 versions, took about 3 h 5 min.

@@ -24,8 +24,12 @@ globalThis.BenchView = (() => {
 		peak_mem_bytes: { label: "Container memory under load, peak (cgroup)", unit: "MB", better: "lower", memory: true },
 		cgroup_peak_bytes: { label: "Container memory high-water mark, whole run (cgroup)", unit: "MB", better: "lower", idle: true, memory: true },
 		binary_bytes: { label: "Binary size", unit: "MB", better: "lower", idle: true },
-		image_bytes: { label: "Image size", unit: "MB", better: "lower", idle: true },
+		image_bytes: { label: "Image size", unit: "MB", better: "lower", idle: true, optional: true },
+		install_bytes: { label: "Install size", unit: "MB", better: "lower", idle: true, optional: true },
+		build_seconds: { label: "Clean image build time", unit: "s", better: "lower", idle: true, optional: true },
 	};
+
+	const BUILD_FIGURES = ["binary_bytes", "image_bytes", "install_bytes", "build_seconds"];
 
 	const BENCH_PLEASE = "bench-please";
 
@@ -248,7 +252,7 @@ globalThis.BenchView = (() => {
 		];
 		for (const [name, keep] of steps) {
 			const next = points.filter(keep);
-			if (!next.length && name === `metric ${metric}` && metricsOf(data)[metric].memory) {
+			if (!next.length && name === `metric ${metric}` && (metricsOf(data)[metric].memory || metricsOf(data)[metric].optional)) {
 				return { points: [], error: `Not measured: no run that passes filters.environments, filters.suites and filters.kinds has ${metric}. Older runs did not record it; that is not zero.` };
 			}
 			if (!next.length) {
@@ -296,7 +300,8 @@ globalThis.BenchView = (() => {
 	}
 
 	function unmeasured(spec, data, metric, environment, suite) {
-		if (!metricsOf(data)[metric].memory || !metricsOf(data).app_cpu_us) return [];
+		const { memory, optional } = metricsOf(data)[metric];
+		if (!(memory || optional) || !metricsOf(data).app_cpu_us) return [];
 		const measured = measuredImplementations(spec, data, metric);
 		const prefix = `${environment}|${suite}|`;
 		return [...measuredImplementations(spec, data, "app_cpu_us")]
@@ -453,6 +458,13 @@ globalThis.BenchView = (() => {
 			.map((p) => ({ ...p, ratio: { ...p.ratio, ...stats(p.ratio.rounds), rounds: p.ratio.rounds, value: p.median / p.ratio.base.median } }));
 	}
 
+	function withBeside(spec, data, panel) {
+		if (!BUILD_FIGURES.includes(spec.metric)) return;
+		panel.beside = BUILD_FIGURES.filter((metric) => metric !== spec.metric && metricsOf(data)[metric]);
+		const found = new Map(data.series.filter((s) => panel.beside.includes(s[3])).map(([run, impl, , metric, values]) => [`${run}|${impl}|${metric}`, stats(values).median]));
+		panel.rows = panel.rows.map((p) => ({ ...p, beside: Object.fromEntries(panel.beside.map((metric) => [metric, found.get(`${p.run}|${p.impl}|${metric}`)])) }));
+	}
+
 	function query(given, root) {
 		const { spec, errors, data } = normalize(given, root);
 		const result = { spec, errors, data, warnings: [], panels: [], trendable: false };
@@ -535,6 +547,7 @@ globalThis.BenchView = (() => {
 			const reference = own === 0 ? "baseline" : own === ratios ? "own" : "mixed";
 			const panel = { environment, suite, case: metricsOf(data)[spec.metric].idle ? "idle" : name, chart, against: ratios ? reference : null, runs, rows, marks: marksFor(spec, data, runs, pool) };
 			annotate(spec, data, panel, [spec.metric], result);
+			withBeside(spec, data, panel);
 			result.panels.push(panel);
 		}
 		result.warnings = unique([...caveats(data, result), ...result.warnings]);

@@ -10,6 +10,13 @@ ARG FLAGS="--aot --trim --trim-locales=en --disallow-code-generation-from-string
 RUN bun build --compile --production --minify $FLAGS $ENTRY --outfile /service \
 	&& { echo "bun $(bun --revision)"; bun pm ls | tail -n +2; } >/versions.txt
 
+FROM build AS count
+COPY docker/installed.sh /
+RUN sh /installed.sh /src/node_modules >/install-bytes
+
+FROM scratch AS installed
+COPY --from=count /install-bytes /
+
 FROM debian:trixie-slim
 COPY --from=build /service /service
 COPY --from=build /versions.txt /versions.txt

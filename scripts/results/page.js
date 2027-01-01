@@ -467,9 +467,11 @@
 
 	function table(panel) {
 		const ratio = panel.rows.some((p) => p.ratio);
-		const head = ["Implementation", `median ${unit()}`, "min", "max", "CV", "rounds", ...(ratio ? [panel.against === "own" ? "× own base" : "× baseline"] : []), "version", "session", "metadata", "commit"];
+		const beside = panel.beside ?? [];
+		const figure = (p, id) => (p.beside[id] === undefined ? "" : View.format(id, p.beside[id], data));
+		const head = ["Implementation", `median ${unit()}`, "min", "max", ...beside.map(titled), "CV", "rounds", ...(ratio ? [panel.against === "own" ? "× own base" : "× baseline"] : []), "version", "session", "metadata", "commit"];
 		const body = panel.rows.map((p) => el("tr", { class: highlighted(p) ? "strong" : null },
-			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), show(p.min), show(p.max), cv(p), String(p.n),
+			[`${label(p)}${p.failed ? " (failed)" : ""}`, show(p.median), show(p.min), show(p.max), ...beside.map((id) => figure(p, id)), cv(p), String(p.n),
 				...(ratio ? [p.ratio ? `${ratioValue(p)}${p.ratio.crossSession ? " *" : ""}` : "–"] : []),
 				version(p), runTime(p.run), data.runs[p.run].reconstructed ? "reconstructed" : "recorded", commitLink(data.runs[p.run])].map((cell) => el("td", {}, cell))));
 		return el("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": `Table: ${panel.environment} ${panel.suite} ${panel.case}` },

@@ -26,6 +26,9 @@ jobs:
           docker run --rm "$(grep -oP "^PG_IMAGE=\K\S+" versions.sh)" postgres --version
         shell: bash
       - name: Build and check
+        env:
+          BUILD_TYPE: GitHub ubuntu-24.04 runner
+          BUILD_LOG: results/builds-${{ matrix.dockerfile }}.jsonl
         run: ./smoke.sh --dockerfile ${{ matrix.dockerfile }}
       - name: Save images
         run: |
@@ -36,6 +39,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: images-${{ matrix.dockerfile }}
-          path: images-*.tar.zst
+          path: |
+            images-*.tar.zst
+            results/builds-*.jsonl
           compression-level: 0
           retention-days: 3

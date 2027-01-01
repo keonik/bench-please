@@ -187,6 +187,37 @@ describe("memory", () => {
 	});
 });
 
+describe("build figures", () => {
+	const made = (rows) => {
+		const copy = mkdtempSync(join(tmpdir(), "results-"));
+		for (const path of ["versions.sh", "results/annotations.json"]) cpSync(join(root, path), join(copy, path));
+		writeFileSync(join(copy, "results/2026-12-27-1000-postgres-arm64.tsv"), `round\tversion\troute\tmetric\tvalue\n${rows.join("\n")}\n`);
+		const out = collect(copy, { record: false });
+		rmSync(copy, { recursive: true });
+		return out;
+	};
+	const rows = ["1\tgo-fiber\tbook\tapp_cpu_us\t9", "1\tblood\tbook\tapp_cpu_us\t9", "3\tgo-fiber\tidle\tbinary_bytes\t1000000", "3\tgo-fiber\tidle\tinstall_bytes\t5000000", "3\tgo-fiber\tidle\tbuild_seconds\t42.5", "3\tblood\tidle\tbinary_bytes\t2000000"];
+	const laptop = { environments: ["laptop"] };
+
+	test("are drawn in MB and seconds, and listed beside the binary size with a gap where not recorded", () => {
+		const own = made(rows);
+		const [panel] = View.query({ metric: "binary_bytes", filters: laptop }, own).panels;
+		expect(panel.beside).toEqual(["image_bytes", "install_bytes", "build_seconds"]);
+		expect(panel.rows.map((p) => [p.impl, p.beside.install_bytes, p.beside.build_seconds])).toEqual([["go-fiber", 5000000, 42.5], ["blood", undefined, undefined]]);
+		expect([View.format("install_bytes", 5000000, own), View.format("build_seconds", 42.5, own)]).toEqual(["5.00", "42.5"]);
+		expect(own.kinds).toMatchObject({ binary_bytes: "binary-size", install_bytes: "binary-size", build_seconds: "build-time" });
+	});
+
+	test("an implementation without them is listed as not measured", () => {
+		const [panel] = View.query({ metric: "build_seconds", filters: laptop }, made(rows)).panels;
+		expect([panel.rows.map((p) => p.impl), panel.unmeasured]).toEqual([["go-fiber"], ["blood"]]);
+	});
+
+	test("the runs that predate them say so", () => {
+		for (const metric of ["install_bytes", "build_seconds"]) expect(View.query({ metric, filters: { to: "2026-12-31" } }, data).errors.join()).toContain("Not measured");
+	});
+});
+
 describe("files", () => {
 	test("a run metadata file replaces the reconstructed values", () => {
 		const copy = mkdtempSync(join(tmpdir(), "results-"));

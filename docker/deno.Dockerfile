@@ -7,13 +7,23 @@ ARG ENTRY=deno.ts
 RUN bun build --target=node --format=esm --minify $ENTRY --outfile /app.mjs \
 	&& { echo "bundled with bun $(bun --revision)"; bun pm ls | tail -n +2; } >/versions.txt
 
-FROM denoland/deno:2.9.10 AS build
+FROM denoland/deno:2.9.10 AS toolchain
+RUN echo 0 >/tmp/empty.js && deno compile --output /tmp/empty /tmp/empty.js
+
+FROM toolchain AS build
 WORKDIR /src
 COPY --from=bundle /app.mjs .
 COPY --from=bundle /versions.txt /versions.txt
 ARG FLAGS=
 RUN deno compile --no-check --allow-net --allow-env --allow-read --allow-write --allow-sys $FLAGS --output /service app.mjs \
 	&& deno --version >>/versions.txt
+
+FROM bundle AS count
+COPY docker/installed.sh /
+RUN sh /installed.sh /src/node_modules >/install-bytes
+
+FROM scratch AS installed
+COPY --from=count /install-bytes /
 
 FROM debian:trixie-slim
 COPY --from=build /service /service

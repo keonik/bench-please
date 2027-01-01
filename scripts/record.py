@@ -1,7 +1,10 @@
-"""Writes results/<run>.json next to a run's TSV. usage: record.py start <json> <failed> | finish <json> <status> <failed> | summarize <json>"""
-import collections, datetime, json, os, re, statistics, subprocess, sys, tarfile
+"""Writes results/<run>.json next to a run's TSV, and times image builds. usage: record.py start <json> <failed> | finish <json> <status> <failed> | summarize <json> | build <name> <docker build options> | facts <json> <name>"""
+import collections, datetime, glob, json, os, re, statistics, subprocess, sys, tarfile, tempfile, time
 
-SUMMARISED = ("rps", "p99_ms", "binary_bytes")
+SUMMARISED = ("rps", "p99_ms", "binary_bytes", "build_seconds")
+BUILD_LOG = "results/builds.jsonl"
+BUILD_LOGS = "results/builds*.jsonl"
+REBUILT_STAGES = "deps,bundle,jars,jre,packages,build"
 FAILURES = ("oom_kills", "limit_hits", "exited")
 
 env = os.environ.get
@@ -34,13 +37,67 @@ def config_digest(image):
     return digest
 
 
-def image(name):
+def image(name, builds):
     tag = f"bp:{name}"
-    return {
+    found = {
         "id": run(*docker("APP", "image", "inspect", "-f", "{{.Id}}", tag)),
         "config_digest": config_digest(tag),
         "versions": run(*docker("APP", "run", "--rm", "--entrypoint", "cat", tag, "/versions.txt")).splitlines(),
     }
+    build = builds.get((name, found["config_digest"]))
+    return {**found, "build": build} if build else found
+
+
+def recorded_builds(pattern=BUILD_LOGS):
+    entries = []
+    for path in glob.glob(pattern):
+        with open(path) as handle:
+            entries += [json.loads(line) for line in handle if line.strip()]
+    return {(e.pop("name"), e.pop("config_digest")): e for e in sorted(entries, key=lambda e: e["built"])}
+
+
+def docker_build(*args):
+    subprocess.run(docker("APP", "build", "-q", *args, "."), check=True, stdout=subprocess.DEVNULL)
+
+
+def install_bytes(options):
+    with tempfile.TemporaryDirectory() as directory:
+        docker_build(*options, "--target", "installed", "--output", f"type=local,dest={directory}")
+        with open(os.path.join(directory, "install-bytes")) as handle:
+            return int(handle.read())
+
+
+def build_machine(tag):
+    info = json.loads(run(*docker("APP", "info", "--format", "{{json .}}")))
+    found = re.search(r"^model name\s*:\s*(.+)$", run(*docker("APP", "run", "--rm", "--entrypoint", "cat", tag, "/proc/cpuinfo")), re.MULTILINE)
+    return {
+        "server_type": env("BUILD_TYPE") or env("APP_TYPE") or None,
+        "cpu": found.group(1) if found else None,
+        "cpus": info["NCPU"],
+        "arch": info["Architecture"],
+        "docker": info["ServerVersion"],
+    }
+
+
+def build(name, *options):
+    tag = f"bp:{name}"
+    docker_build(*options, "-t", tag)
+    began = time.monotonic()
+    docker_build(*options, "--no-cache-filter", REBUILT_STAGES, "-t", tag)
+    entry = {"seconds": round(time.monotonic() - began, 1), "install_bytes": install_bytes(options)}
+    entry = {"name": name, "config_digest": config_digest(tag), "built": now(), **entry, "machine": build_machine(tag)}
+    log = env("BUILD_LOG") or BUILD_LOG
+    os.makedirs(os.path.dirname(log) or ".", exist_ok=True)
+    with open(log, "a") as handle:
+        handle.write(json.dumps(entry) + "\n")
+
+
+def facts(path, name):
+    with open(path) as handle:
+        build = json.load(handle)["images"].get(name, {}).get("build")
+    if build:
+        print(f"install_bytes {build['install_bytes']}")
+        print(f"build_seconds {build['seconds']}")
 
 
 def cpu_model(host):
@@ -102,7 +159,7 @@ def start(path, failed):
         "planned": env("REC_PLANNED", "").split(),
         "skipped": env("REC_SKIPPED", "").split(),
         "failed": failed.split(),
-        "images": {name: image(name) for name in images},
+        "images": {name: image(name, recorded_builds()) for name in images},
         "control": None if env("REC_NO_CONTROL") else {"release": env("REC_CONTROL"), "implementations": controls},
     }
     if database == "postgres":
@@ -159,4 +216,5 @@ def write(path, record):
         handle.write("\n")
 
 
-{"start": start, "finish": summarize, "summarize": summarize}[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__":
+    {"start": start, "finish": summarize, "summarize": summarize, "build": build, "facts": facts}[sys.argv[1]](*sys.argv[2:])

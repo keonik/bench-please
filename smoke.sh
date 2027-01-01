@@ -5,7 +5,7 @@ while [ $# -gt 0 ]; do case $1 in
 	--only) only=$2; shift 2 ;; --dockerfile) file=$2; shift 2 ;;
 	*) echo "unknown option $1" >&2; exit 2 ;;
 esac; done
-db=postgres
+db=postgres RECORD_BUILD=1
 . ./lib.sh
 set +e
 failed=()

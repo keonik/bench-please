@@ -94,13 +94,13 @@
 		const chosen = given.views[kind ?? Object.keys(given.views)[0]];
 		const own = chosen ? [shaped(data, category, chosen, language), ...(language ? [shaped(data, category, chosen, language, true)] : [])] : [];
 		const listed = charts.filter((c) => !View.query(c.spec, root).errors.length).map((c) => ({ label: `${c.suite} · ${c.kind}`, spec: c.spec, href: link(c.spec) }));
-		const shown = { project: data.project, caveat: given.caveat, charts: listed };
+		const shown = (spec) => ({ project: data.project, caveat: given.caveats?.[data.kinds[spec?.metric]] ?? given.caveat, charts: listed });
 		for (const spec of [...own, ...charts.map((c) => c.spec)]) {
 			const found = headline(root, spec, given.headlineCase);
-			if (found) return { ...shown, headline: found, spec, href: link(spec) };
+			if (found) return { ...shown(spec), headline: found, spec, href: link(spec) };
 		}
 		const unequal = data.runs.filter((r) => r.category === category.id).flatMap((r) => r.unequal ?? [])[0];
-		return unequal && listed.length ? { ...shown, headline: null, reason: [unequal.text, given.waiting].filter(Boolean).join(" ") } : null;
+		return unequal && listed.length ? { ...shown(), headline: null, reason: [unequal.text, given.waiting].filter(Boolean).join(" ") } : null;
 	}
 
 	function unfair(root, cards) {
