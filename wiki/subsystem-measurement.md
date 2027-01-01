@@ -31,6 +31,9 @@ The environment id is never guessed: pass `--env <id>` or set `BENCH_ENV`. On se
 **2026-12-26, harness 3:** memory is also sampled during every turn, swap is off for the services, and a kill or limit hit is recorded as a
 failure. See [what memory means here](decision-memory-measurement.md).
 
+**2026-12-31, harness 4:** `bench.sh --trend` also stops every other version: each one is started, warmed, measured and removed in its turn, in
+both the memory phase and the rounds. Runs without `--trend` are still harness 3, with the other versions idle.
+
 ## The frozen control
 
 **2026-12-26:** every `bench.sh` session also runs `rust-axum` and `node-portable` (on SQLite, `sqlite-rust-axum` and `sqlite-node`) from images
@@ -63,6 +66,6 @@ spends on the service's behalf, such as reading and writing sockets, and leaves 
 - On a laptop everything shares one machine. See [running on three servers](playbook-three-servers.md).
 - Memory is steady within a run but not between runs. From the same image, C# Native AOT idled at 39 MB on 2026-12-16 and 21 MB on 2026-12-17, and Rust axum
   at 9 and 3 MB. We don't know why. Compare memory only within one run, and only when the gap is large. `tries.sh` takes one reading per side.
-- In `bench.sh` the other versions are idle but still running while one takes its turn.
+- In `bench.sh` without `--trend` the other versions are idle but still running while one takes its turn.
 - The memory rows in the 2026-12-17 results come from a separate `--rounds 0` run the same morning, after the three-start reading was added.
 - `tries.sh` runs different services side by side, so its absolute numbers are not comparable with the README's. Only the change is.

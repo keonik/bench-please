@@ -100,7 +100,7 @@ To add a run or a project, follow [adding results](../adding-results.md).
 
 The page's data is built from the runs by `scripts/results/data.js`; bench-please's come straight from `results/`.
 
-- **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.suites: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`; `control-*` are the frozen controls, under kind `control`. An experiment is `<implementation>.<name>`, such as `node.pg`.
+- **Implementations** are the names in `versions.sh` without the `sqlite-` prefix, so `bun` on SQLite is `filters.implementations: ["bun"]` with `filters.suites: ["sqlite"]`. A wrong name prints the valid ones. `agent-*` are dropped builds, under kind `spec-build`; `control-*` are the frozen controls, under kind `control`; `trend-*` are old releases of a runtime, measured to show how it changed, under kind `trend`. An experiment is `<implementation>.<name>`, such as `node.pg`.
 - **Versions** read `<runtime> <version>`, such as `go 1.27.5`, `dotnet 11.0` or `blood 0.0.19`. A wrong one prints the list.
 - **Run ids** are the file names in `runs/<project>/` without `.json`. For bench-please they are also the names in `results/` and `results/recovered/` without `.tsv`, and a run's commit and versions come from `results/<run id>.json` when the benchmark wrote one. Older runs have none: `results/runs.json` holds what was reconstructed from git, and they are marked `reconstructed`.
 

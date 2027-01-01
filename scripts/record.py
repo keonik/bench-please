@@ -88,6 +88,7 @@ def start(path, failed):
         "memory_swap": "0",
         "memory_sampling": {"image": env("REC_SAMPLER_IMAGE"), "interval_ms": 100},
         "app_cpu": env("REC_APP_CPU"),
+        "other_versions": "stopped" if env("REC_OTHERS_STOPPED") else "running idle",
         "started": now(),
         "finished": None,
         "hosts": {

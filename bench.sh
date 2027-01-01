@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")"
 command="$0 $*"
-db=postgres only='' rounds=15 seconds=3 build=1 starts=3
+db=postgres only='' rounds=15 seconds=3 build=1 starts=3 trend=''
 while [ $# -gt 0 ]; do case $1 in
 	--db) db=$2; shift 2 ;; --env) BENCH_ENV=$2; shift 2 ;;
-	--only) only=$2; shift 2 ;; --rounds) rounds=$2; shift 2 ;; --seconds) seconds=$2; shift 2 ;; --no-build) build=''; shift ;; --no-memory) starts=1; shift ;;
+	--only) only=$2; shift 2 ;; --trend) trend=1; shift ;; --rounds) rounds=$2; shift 2 ;; --seconds) seconds=$2; shift 2 ;; --no-build) build=''; shift ;; --no-memory) starts=1; shift ;;
 	*) echo "unknown option $1" >&2; exit 2 ;;
 esac; done
 . ./lib.sh
@@ -13,6 +13,10 @@ case $db in
 	sqlite) VERSIONS=("${SQLITE_VERSIONS[@]}") CONTROLS=("${SQLITE_CONTROLS[@]}") ;;
 	*) echo "unknown database $db" >&2; exit 2 ;;
 esac
+if [ -n "$trend" ]; then
+	[ "$db" = postgres ] || { echo "--trend runs on Postgres only" >&2; exit 2; }
+	VERSIONS=("${TREND_VERSIONS[@]}") HARNESS=4 OTHERS_STOPPED=1
+fi
 require_environment
 
 names=() envs=() planned=() skipped=() failed=()
@@ -57,6 +61,14 @@ drop() {
 	local x left=()
 	for x in ${alive[@]+"${alive[@]}"}; do [ "$x" = "$1" ] || left+=("$x"); done
 	alive=(${left[@]+"${left[@]}"})
+}
+record_peak() {
+	local kv
+	for kv in $(sampler total); do [[ $kv != cgroup_peak_bytes=* ]] || row idle cgroup_peak_bytes "${kv#*=}"; done
+}
+stop_after_turn() {
+	record_peak
+	on_app rm -f "$APP" >/dev/null
 }
 load() {
 	local route=$1; shift
@@ -120,6 +132,7 @@ for i in "${!names[@]}"; do
 		row idle image_bytes "$(on_app image inspect -f '{{.Size}}' "bp:$name")"
 		row idle binary_bytes "$(on_app exec "$APP" du -sb /service | cut -f1)"
 	fi
+	if [ -n "$OTHERS_STOPPED" ]; then on_app rm -f "$APP" >/dev/null; fi
 done
 for ((round = 1; round <= rounds; round++)); do
 	busy=$(host_load | sed 's/.*averages*: *//')
@@ -129,18 +142,23 @@ for ((round = 1; round <= rounds; round++)); do
 		name=${names[$i]} dead=''
 		wait_for_quiet
 		use "$i"
+		if [ -n "$OTHERS_STOPPED" ]; then
+			if ! start "$name" "${envs[$i]}"; then failed+=("$name"); drop "$i"; continue; fi
+			every_route warm
+		fi
 		memory=$(sampler now)
 		if gone "$memory"; then died idle; else memory_rows idle "$memory" warm_idle_; fi
 		every_route load
-		if [ -n "$dead" ]; then drop "$i"; fi
+		if [ -n "$dead" ]; then drop "$i"; elif [ -n "$OTHERS_STOPPED" ]; then stop_after_turn; fi
 	done
 done
-for i in ${alive[@]+"${alive[@]}"}; do
-	name=${names[$i]}
-	use "$i"
-	memory=$(sampler total)
-	for kv in $memory; do [[ $kv != cgroup_peak_bytes=* ]] || row idle cgroup_peak_bytes "${kv#*=}"; done
-done
+if [ -z "$OTHERS_STOPPED" ]; then
+	for i in ${alive[@]+"${alive[@]}"}; do
+		name=${names[$i]}
+		use "$i"
+		record_peak
+	done
+fi
 finish complete
 trap cleanup EXIT
 if [ "$rounds" -gt 0 ]; then python3 report.py "$OUT"; fi

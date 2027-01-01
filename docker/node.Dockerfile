@@ -1,3 +1,4 @@
+ARG NODE_IMAGE=node:26.15.1-trixie
 FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS bundle
 WORKDIR /src
 COPY ts/package.json ts/bun.lock ./
@@ -7,7 +8,7 @@ ARG ENTRY=postgresjs.ts
 RUN bun build --target=node --format=esm --minify --external uWebSockets.js --external better-sqlite3 $ENTRY --outfile /app.mjs \
 	&& { echo "bundled with bun $(bun --revision)"; bun pm ls | tail -n +2; } >/versions.txt
 
-FROM node:26.15.1-trixie AS build
+FROM ${NODE_IMAGE} AS build
 WORKDIR /service
 RUN cp "$(command -v node)" node
 COPY --from=bundle /app.mjs .

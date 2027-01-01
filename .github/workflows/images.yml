@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dockerfile: [bun, deno, tsn, perry, scriptc, node, go, rust, csharp, java, java-native, blood]
+        dockerfile: [bun, deno, tsn, perry, scriptc, node, go, rust, csharp, java, java-native, blood, trend-bun]
     steps:
       - uses: actions/checkout@v7
       - name: Tool versions

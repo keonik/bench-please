@@ -69,6 +69,21 @@ SQLITE_VERSIONS=(
 	"sqlite-java-native|java-native|MAIN=Sqlite||Java native (GraalVM): Vert.x + sqlite-jdbc"
 )
 
+TREND_VERSIONS=(
+	"trend-bun-1-0|trend-bun|BUN_IMAGE=oven/bun:1.0.36-slim@sha256:431e7d89d90e4d9ca1bf13baf30d84e48677fce69ee7ae5d511fe8c6151b214d||Bun 1.0.36: node:http + pg-wire.ts"
+	"trend-bun-1-1|trend-bun|BUN_IMAGE=oven/bun:1.1.45-slim@sha256:98d461b362506de2b89f9f9d03106ad9b3597e94971d8bb358395ce02d9c4f2b||Bun 1.1.45: node:http + pg-wire.ts"
+	"trend-bun-1-2|trend-bun|BUN_IMAGE=oven/bun:1.2.23-slim@sha256:9654aa08d4b7e778b84148921bab8edc1409c8d0a85707b8c801dd7cf1878971||Bun 1.2.23: node:http + pg-wire.ts"
+	"trend-bun-1-3|trend-bun|BUN_IMAGE=oven/bun:1.3.14-slim@sha256:d56a2534ffd262e92c12fd3249d3924d296d97086da773f821d7d0477435ea04||Bun 1.3.14: node:http + pg-wire.ts"
+	"trend-bun-1-4|trend-bun|BUN_IMAGE=oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643||Bun 1.4.5: node:http + pg-wire.ts"
+	"trend-bun-1-5|trend-bun|BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d||Bun 1.5.0: node:http + pg-wire.ts"
+	"trend-bun-1-5-aot|trend-bun|BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d FLAGS=--production+--aot+--trim+--trim-locales=en+--disallow-code-generation-from-strings+--no-compile-function-source||Bun 1.5.0 --aot (experimental): node:http + pg-wire.ts"
+	"trend-node-18|node|ENTRY=portable.ts NODE_IMAGE=node:18.20.8-bookworm@sha256:c6ae79e38498325db67193d391e6ec1d224d96c693a8a4d943498556716d3783||Node 18.20.8: node:http + pg-wire.ts"
+	"trend-node-20|node|ENTRY=portable.ts NODE_IMAGE=node:20.20.2-bookworm@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5||Node 20.20.2: node:http + pg-wire.ts"
+	"trend-node-22|node|ENTRY=portable.ts NODE_IMAGE=node:22.24.0-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63||Node 22.24.0: node:http + pg-wire.ts"
+	"trend-node-24|node|ENTRY=portable.ts NODE_IMAGE=node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f||Node 24.24.0: node:http + pg-wire.ts"
+	"trend-node-26|node|ENTRY=portable.ts NODE_IMAGE=node:26.15.1-bookworm@sha256:46b1474ea201f33d5e7e48161021d9951de265d886ec0e638ebfb430ac3e84be||Node 26.15.1: node:http + pg-wire.ts"
+)
+
 POSTGRES_TRIES=(
 	"bun|bytecode|FLAGS=--bytecode||bytecode instead of --aot"
 	"bun|copied|ENTRY=bun-copied.ts||database rows copied into objects the compiler knows"

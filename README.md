@@ -36,7 +36,7 @@ caveat. Where nothing does, it says so ([the rule](docs/adr/0001-one-run-format-
 <!-- generated: runs -->
 | Runs | Measured in | Categories | Count | Newest |
 |---|---|---|---|---|
-| [`runs/bench-please/`](runs/bench-please) | [keonik/bench-please](https://github.com/keonik/bench-please) | `web-apis` | 33 | 26 December 2026 |
+| [`runs/bench-please/`](runs/bench-please) | [keonik/bench-please](https://github.com/keonik/bench-please) | `web-apis` | 34 | 31 December 2026 |
 | [`runs/eel/`](runs/eel) | [keonik/eel](https://github.com/keonik/eel) | `compilers-build`, `diagram-rendering` | 6 | 26 December 2026 |
 | [`runs/fibrin/`](runs/fibrin) | [keonik/aloha-html](https://github.com/keonik/aloha-html) | `html-parsing` | 8 | 28 December 2026 |
 | [`runs/tiny-captcha-reader/`](runs/tiny-captcha-reader) | [keonik/tiny-captcha-reader](https://github.com/keonik/tiny-captcha-reader) | `captcha-ocr` | 1 | 24 December 2026 |
