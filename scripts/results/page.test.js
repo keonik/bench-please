@@ -200,6 +200,14 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate(rows)).toBeGreaterThan(5);
 	});
 
+	test("a binary size table shows image size beside it and leaves unrecorded figures empty", async () => {
+		await page.open(url({ metric: "binary_bytes", filters: { runs: ["2026-12-26-1024-postgres-x86_64"] } }));
+		const head = await page.evaluate("[...document.querySelectorAll('#panels th')].map((h) => h.textContent)");
+		expect(head.slice(4, 7)).toEqual(["Image size (MB)", "Install size (MB)", "Clean image build time (s)"]);
+		const axum = await page.evaluate("[...[...document.querySelectorAll('#panels tbody tr')].find((r) => r.cells[0].textContent === 'rust-axum').cells].slice(1, 7).map((c) => c.textContent)");
+		expect([axum[0], axum[3], axum[4], axum[5]]).toEqual(["1.55", "172.6", "", ""]);
+	});
+
 	test("nothing threw", () => {
 		expect(page.exceptions).toEqual([]);
 	});

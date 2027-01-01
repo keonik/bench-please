@@ -6,6 +6,7 @@ Only public repos are imported, and a results file must be committed in its repo
 ## A new run of the API benchmark
 
 1. Run `./bench.sh` (and `./bench.sh --db sqlite`), or `./tries.sh`. They write `results/<run>.tsv` and `.json`.
+   For [install size and build time](api-benchmark.md#image-install-and-build-figures), the `results/builds*.jsonl` of the images it measures must be there too.
 2. Commit those files, then run `bun scripts/results/build.js`. It converts them into `runs/bench-please/`, rebuilds the page and rewrites the generated tables in the README and docs.
 3. Fix what it reports. A new full server run makes the text written about the previous one stale: reread it, then update its `written-from` marker.
 

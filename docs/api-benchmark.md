@@ -64,6 +64,37 @@ runtime did not change (Node and Go's `net/http`), so most of that is the new se
 [frozen control images](../wiki/subsystem-measurement.md) (Rust with axum, and Node on `node:http`) run in every session and are never rebuilt, so a later
 session can be compared against them.
 
+## Image, install and build figures
+
+Every table of versions ends with sizes and a time. None of them affects another number. An empty cell means the run did not record it, which is not zero.
+MB is 10^6 bytes.
+
+- **binary:** the files at `/service` in the running container.
+- **image:** what `docker image inspect` on the service server gave as the image's size, base image included. On the 26 and 31 December servers that
+  was the stored, uncompressed layers plus the unpacked files, **about twice the files themselves**. The figure depends on how Docker stores images,
+  so compare it within one run only.
+- **install:** the dependencies the build downloads through its package manager, counted after a build that starts with none. It is the sum of file
+  sizes, one unpacked copy of each, in:
+
+  | Stack | Counted |
+  |---|---|
+  | Bun, Deno, tsn, Perry | `node_modules` |
+  | Node | `node_modules` of the bundle step, and of the native packages if the version has any |
+  | Rust | `$CARGO_HOME/registry/src` (not the `.crate` archives or the index) |
+  | Go | the module cache without `cache/` (so without the zip archives) |
+  | C# | the NuGet packages folder without `.nupkg` archives |
+  | Java | the Maven repository. Jars stay zipped, which is how Java reads them |
+  | Blood | the unpacked packages in `~/.cache/blood/v1/pkgs` (not the git clones they were taken from) |
+  | scriptc, the trend Bun builds | nothing is downloaded, so 0 |
+
+  Compilers, SDKs, base images and OS packages are not counted, however they arrive. What a package manager downloads is counted, build tools
+  included: Maven's plugins for Java, and the ahead-of-time compiler and runtime packs that NuGet fetches for C#. Versions that share a manifest
+  download all of it: every TypeScript version installs the same `ts/package.json`, and the Rust builds fetch `ntex` even for axum.
+- **image build:** wall time of one `docker build` with no cache for the steps that fetch dependencies and build the version. Compilers, SDKs, base
+  images and OS packages are already in place, so downloading them is not timed, and nor is building Perry's compiler from source. Fetching
+  dependencies is timed, so the network is in the figure, and so is writing the image. It runs once and is not repeated. The run records the build
+  machine (`images.<name>.build.machine`), and the line above each table names its server type.
+
 ## How much the numbers move
 
 <!-- written-from: 2026-12-26-1024-postgres-x86_64 2026-12-26-1245-sqlite-x86_64 -->
@@ -197,24 +228,24 @@ The table is sorted by `book`. Memory after load is the highest of the four rout
 (1.2: 117.5 to 142.7 MB, 1.3: 94.6 to 143.8 MB, on a lookup).
 
 <!-- generated: versions 2026-12-31-1857-postgres-x86_64 -->
-Run [2026-12-31-1857-postgres-x86_64](../runs/bench-please/2026-12-31-1857-postgres-x86_64.json), 31 December 2026, median of 5 turns.
+Run [2026-12-31-1857-postgres-x86_64](../runs/bench-please/2026-12-31-1857-postgres-x86_64.json), 31 December 2026, median of 5 turns. [What image, install and image build mean](api-benchmark.md#image-install-and-build-figures).
 
-| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
-|---|---|---|---|---|---|---|---|---|---|
-| Frozen control: Rust: axum + tokio-postgres | 20.4 | 36.7 | 52.8 | 73.8 | 27,437 | 4.03 ms | 9.5 MB | 11.3 MB | 1.5 MB |
-| Bun 1.5.0 --aot (experimental): node:http + pg-wire.ts | 25.4 | 52.8 | 74.3 | 87.4 | 19,240 | 5.74 ms | 27.8 MB | 43.9 MB | 42.6 MB |
-| Bun 1.5.0: node:http + pg-wire.ts | 28.9 | 53.2 | 90.0 | 85.8 | 19,042 | 6.06 ms | 30.2 MB | 61.5 MB | 161.2 MB |
-| Bun 1.4.5: node:http + pg-wire.ts | 32.0 | 58.8 | 96.3 | 96.5 | 17,351 | 6.91 ms | 41.1 MB | 69.4 MB | 109.2 MB |
-| Node 26.15.1: node:http + pg-wire.ts | 32.9 | 59.4 | 89.5 | 100.1 | 17,042 | 6.38 ms | 68.9 MB | 103.8 MB | 153.7 MB |
-| Frozen control: Node: node:http + pg-wire.ts | 33.3 | 60.0 | 88.5 | 100.1 | 16,854 | 6.58 ms | 68.8 MB | 102.4 MB | 153.7 MB |
-| Node 24.24.0: node:http + pg-wire.ts | 37.2 | 62.3 | 106.4 | 107.3 | 16,291 | 6.51 ms | 63.5 MB | 101.0 MB | 127.0 MB |
-| Bun 1.3.14: node:http + pg-wire.ts | 36.2 | 64.4 | 97.3 | 109.6 | 15,768 | 7.50 ms | 49.4 MB | 143.1 MB | 93.6 MB |
-| Bun 1.2.23: node:http + pg-wire.ts | 36.1 | 69.1 | 104.1 | 113.1 | 14,727 | 10.90 ms | 47.9 MB | 142.6 MB | 104.0 MB |
-| Node 18.20.8: node:http + pg-wire.ts | 43.6 | 70.0 | 113.3 | 110.7 | 14,498 | 7.42 ms | 47.5 MB | 96.7 MB | 91.4 MB |
-| Node 22.24.0: node:http + pg-wire.ts | 45.5 | 71.2 | 116.4 | 115.3 | 14,200 | 7.50 ms | 60.1 MB | 83.4 MB | 124.7 MB |
-| Bun 1.1.45: node:http + pg-wire.ts | 39.4 | 71.6 | 104.1 | 155.4 | 14,155 | 8.60 ms | 47.6 MB | 141.0 MB | 98.1 MB |
-| Node 20.20.2: node:http + pg-wire.ts | 44.0 | 72.6 | 130.2 | 118.7 | 13,960 | 7.05 ms | 46.1 MB | 71.0 MB | 98.9 MB |
-| Bun 1.0.36: node:http + pg-wire.ts | 45.6 | 83.1 | 119.3 | 181.1 | 12,162 | 9.84 ms | 48.8 MB | 199.4 MB | 94.4 MB |
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary | image | install | image build |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Frozen control: Rust: axum + tokio-postgres | 20.4 | 36.7 | 52.8 | 73.8 | 27,437 | 4.03 ms | 9.5 MB | 11.3 MB | 1.5 MB | 172.6 MB |  |  |
+| Bun 1.5.0 --aot (experimental): node:http + pg-wire.ts | 25.4 | 52.8 | 74.3 | 87.4 | 19,240 | 5.74 ms | 27.8 MB | 43.9 MB | 42.6 MB | 254.7 MB |  |  |
+| Bun 1.5.0: node:http + pg-wire.ts | 28.9 | 53.2 | 90.0 | 85.8 | 19,042 | 6.06 ms | 30.2 MB | 61.5 MB | 161.2 MB | 491.8 MB |  |  |
+| Bun 1.4.5: node:http + pg-wire.ts | 32.0 | 58.8 | 96.3 | 96.5 | 17,351 | 6.91 ms | 41.1 MB | 69.4 MB | 109.2 MB | 388.0 MB |  |  |
+| Node 26.15.1: node:http + pg-wire.ts | 32.9 | 59.4 | 89.5 | 100.1 | 17,042 | 6.38 ms | 68.9 MB | 103.8 MB | 153.7 MB | 477.4 MB |  |  |
+| Frozen control: Node: node:http + pg-wire.ts | 33.3 | 60.0 | 88.5 | 100.1 | 16,854 | 6.58 ms | 68.8 MB | 102.4 MB | 153.7 MB | 477.4 MB |  |  |
+| Node 24.24.0: node:http + pg-wire.ts | 37.2 | 62.3 | 106.4 | 107.3 | 16,291 | 6.51 ms | 63.5 MB | 101.0 MB | 127.0 MB | 424.0 MB |  |  |
+| Bun 1.3.14: node:http + pg-wire.ts | 36.2 | 64.4 | 97.3 | 109.6 | 15,768 | 7.50 ms | 49.4 MB | 143.1 MB | 93.6 MB | 356.8 MB |  |  |
+| Bun 1.2.23: node:http + pg-wire.ts | 36.1 | 69.1 | 104.1 | 113.1 | 14,727 | 10.90 ms | 47.9 MB | 142.6 MB | 104.0 MB | 377.5 MB |  |  |
+| Node 18.20.8: node:http + pg-wire.ts | 43.6 | 70.0 | 113.3 | 110.7 | 14,498 | 7.42 ms | 47.5 MB | 96.7 MB | 91.4 MB | 352.9 MB |  |  |
+| Node 22.24.0: node:http + pg-wire.ts | 45.5 | 71.2 | 116.4 | 115.3 | 14,200 | 7.50 ms | 60.1 MB | 83.4 MB | 124.7 MB | 419.5 MB |  |  |
+| Bun 1.1.45: node:http + pg-wire.ts | 39.4 | 71.6 | 104.1 | 155.4 | 14,155 | 8.60 ms | 47.6 MB | 141.0 MB | 98.1 MB | 365.8 MB |  |  |
+| Node 20.20.2: node:http + pg-wire.ts | 44.0 | 72.6 | 130.2 | 118.7 | 13,960 | 7.05 ms | 46.1 MB | 71.0 MB | 98.9 MB | 368.0 MB |  |  |
+| Bun 1.0.36: node:http + pg-wire.ts | 45.6 | 83.1 | 119.3 | 181.1 | 12,162 | 9.84 ms | 48.8 MB | 199.4 MB | 94.4 MB | 358.3 MB |  |  |
 <!-- /generated -->
 
 ## Versions used
@@ -302,30 +333,30 @@ service's CPU time per request in µs, lower is better. Sorted by `book`.
 ### Postgres, with drivers you would ship
 
 <!-- generated: versions 2026-12-17-1554-postgres-arm64 drivers -->
-Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgres-arm64.json), 17 December 2026, median of 15 turns.
+Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgres-arm64.json), 17 December 2026, median of 15 turns. [What image, install and image build mean](api-benchmark.md#image-install-and-build-figures).
 
-| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
-|---|---|---|---|---|---|---|---|---|---|
-| Rust: axum + tokio-postgres | 3.2 | 6.4 | 15.2 | 22.7 | 153,726 | 0.86 ms | 9.3 MB | 11.3 MB | 1.5 MB |
-| Rust: ntex + tokio-postgres | 3.2 | 6.4 | 14.3 | 22.9 | 153,582 | 0.82 ms | 17.5 MB | 18.0 MB | 3.6 MB |
-| Bun without --aot: Bun.serve + Bun.SQL | 3.2 | 9.7 | 16.6 | 26.9 | 102,551 | 1.27 ms | 22.3 MB | 48.0 MB | 144.3 MB |
-| Bun AOT (experimental): Bun.serve + Bun.SQL | 3.2 | 9.8 | 16.8 | 27.5 | 100,985 | 1.08 ms | 24.2 MB | 42.2 MB | 42.9 MB |
-| Deno: Deno.serve + postgres (npm) | 3.6 | 9.9 | 18.6 | 31.6 | 100,235 | 0.97 ms | 49.0 MB | 126.2 MB | 110.4 MB |
-| Java JIT: Vert.x + its Postgres client | 3.2 | 10.3 | 22.4 | 38.6 | 95,071 | 0.90 ms | 84.9 MB | 112.5 MB | 59.1 MB |
-| Node: uWebSockets.js + postgres (npm) | 3.1 | 10.3 | 21.1 | 29.4 | 95,806 | 1.69 ms | 63.2 MB | 128.7 MB | 160.4 MB |
-| Bun AOT (experimental): Hono + Bun.SQL | 3.4 | 10.7 | 17.9 | 28.7 | 92,648 | 1.18 ms | 26.0 MB | 42.2 MB | 43.2 MB |
-| Bun AOT (experimental): Elysia + Bun.SQL | 3.3 | 10.7 | 17.7 | 28.6 | 92,990 | 1.20 ms | 33.1 MB | 46.5 MB | 63.2 MB |
-| Java native (GraalVM): Vert.x + its Postgres client | 5.9 | 12.3 | 25.6 | 43.8 | 80,918 | 1.41 ms | 45.9 MB | 60.3 MB | 85.0 MB |
-| Go: Fiber + pgx | 3.2 | 13.0 | 28.8 | 30.2 | 76,380 | 1.70 ms | 13.5 MB | 20.7 MB | 13.5 MB |
-| Bun AOT (experimental): node:http + postgres (npm) | 3.8 | 13.1 | 22.9 | 32.5 | 75,579 | 1.42 ms | 30.9 MB | 52.7 MB | 58.9 MB |
-| C# JIT: ASP.NET Core + Npgsql | 4.0 | 13.3 | 22.9 | 33.6 | 74,545 | 1.51 ms | 101.4 MB | 134.4 MB | 122.3 MB |
-| Node: node:http + postgres (npm) | 7.1 | 13.9 | 23.4 | 33.7 | 71,327 | 2.38 ms | 67.7 MB | 104.6 MB | 153.3 MB |
-| C# Native AOT: ASP.NET Core + Npgsql | 4.2 | 14.6 | 28.8 | 35.4 | 67,812 | 1.62 ms | 39.5 MB | 56.8 MB | 11.0 MB |
-| Go: net/http + pgx | 6.7 | 17.2 | 31.7 | 36.1 | 57,820 | 1.89 ms | 11.2 MB | 18.1 MB | 10.4 MB |
-| tsn: node:http + postgres (npm) | 6.5 | 17.5 | 32.3 | 34.8 | 57,143 | 1.68 ms | 17.4 MB | 50.0 MB | 12.4 MB |
-| Node: node:http + pg | 7.3 | 19.1 | 43.2 | 38.3 | 52,212 | 4.00 ms | 66.6 MB | 100.4 MB | 153.3 MB |
-| Perry: node:http + postgres (npm) | 16.6 | 60.2 | 315.6 | 112.1 | 16,648 | 6.36 ms | 24.8 MB | 58.4 MB | 31.0 MB |
-| Perry: node:http + pg | 16.8 | 61.3 | 124.8 | 112.4 | 16,371 | 6.58 ms | 24.9 MB | 53.4 MB | 31.7 MB |
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary | image | install | image build |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Rust: axum + tokio-postgres | 3.2 | 6.4 | 15.2 | 22.7 | 153,726 | 0.86 ms | 9.3 MB | 11.3 MB | 1.5 MB | 30.9 MB |  |  |
+| Rust: ntex + tokio-postgres | 3.2 | 6.4 | 14.3 | 22.9 | 153,582 | 0.82 ms | 17.5 MB | 18.0 MB | 3.6 MB | 31.9 MB |  |  |
+| Bun without --aot: Bun.serve + Bun.SQL | 3.2 | 9.7 | 16.6 | 26.9 | 102,551 | 1.27 ms | 22.3 MB | 48.0 MB | 144.3 MB | 110.0 MB |  |  |
+| Bun AOT (experimental): Bun.serve + Bun.SQL | 3.2 | 9.8 | 16.8 | 27.5 | 100,985 | 1.08 ms | 24.2 MB | 42.2 MB | 42.9 MB | 48.1 MB |  |  |
+| Deno: Deno.serve + postgres (npm) | 3.6 | 9.9 | 18.6 | 31.6 | 100,235 | 0.97 ms | 49.0 MB | 126.2 MB | 110.4 MB | 67.2 MB |  |  |
+| Java JIT: Vert.x + its Postgres client | 3.2 | 10.3 | 22.4 | 38.6 | 95,071 | 0.90 ms | 84.9 MB | 112.5 MB | 59.1 MB | 68.0 MB |  |  |
+| Node: uWebSockets.js + postgres (npm) | 3.1 | 10.3 | 21.1 | 29.4 | 95,806 | 1.69 ms | 63.2 MB | 128.7 MB | 160.4 MB | 84.5 MB |  |  |
+| Bun AOT (experimental): Hono + Bun.SQL | 3.4 | 10.7 | 17.9 | 28.7 | 92,648 | 1.18 ms | 26.0 MB | 42.2 MB | 43.2 MB | 48.2 MB |  |  |
+| Bun AOT (experimental): Elysia + Bun.SQL | 3.3 | 10.7 | 17.7 | 28.6 | 92,990 | 1.20 ms | 33.1 MB | 46.5 MB | 63.2 MB | 59.5 MB |  |  |
+| Java native (GraalVM): Vert.x + its Postgres client | 5.9 | 12.3 | 25.6 | 43.8 | 80,918 | 1.41 ms | 45.9 MB | 60.3 MB | 85.0 MB | 66.9 MB |  |  |
+| Go: Fiber + pgx | 3.2 | 13.0 | 28.8 | 30.2 | 76,380 | 1.70 ms | 13.5 MB | 20.7 MB | 13.5 MB | 35.2 MB |  |  |
+| Bun AOT (experimental): node:http + postgres (npm) | 3.8 | 13.1 | 22.9 | 32.5 | 75,579 | 1.42 ms | 30.9 MB | 52.7 MB | 58.9 MB | 57.4 MB |  |  |
+| C# JIT: ASP.NET Core + Npgsql | 4.0 | 13.3 | 22.9 | 33.6 | 74,545 | 1.51 ms | 101.4 MB | 134.4 MB | 122.3 MB | 107.8 MB |  |  |
+| Node: node:http + postgres (npm) | 7.1 | 13.9 | 23.4 | 33.7 | 71,327 | 2.38 ms | 67.7 MB | 104.6 MB | 153.3 MB | 81.9 MB |  |  |
+| C# Native AOT: ASP.NET Core + Npgsql | 4.2 | 14.6 | 28.8 | 35.4 | 67,812 | 1.62 ms | 39.5 MB | 56.8 MB | 11.0 MB | 64.2 MB |  |  |
+| Go: net/http + pgx | 6.7 | 17.2 | 31.7 | 36.1 | 57,820 | 1.89 ms | 11.2 MB | 18.1 MB | 10.4 MB | 33.9 MB |  |  |
+| tsn: node:http + postgres (npm) | 6.5 | 17.5 | 32.3 | 34.8 | 57,143 | 1.68 ms | 17.4 MB | 50.0 MB | 12.4 MB | 36.2 MB |  |  |
+| Node: node:http + pg | 7.3 | 19.1 | 43.2 | 38.3 | 52,212 | 4.00 ms | 66.6 MB | 100.4 MB | 153.3 MB | 81.9 MB |  |  |
+| Perry: node:http + postgres (npm) | 16.6 | 60.2 | 315.6 | 112.1 | 16,648 | 6.36 ms | 24.8 MB | 58.4 MB | 31.0 MB | 45.6 MB |  |  |
+| Perry: node:http + pg | 16.8 | 61.3 | 124.8 | 112.4 | 16,371 | 6.58 ms | 24.9 MB | 53.4 MB | 31.7 MB | 45.8 MB |  |  |
 <!-- /generated -->
 
 scriptc is missing here because it can't compile a published Postgres package yet.
@@ -337,16 +368,16 @@ Among themselves they compare compilers. Against other rows they count under [th
 driver has to do.
 
 <!-- generated: versions 2026-12-17-1554-postgres-arm64 own-driver -->
-Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgres-arm64.json), 17 December 2026, median of 15 turns.
+Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgres-arm64.json), 17 December 2026, median of 15 turns. [What image, install and image build mean](api-benchmark.md#image-install-and-build-figures).
 
-| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
-|---|---|---|---|---|---|---|---|---|---|
-| scriptc: node:http + pg-wire.ts | 3.5 | 8.6 | 18.7 | 24.9 | 115,389 | 0.86 ms | 3.3 MB | 5.5 MB | 1.5 MB |
-| Bun AOT (experimental): node:http + pg-wire.ts | 3.8 | 9.3 | 16.9 | 27.5 | 106,070 | 1.05 ms | 27.0 MB | 53.8 MB | 42.9 MB |
-| tsn: node:http + pg-wire.ts | 6.4 | 12.0 | 25.6 | 30.1 | 83,234 | 1.28 ms | 12.5 MB | 49.2 MB | 6.6 MB |
-| Node: node:http + pg-wire.ts | 7.1 | 12.0 | 23.7 | 31.8 | 82,847 | 1.42 ms | 65.6 MB | 103.9 MB | 153.2 MB |
-| Deno: node:http + pg-wire.ts | 9.2 | 16.3 | 29.5 | 35.9 | 60,965 | 3.96 ms | 48.0 MB | 143.3 MB | 110.3 MB |
-| Perry: node:http + pg-wire.ts | 16.4 | 26.3 | 59.0 | 52.2 | 38,030 | 2.84 ms | 16.9 MB | 40.5 MB | 20.6 MB |
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary | image | install | image build |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| scriptc: node:http + pg-wire.ts | 3.5 | 8.6 | 18.7 | 24.9 | 115,389 | 0.86 ms | 3.3 MB | 5.5 MB | 1.5 MB | 30.9 MB |  |  |
+| Bun AOT (experimental): node:http + pg-wire.ts | 3.8 | 9.3 | 16.9 | 27.5 | 106,070 | 1.05 ms | 27.0 MB | 53.8 MB | 42.9 MB | 48.1 MB |  |  |
+| tsn: node:http + pg-wire.ts | 6.4 | 12.0 | 25.6 | 30.1 | 83,234 | 1.28 ms | 12.5 MB | 49.2 MB | 6.6 MB | 33.3 MB |  |  |
+| Node: node:http + pg-wire.ts | 7.1 | 12.0 | 23.7 | 31.8 | 82,847 | 1.42 ms | 65.6 MB | 103.9 MB | 153.2 MB | 81.8 MB |  |  |
+| Deno: node:http + pg-wire.ts | 9.2 | 16.3 | 29.5 | 35.9 | 60,965 | 3.96 ms | 48.0 MB | 143.3 MB | 110.3 MB | 67.2 MB |  |  |
+| Perry: node:http + pg-wire.ts | 16.4 | 26.3 | 59.0 | 52.2 | 38,030 | 2.84 ms | 16.9 MB | 40.5 MB | 20.6 MB | 40.9 MB |  |  |
 <!-- /generated -->
 
 ### SQLite
@@ -354,30 +385,30 @@ Run [2026-12-17-1554-postgres-arm64](../runs/bench-please/2026-12-17-1554-postgr
 scriptc, tsn, Node, Deno and Perry all use `node:sqlite` here, so one table is fair.
 
 <!-- generated: versions 2026-12-17-1855-sqlite-arm64 all -->
-Run [2026-12-17-1855-sqlite-arm64](../runs/bench-please/2026-12-17-1855-sqlite-arm64.json), 17 December 2026, median of 15 turns.
+Run [2026-12-17-1855-sqlite-arm64](../runs/bench-please/2026-12-17-1855-sqlite-arm64.json), 17 December 2026, median of 15 turns. [What image, install and image build mean](api-benchmark.md#image-install-and-build-figures).
 
-| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary |
-|---|---|---|---|---|---|---|---|---|---|
-| Rust: ntex + rusqlite | 3.4 | 4.8 | 14.2 | 11.1 | 209,629 | 0.47 ms | 16.8 MB | 19.9 MB | 5.0 MB |
-| Rust: axum + rusqlite | 3.4 | 5.5 | 17.4 | 14.5 | 180,994 | 0.57 ms | 8.4 MB | 11.8 MB | 2.9 MB |
-| Bun without --aot: Bun.serve + bun:sqlite | 3.4 | 6.0 | 21.2 | 16.0 | 165,350 | 0.78 ms | 19.5 MB | 39.7 MB | 144.3 MB |
-| Bun AOT (experimental): Bun.serve + bun:sqlite | 3.5 | 6.3 | 21.7 | 17.1 | 159,435 | 0.81 ms | 21.9 MB | 35.5 MB | 42.2 MB |
-| Node: uWebSockets.js + node:sqlite | 3.1 | 6.8 | 27.4 | 18.0 | 146,052 | 0.85 ms | 54.4 MB | 72.3 MB | 160.3 MB |
-| scriptc: node:http + node:sqlite | 3.9 | 7.3 | 28.8 | 13.7 | 136,189 | 0.97 ms | 4.9 MB | 8.6 MB | 3.7 MB |
-| Bun AOT (experimental): Elysia + bun:sqlite | 3.4 | 7.6 | 22.7 | 17.1 | 131,956 | 0.96 ms | 32.6 MB | 42.3 MB | 63.2 MB |
-| Bun AOT (experimental): node:http + node:sqlite | 4.0 | 7.7 | 23.8 | 18.4 | 129,857 | 0.98 ms | 27.7 MB | 46.2 MB | 44.9 MB |
-| Bun AOT (experimental): Hono + bun:sqlite | 3.5 | 7.7 | 23.3 | 17.8 | 128,718 | 0.98 ms | 24.2 MB | 37.2 MB | 42.5 MB |
-| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 4.1 | 8.0 | 32.0 | 15.9 | 125,148 | 0.98 ms | 93.1 MB | 113.8 MB | 122.6 MB |
-| Java JIT: Vert.x + sqlite-jdbc | 3.2 | 8.1 | 31.8 | 18.9 | 123,955 | 1.00 ms | 82.9 MB | 115.9 MB | 71.0 MB |
-| Go: Fiber + zombiezen | 3.3 | 8.3 | 27.9 | 19.2 | 121,224 | 1.21 ms | 12.2 MB | 23.2 MB | 13.8 MB |
-| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 4.4 | 8.6 | 30.0 | 17.0 | 116,231 | 1.13 ms | 37.3 MB | 46.6 MB | 10.8 MB |
-| Go: Fiber + mattn (cgo) | 3.5 | 8.7 | 32.8 | 18.4 | 114,082 | 1.32 ms | 12.1 MB | 20.4 MB | 11.6 MB |
-| tsn: node:http + node:sqlite | 6.6 | 10.6 | 23.1 | 20.3 | 94,065 | 1.31 ms | 13.5 MB | 44.2 MB | 7.6 MB |
-| Deno: Deno.serve + node:sqlite | 3.8 | 11.1 | 41.9 | 22.1 | 89,857 | 1.00 ms | 44.5 MB | 82.5 MB | 110.3 MB |
-| Node: node:http + node:sqlite | 7.0 | 11.7 | 31.9 | 23.6 | 85,223 | 1.43 ms | 66.2 MB | 89.7 MB | 153.2 MB |
-| Java native (GraalVM): Vert.x + sqlite-jdbc | 6.0 | 11.8 | 31.8 | 23.7 | 85,206 | 1.49 ms | 48.0 MB | 55.0 MB | 83.8 MB |
-| Go: net/http + zombiezen | 6.4 | 12.1 | 31.3 | 22.4 | 82,626 | 1.69 ms | 9.4 MB | 20.6 MB | 10.2 MB |
-| Perry: node:http + node:sqlite | 17.0 | 22.3 | 50.8 | 39.2 | 44,959 | 3.08 ms | 17.6 MB | 43.0 MB | 22.2 MB |
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary | image | install | image build |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Rust: ntex + rusqlite | 3.4 | 4.8 | 14.2 | 11.1 | 209,629 | 0.47 ms | 16.8 MB | 19.9 MB | 5.0 MB | 32.7 MB |  |  |
+| Rust: axum + rusqlite | 3.4 | 5.5 | 17.4 | 14.5 | 180,994 | 0.57 ms | 8.4 MB | 11.8 MB | 2.9 MB | 31.8 MB |  |  |
+| Bun without --aot: Bun.serve + bun:sqlite | 3.4 | 6.0 | 21.2 | 16.0 | 165,350 | 0.78 ms | 19.5 MB | 39.7 MB | 144.3 MB | 110.0 MB |  |  |
+| Bun AOT (experimental): Bun.serve + bun:sqlite | 3.5 | 6.3 | 21.7 | 17.1 | 159,435 | 0.81 ms | 21.9 MB | 35.5 MB | 42.2 MB | 47.7 MB |  |  |
+| Node: uWebSockets.js + node:sqlite | 3.1 | 6.8 | 27.4 | 18.0 | 146,052 | 0.85 ms | 54.4 MB | 72.3 MB | 160.3 MB | 84.5 MB |  |  |
+| scriptc: node:http + node:sqlite | 3.9 | 7.3 | 28.8 | 13.7 | 136,189 | 0.97 ms | 4.9 MB | 8.6 MB | 3.7 MB | 32.0 MB |  |  |
+| Bun AOT (experimental): Elysia + bun:sqlite | 3.4 | 7.6 | 22.7 | 17.1 | 131,956 | 0.96 ms | 32.6 MB | 42.3 MB | 63.2 MB | 59.5 MB |  |  |
+| Bun AOT (experimental): node:http + node:sqlite | 4.0 | 7.7 | 23.8 | 18.4 | 129,857 | 0.98 ms | 27.7 MB | 46.2 MB | 44.9 MB | 49.3 MB |  |  |
+| Bun AOT (experimental): Hono + bun:sqlite | 3.5 | 7.7 | 23.3 | 17.8 | 128,718 | 0.98 ms | 24.2 MB | 37.2 MB | 42.5 MB | 47.8 MB |  |  |
+| C# JIT: ASP.NET Core + Microsoft.Data.Sqlite | 4.1 | 8.0 | 32.0 | 15.9 | 125,148 | 0.98 ms | 93.1 MB | 113.8 MB | 122.6 MB | 108.1 MB |  |  |
+| Java JIT: Vert.x + sqlite-jdbc | 3.2 | 8.1 | 31.8 | 18.9 | 123,955 | 1.00 ms | 82.9 MB | 115.9 MB | 71.0 MB | 79.9 MB |  |  |
+| Go: Fiber + zombiezen | 3.3 | 8.3 | 27.9 | 19.2 | 121,224 | 1.21 ms | 12.2 MB | 23.2 MB | 13.8 MB | 36.0 MB |  |  |
+| C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite | 4.4 | 8.6 | 30.0 | 17.0 | 116,231 | 1.13 ms | 37.3 MB | 46.6 MB | 10.8 MB | 64.2 MB |  |  |
+| Go: Fiber + mattn (cgo) | 3.5 | 8.7 | 32.8 | 18.4 | 114,082 | 1.32 ms | 12.1 MB | 20.4 MB | 11.6 MB | 35.2 MB |  |  |
+| tsn: node:http + node:sqlite | 6.6 | 10.6 | 23.1 | 20.3 | 94,065 | 1.31 ms | 13.5 MB | 44.2 MB | 7.6 MB | 33.9 MB |  |  |
+| Deno: Deno.serve + node:sqlite | 3.8 | 11.1 | 41.9 | 22.1 | 89,857 | 1.00 ms | 44.5 MB | 82.5 MB | 110.3 MB | 67.2 MB |  |  |
+| Node: node:http + node:sqlite | 7.0 | 11.7 | 31.9 | 23.6 | 85,223 | 1.43 ms | 66.2 MB | 89.7 MB | 153.2 MB | 81.8 MB |  |  |
+| Java native (GraalVM): Vert.x + sqlite-jdbc | 6.0 | 11.8 | 31.8 | 23.7 | 85,206 | 1.49 ms | 48.0 MB | 55.0 MB | 83.8 MB | 66.6 MB |  |  |
+| Go: net/http + zombiezen | 6.4 | 12.1 | 31.3 | 22.4 | 82,626 | 1.69 ms | 9.4 MB | 20.6 MB | 10.2 MB | 34.6 MB |  |  |
+| Perry: node:http + node:sqlite | 17.0 | 22.3 | 50.8 | 39.2 | 44,959 | 3.08 ms | 17.6 MB | 43.0 MB | 22.2 MB | 41.9 MB |  |  |
 <!-- /generated -->
 
 ### What stands out

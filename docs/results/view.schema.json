@@ -11,13 +11,13 @@
 		"chart": { "enum": ["trend", "latest", "ratio", "distribution", "scatter"], "default": "latest", "description": "trend falls back to latest where nothing has two comparable sessions. scatter draws metric across and yMetric up." },
 		"metric": {
 			"type": "string",
-			"examples": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
+			"examples": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes", "install_bytes", "build_seconds"],
 			"default": "app_cpu_us",
 			"description": "A metric of the project. The examples are bench-please's; --check lists another project's."
 		},
 		"yMetric": {
 			"type": "string",
-			"examples": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes"],
+			"examples": ["app_cpu_us", "db_cpu_us", "load_cpu_us", "rps", "p50_ms", "p99_ms", "ok_share", "rss_bytes", "warm_rss_bytes", "warm_idle_rss_bytes", "load_rss_bytes", "peak_rss_bytes", "load_anon_bytes", "load_mem_bytes", "peak_mem_bytes", "cgroup_peak_bytes", "binary_bytes", "image_bytes", "install_bytes", "build_seconds"],
 			"default": "load_rss_bytes",
 			"description": "The vertical axis of chart scatter. Ignored by other charts."
 		},

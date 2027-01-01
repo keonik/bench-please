@@ -63,11 +63,19 @@ function reader(run) {
 const turns = (run) => Math.max(...run.results.filter((r) => r.metric === "app_cpu_us").map((r) => r.values.length));
 const source = (run, from) => `Run [${run.id}](${relative(from, `runs/bench-please/${run.id}.json`)}), ${day(run.time)}, median of ${turns(run)} turns.`;
 
+function builtOn(run) {
+	const types = Object.values(run.record?.images ?? {}).flatMap(({ build }) => (build ? [build.machine.server_type ?? "an unrecorded server type"] : []));
+	return types.length ? ` Images built on ${[...new Set(types)].join(", ")}.` : "";
+}
+
+const figures = (run, from) => `${source(run, from)}${builtOn(run)} [What image, install and image build mean](${relative(from, "docs/api-benchmark.md")}#image-install-and-build-figures).`;
+const known = (value, show) => (value === undefined ? "" : show(value));
+
 function versionsTable(run, group, from) {
 	const { values, med, order, label } = reader(run);
 	const own = (s) => run.subjects[s].label.includes("pg-wire.ts");
 	const wanted = order.filter((s) => (group === "drivers" ? !own(s) : group === "own-driver" ? own(s) : true));
-	const head = ["Version", ...ROUTE_TITLES, "book req/s", "book p99", "idle memory", "memory after load", "binary"];
+	const head = ["Version", ...ROUTE_TITLES, "book req/s", "book p99", "idle memory", "memory after load", "binary", "image", "install", "image build"];
 	const rows = wanted.map((s) => [
 		label(s),
 		...ROUTES.map((r) => med(s, r, "app_cpu_us").toFixed(1)),
@@ -76,10 +84,13 @@ function versionsTable(run, group, from) {
 		mb(med(s, "idle", "rss_bytes")),
 		mb(Math.max(...ROUTES.filter((r) => values(s, r, "warm_rss_bytes")).map((r) => med(s, r, "warm_rss_bytes")))),
 		mb(med(s, "idle", "binary_bytes")),
+		known(med(s, "idle", "image_bytes"), mb),
+		known(med(s, "idle", "install_bytes"), mb),
+		known(med(s, "idle", "build_seconds"), (seconds) => `${seconds.toFixed(1)} s`),
 	]);
 	const failed = Object.keys(run.subjects).filter((s) => !s.includes(".") && !order.includes(s) && group !== "own-driver");
-	for (const s of failed) rows.push([label(s), "failed or incomplete", "", "", "", "", "", "", "", ""]);
-	return `${source(run, from)}\n\n${table(head, rows)}`;
+	for (const s of failed) rows.push([label(s), "failed or incomplete", ...head.slice(2).map(() => "")]);
+	return `${figures(run, from)}\n\n${table(head, rows)}`;
 }
 
 function spreadTable(run, from) {

@@ -19,9 +19,15 @@
 				"binary-size": {
 					"metric": "binary_bytes"
 				},
+				"build-time": {
+					"metric": "build_seconds"
+				},
 				"quality": {
 					"metric": "ok_share"
 				}
+			},
+			"caveats": {
+				"build-time": "One clean build of each version, not repeated: a small gap can be the build machine."
 			}
 		}
 	},

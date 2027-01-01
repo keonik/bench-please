@@ -33,9 +33,11 @@ RUN T=$(uname -m)-unknown-linux-gnu && . scripts/release_rustflags.sh && release
 
 FROM perry-${PERRY} AS perry
 
-FROM debian:trixie-slim AS build
+FROM debian:trixie-slim AS toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends clang && rm -rf /var/lib/apt/lists/*
 COPY --from=perry /opt/perry /opt/perry
+
+FROM toolchain AS build
 WORKDIR /src
 COPY --from=deps /src/node_modules ./node_modules
 COPY --from=deps /versions.txt /versions.txt
@@ -44,6 +46,13 @@ ARG ENTRY=portable.ts
 ARG FLAGS=
 RUN /opt/perry/perry compile $FLAGS $ENTRY -o /service \
 	&& { cat /opt/perry/source.txt; clang --version | head -1; } >>/versions.txt
+
+FROM deps AS count
+COPY docker/installed.sh /
+RUN sh /installed.sh /src/node_modules >/install-bytes
+
+FROM scratch AS installed
+COPY --from=count /install-bytes /
 
 FROM debian:trixie-slim
 COPY --from=build /service /service

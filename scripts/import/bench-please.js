@@ -129,8 +129,10 @@ export const PROJECT = {
 				speed: {},
 				memory: { metric: "warm_rss_bytes" },
 				"binary-size": { metric: "binary_bytes" },
+				"build-time": { metric: "build_seconds" },
 				quality: { metric: "ok_share" },
 			},
+			caveats: { "build-time": "One clean build of each version, not repeated: a small gap can be the build machine." },
 		},
 	},
 };
@@ -144,11 +146,13 @@ const METRICS = {
 	p50_ms: ["Median latency", "ms", "lower"],
 	p99_ms: ["99th percentile latency", "ms", "lower"],
 	ok_share: ["Share of 200 responses", "", "higher"],
+	build_seconds: ["Clean image build time", "s", "lower"],
 };
 
 const kindOf = (id) => {
 	if (id === "ok_share") return "quality";
-	if (id === "binary_bytes" || id === "image_bytes") return "binary-size";
+	if (id === "binary_bytes" || id === "image_bytes" || id === "install_bytes") return "binary-size";
+	if (id === "build_seconds") return "build-time";
 	return id.endsWith("_bytes") ? "memory" : "speed";
 };
 

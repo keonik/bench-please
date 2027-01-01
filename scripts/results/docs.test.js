@@ -28,6 +28,31 @@ describe("the committed docs", () => {
 	});
 });
 
+describe("build figures in version tables", () => {
+	const version = (label, extra) => {
+		const routes = ["health", "book", "list", "write"].flatMap((name) => [["app_cpu_us", 20], ["rps", 1000], ["p99_ms", 2], ["warm_rss_bytes", 3e6]].map(([metric, value]) => ({ subject: label, case: name, metric, values: [value] })));
+		const idle = Object.entries({ rss_bytes: 2e6, binary_bytes: 1e6, ...extra }).map(([metric, value]) => ({ subject: label, case: "idle", metric, values: [value] }));
+		return [...routes, ...idle];
+	};
+	const rows = (extra, record) => {
+		const full = { id: "made", time: "2026-12-26T10:00", suite: "postgres", design: "compare", machine: { class: "server" }, subjects: { go: { kind: "control", label: "Go" } }, results: version("go", extra), record };
+		const text = generate(world([full]), "README.md", "<!-- generated: versions latest-postgres all -->\n<!-- /generated -->");
+		return { text, cells: text.split("\n").find((line) => line.startsWith("| Go |")).split("|").slice(-5, -1).map((c) => c.trim()) };
+	};
+
+	test("a run that did not record them leaves the cells empty, not zero", () => {
+		expect(rows({}).cells).toEqual(["1.0 MB", "", "", ""]);
+		expect(rows({ image_bytes: 172632389 }).cells).toEqual(["1.0 MB", "172.6 MB", "", ""]);
+	});
+
+	test("recorded ones are shown, a measured zero included, with the server type of the build", () => {
+		const record = { images: { go: { build: { machine: { server_type: "ccx13" } } } } };
+		const { cells, text } = rows({ image_bytes: 9e7, install_bytes: 0, build_seconds: 12.34 }, record);
+		expect(cells).toEqual(["1.0 MB", "90.0 MB", "0.0 MB", "12.3 s"]);
+		expect(text).toContain("Images built on ccx13.");
+	});
+});
+
 describe("dead links", () => {
 	const files = { "docs/a.md": "# A\n\n## The Rule\n", "scripts/x.js": "" };
 	const found = (text) => {

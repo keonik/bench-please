@@ -6,6 +6,12 @@ ARG FLAGS=
 RUN bun build --compile --minify $FLAGS portable.ts --outfile /service \
 	&& echo "bun $(bun --revision)" >/versions.txt
 
+FROM build AS count
+RUN echo 0 >/install-bytes
+
+FROM scratch AS installed
+COPY --from=count /install-bytes /
+
 FROM debian:trixie-slim
 COPY --from=build /service /service
 COPY --from=build /versions.txt /versions.txt

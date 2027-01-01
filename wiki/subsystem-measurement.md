@@ -24,6 +24,13 @@ There are two kinds of run.
 environment id, each server's type, CPU, kernel and Docker, the Postgres and oha versions, each image's digest and the versions read from
 `/versions.txt` inside it, and which implementations were planned, skipped or failed. A run that stops early keeps `"status": "aborted"` or `"running"`.
 
+**2026-12-31, image facts:** `smoke.sh` and `bench.sh` build each version twice: once to have the compiler and base images in place, then with no
+cache for the steps that fetch dependencies and build, which is the one timed. The build's time, install size and machine go to `results/builds*.jsonl`
+(`BUILD_LOG` picks the file, `BUILD_TYPE` or `APP_TYPE` names the server type), and the run that measures that image records them. No stage may use a
+BuildKit cache mount, which `--no-cache` does not clear. A new Dockerfile needs its dependency and build steps in stages called `deps`, `bundle`,
+`jars`, `jre`, `packages` or `build`, its compiler setup in any other stage, and an `installed` stage holding `/install-bytes`.
+[What the figures mean](../docs/api-benchmark.md#image-install-and-build-figures). `tries.sh` records none of this.
+
 The environment id is never guessed: pass `--env <id>` or set `BENCH_ENV`. On servers also set `APP_TYPE`, `DB_TYPE`, `LOAD_TYPE` and `LOCATION`.
 
 `HARNESS` in `lib.sh` is the harness number, 2 since this change. Raise it whenever a change alters what is measured, and never join points across it.

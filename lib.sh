@@ -42,7 +42,12 @@ build() {
 	local x a=()
 	for x in $3; do a+=(--build-arg "${x//+/ }"); done
 	echo "building $1"
-	on_app build -q -f "docker/$2.Dockerfile" ${BUN_IMAGE:+--build-arg BUN_IMAGE="$BUN_IMAGE"} ${a[@]+"${a[@]}"} -t "bp:$1" . >/dev/null
+	local options=(-f "docker/$2.Dockerfile" ${BUN_IMAGE:+--build-arg BUN_IMAGE="$BUN_IMAGE"} ${a[@]+"${a[@]}"})
+	if [ -n "${RECORD_BUILD:-}" ]; then
+		APP_HOST=$APP_HOST python3 scripts/record.py build "$1" "${options[@]}"
+	else
+		on_app build -q "${options[@]}" -t "bp:$1" . >/dev/null
+	fi
 }
 
 config_digest() {

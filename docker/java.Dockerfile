@@ -1,7 +1,7 @@
 FROM maven:3.10.3-eclipse-temurin-25-noble AS jars
 WORKDIR /src
 COPY java/ ./
-RUN --mount=type=cache,target=/root/.m2 A=$(uname -m | sed s/aarch64/aarch_64/) \
+RUN A=$(uname -m | sed s/aarch64/aarch_64/) \
 	&& mvn -q -B -Dnative=linux-$A package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=/jars && cp target/service.jar /jars/
 ARG MAIN=Postgres
 # Keep only the files this version and this machine load, so the size is honest.
@@ -12,6 +12,13 @@ FROM eclipse-temurin:25-jdk-noble AS jre
 RUN jlink --add-modules java.base,java.logging,java.management,java.naming,java.sql,jdk.unsupported --strip-debug --no-header-files --no-man-pages --compress zip-6 --output /jre
 COPY --from=jars /jars.txt /jars.txt
 RUN { /jre/bin/java --version; cat /jars.txt; } >/versions.txt
+
+FROM jars AS count
+COPY docker/installed.sh /
+RUN sh /installed.sh /root/.m2/repository >/install-bytes
+
+FROM scratch AS installed
+COPY --from=count /install-bytes /
 
 FROM debian:trixie-slim
 COPY --from=jre /jre /service
