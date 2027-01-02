@@ -140,7 +140,7 @@ describe("annotations", () => {
 
 describe("memory", () => {
 	test("a memory metric no run recorded is called not measured, never drawn as zero", () => {
-		const result = View.query({ metric: "peak_rss_bytes", filters: { to: "2026-12-26" } }, data);
+		const result = View.query({ metric: "peak_rss_bytes", filters: { environments: ["laptop"] } }, data);
 		expect(result.panels).toEqual([]);
 		expect(result.errors.join()).toContain("Not measured");
 	});
@@ -214,7 +214,7 @@ describe("build figures", () => {
 	});
 
 	test("the runs that predate them say so", () => {
-		for (const metric of ["install_bytes", "build_seconds"]) expect(View.query({ metric, filters: { to: "2026-12-31" } }, data).errors.join()).toContain("Not measured");
+		for (const metric of ["install_bytes", "build_seconds"]) expect(View.query({ metric, filters: { environments: ["laptop"] } }, data).errors.join()).toContain("Not measured");
 	});
 });
 

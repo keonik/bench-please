@@ -474,8 +474,8 @@ the same interleaved session as every other version.
 
 - **`bsqlite` is not C SQLite.** It is SQLite rewritten in Blood. It can't write to a database that has `ANALYZE` statistics, so Blood's copy, and
   only Blood's, has them dropped.
-- **The rows dated 26 December ran v0.0.23**, with SQLite through `sql.sqlite`. The service now builds with v0.0.30 and calls `bsqlite` directly;
-  no server run has measured that yet.
+- **The rows dated 26 December ran v0.0.23**, with SQLite through `sql.sqlite`. The service now builds with v0.0.30 and calls `bsqlite` directly,
+  measured [on 2 January 2027](#blood-v0030-on-servers-2-january-2027).
 - **`blood-iouring` is a best case with looser container security** (`seccomp=unconfined`), not like for like with any other row.
 - **`sql.pg` does not pipeline.** It waits for each answer and hands the request to a worker thread. tokio-postgres sends several queries down one
   connection at once.
@@ -485,6 +485,70 @@ the same interleaved session as every other version.
 On Postgres a Blood lookup costs 60% more CPU than Go Fiber and 2.2x Rust with ntex. Its `health` route ties the leaders. It costs 26% more than
 Fiber on a list and 48% more on a write. Its 9 MB after load is the least of any row but scriptc's (own driver). On SQLite a lookup ties Bun and is
 close to Rust, and a write costs 27% more than Go Fiber's with zombiezen. [Its page](../wiki/subsystem-blood.md) has the laptop results and experiments.
+
+### Blood v0.0.30 on servers, 2 January 2027
+
+A run of Blood and Rust's axum only, with the frozen controls, on the same server types as 26 December. It does not replace the tables above.
+App CPU per request in µs, lower is better; the percentage is against `Rust: axum` in the same session. Under 4% is a tie.
+
+| Postgres | health | book | list of 20 | write |
+|---|---|---|---|---|
+| Rust: axum + tokio-postgres | 19.9 | 34.5 | 50.0 | 63.3 |
+| Blood: pkg/http + sql.pg | 19.6 (-2%) | 59.6 (+73%) | 80.4 (+61%) | 96.2 (+52%) |
+
+| SQLite | health | book | list of 20 | write |
+|---|---|---|---|---|
+| Rust: axum + rusqlite | 19.8 | 29.8 | 51.2 | 55.3 |
+| Blood: pkg/http + bsqlite | 18.4 (-7%) | 28.4 (-5%) | 63.9 (+25%) | 80.7 (+46%) |
+
+**Best case, not like for like:** the same Blood images with `seccomp=unconfined`, a looser container security setting than every other row gets,
+so that the server can use io_uring.
+
+| With seccomp off | health | book | list of 20 | write |
+|---|---|---|---|---|
+| Blood on Postgres, `sql.pg`, io_uring | 17.2 (-14%) | 58.0 (+68%) | 78.0 (+56%) | 95.6 (+51%) |
+| Blood on SQLite, `bsqlite`, io_uring | 17.1 (-14%) | 21.3 (-29%) | 40.9 (-20%) | 44.9 (-19%) |
+
+**Against 26 December,** compare the gaps to axum, not the microseconds. This session measured much more CPU per request than that one for code
+that had not changed: the [frozen controls](../wiki/subsystem-measurement.md#the-frozen-control) cost 15% to 47% more (Rust) and 35% to 86% more
+(Node). The session does not show why; the servers had a newer Ubuntu kernel (6.8.0-163 against 6.8.0-155).
+
+| Blood against axum | book | list of 20 | write |
+|---|---|---|---|
+| Postgres, 26 December (v0.0.23) | +118% | +101% | +92% |
+| Postgres, 2 January (v0.0.30) | +73% | +61% | +52% |
+| SQLite, 26 December (v0.0.23, `sql.sqlite`) | +9% | +37% | +51% |
+| SQLite, 2 January (v0.0.30, `bsqlite`) | -5% | +25% | +46% |
+
+Within the session the Rust control and the rebuilt axum agree within 5% (the widest is a Postgres write), no version failed and at least 99.9% of
+requests succeeded. The 5 turns of one version are mostly 2% to 8% apart; the widest is 15% (Blood io_uring, Postgres health). On SQLite writes the services used 0.76 to 0.94 of their CPU, so they
+were partly waiting.
+
+Runs: [Postgres](../results/2027-01-02-1836-postgres-x86_64.tsv), [SQLite](../results/2027-01-02-1901-sqlite-x86_64.tsv).
+
+<!-- generated: versions 2027-01-02-1836-postgres-x86_64 all -->
+Run [2027-01-02-1836-postgres-x86_64](../runs/bench-please/2027-01-02-1836-postgres-x86_64.json), 2 January 2027, median of 5 turns. Images built on GitHub ubuntu-24.04 runner. [What image, install and image build mean](api-benchmark.md#image-install-and-build-figures).
+
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary | image | install | image build |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Frozen control: Rust: axum + tokio-postgres | 19.5 | 33.4 | 50.4 | 60.4 | 29,797 | 4.29 ms | 9.4 MB | 11.3 MB | 1.5 MB | 172.6 MB |  |  |
+| Rust: axum + tokio-postgres | 19.9 | 34.5 | 50.0 | 63.3 | 28,989 | 3.90 ms | 9.4 MB | 11.3 MB | 1.5 MB | 172.6 MB | 105.4 MB | 56.0 s |
+| Frozen control: Node: node:http + pg-wire.ts | 30.7 | 52.3 | 80.4 | 90.0 | 19,277 | 6.47 ms | 68.6 MB | 103.7 MB | 153.7 MB | 477.4 MB |  |  |
+| Blood: pkg/http + sql.pg, io_uring (best case, seccomp off) | 17.2 | 58.0 | 78.0 | 95.6 | 16,965 | 6.78 ms | 4.9 MB | 6.5 MB | 1.7 MB | 172.9 MB | 25.2 MB | 31.5 s |
+| Blood: pkg/http + sql.pg | 19.6 | 59.6 | 80.4 | 96.2 | 16,718 | 7.97 ms | 4.9 MB | 6.2 MB | 1.7 MB | 172.9 MB | 25.2 MB | 31.1 s |
+<!-- /generated -->
+
+<!-- generated: versions 2027-01-02-1901-sqlite-x86_64 all -->
+Run [2027-01-02-1901-sqlite-x86_64](../runs/bench-please/2027-01-02-1901-sqlite-x86_64.json), 2 January 2027, median of 5 turns. Images built on GitHub ubuntu-24.04 runner. [What image, install and image build mean](api-benchmark.md#image-install-and-build-figures).
+
+| Version | health | book | list of 20 | write | book req/s | book p99 | idle memory | memory after load | binary | image | install | image build |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Blood: pkg/http + bsqlite, io_uring (best case, seccomp off) | 17.1 | 21.3 | 40.9 | 44.9 | 46,065 | 2.53 ms | 7.8 MB | 26.3 MB | 5.5 MB | 180.5 MB | 25.2 MB | 92.3 s |
+| Blood: pkg/http + bsqlite | 18.4 | 28.4 | 63.9 | 80.7 | 35,612 | 3.46 ms | 7.7 MB | 25.9 MB | 5.5 MB | 180.5 MB | 25.2 MB | 91.4 s |
+| Frozen control: Rust: axum + rusqlite | 19.6 | 29.3 | 50.6 | 54.5 | 34,553 | 2.76 ms | 9.3 MB | 13.3 MB | 3.2 MB | 175.8 MB |  |  |
+| Rust: axum + rusqlite | 19.8 | 29.8 | 51.2 | 55.3 | 33,756 | 3.37 ms | 9.3 MB | 13.3 MB | 3.2 MB | 175.8 MB | 112.8 MB | 69.0 s |
+| Frozen control: Node: node:http + node:sqlite | 31.2 | 51.7 | 91.8 | 99.1 | 19,512 | 6.37 ms | 69.9 MB | 97.6 MB | 153.7 MB | 477.4 MB |  |  |
+<!-- /generated -->
 
 ## Add a version
 
