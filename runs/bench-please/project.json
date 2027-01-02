@@ -2,6 +2,10 @@
 	"project": "bench-please",
 	"title": "bench-please: one bookshop API per language",
 	"repo": "keonik/bench-please",
+	"drift": {
+		"2027-01-02-1836-postgres-x86_64": "the frozen controls cost 15% to 86% more CPU on 2 January 2027 than on 26 December 2026, cause unknown",
+		"2027-01-02-1901-sqlite-x86_64": "the frozen controls cost 15% to 86% more CPU on 2 January 2027 than on 26 December 2026, cause unknown"
+	},
 	"preferred": [
 		"app_cpu_us",
 		"warm_rss_bytes",

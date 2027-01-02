@@ -121,6 +121,45 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate("document.querySelectorAll('#panels svg .hit').length")).toBeGreaterThan(20);
 	});
 
+	test("each session is a labelled block, newest first, with older ones one click away", async () => {
+		await page.open(url({ filters: { to: "2027-01-02" } }));
+		const headings = await page.evaluate("[...document.querySelectorAll('#panels h2')].map((h) => h.textContent)");
+		expect(headings[0]).toStartWith("2027-01-02 18:36 · server (Hetzner), hetzner-ccx-hel1, harness 3 · some versions only · postgres · book");
+		expect(headings.map((h) => h.slice(0, 16))).toEqual(headings.map((h) => h.slice(0, 16)).sort().reverse());
+		const open = "[...document.querySelectorAll('#panels details.session')].map((d) => d.open)";
+		expect((await page.evaluate(open)).slice(0, 3)).toEqual([true, true, false]);
+		await page.evaluate("document.querySelectorAll('#panels details.session > summary')[2].click()");
+		await page.evaluate("document.querySelector('[data-path=highlight][value=blood]').click()");
+		expect((await page.evaluate(open)).slice(0, 3)).toEqual([true, true, true]);
+	});
+
+	test("a seccomp off row says so wherever it is named", async () => {
+		const mark = "seccomp off, not like for like";
+		await page.open(url({}));
+		const blocks = await page.evaluate(`[...document.querySelectorAll('#panels section')].filter((s) => s.textContent.includes('blood-iouring')).map((s) => {
+			const row = [...s.querySelectorAll('tbody tr')].find((r) => r.cells[0].textContent.startsWith('blood-iouring'));
+			const hit = [...s.querySelectorAll('svg .hit')].find((g) => g.getAttribute('aria-label').startsWith('blood-iouring'));
+			hit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			return [s.querySelector('svg').textContent, row.cells[0].textContent, hit.getAttribute('aria-label'), document.querySelector('#tooltip').textContent, s.querySelector('.looser').textContent];
+		})`);
+		expect(blocks.length).toBeGreaterThan(0);
+		for (const shown of blocks.flat()) expect(shown).toContain(mark);
+		expect(await page.evaluate("[...document.querySelectorAll('#controls label.check')].filter((l) => l.textContent.startsWith('blood-iouring')).map((l) => l.textContent)")).toEqual(Array(2).fill(`blood-iouring (${mark})`));
+		await page.open(url({ chart: "scatter", yMetric: "warm_rss_bytes" }), 390);
+		expect(await page.evaluate("document.querySelector('#panels .looser').textContent")).toContain(mark);
+		expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(390);
+	});
+
+	test("the latest view warns that absolute figures differ between sessions and says when controls are hidden", async () => {
+		await page.open(url({ filters: { to: "2027-01-02" } }));
+		expect(await page.evaluate("document.querySelector('#panels > .across').textContent")).toBe("Absolute figures differ between sessions (the frozen controls cost 15% to 86% more CPU on 2 January 2027 than on 26 December 2026, cause unknown), so compare versions within a session, or gaps across sessions.");
+		expect(await page.evaluate("document.querySelector('#panels section .controls-ran').textContent")).toContain("The frozen controls also ran in this session");
+		await page.open(url({ filters: { to: "2027-01-02", kinds: ["benchmark", "control"] } }));
+		expect(await page.evaluate("document.querySelector('#panels section .controls-ran')")).toBe(null);
+		await page.open(url({ filters: { runs: ["2026-12-26-1024-postgres-x86_64"] } }));
+		expect(await page.evaluate("document.querySelector('#panels > .across')")).toBe(null);
+	});
+
 	test("a null annotation shows an error and keeps the controls", async () => {
 		await page.open(url({ annotations: [null] }));
 		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Each entry of annotations");
@@ -163,7 +202,7 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 	});
 
 	test("each chart is one tab stop, arrows move inside it and Enter reaches the commit link", async () => {
-		await page.open(url({ filters: { routes: ["book", "list"] } }));
+		await page.open(url({ filters: { routes: ["book", "list"], runs: ["2026-12-26-1024-postgres-x86_64"] } }));
 		expect(await page.evaluate("[...document.querySelectorAll('#panels svg')].map((s) => s.querySelectorAll('.hit[tabindex=\"0\"]').length)")).toEqual([1, 1]);
 		const focused = "[...document.querySelector('#panels svg').querySelectorAll('.hit')].indexOf(document.activeElement)";
 		await page.evaluate("document.querySelector('#panels svg .hit[tabindex=\"0\"]').focus()");
