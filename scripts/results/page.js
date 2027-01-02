@@ -496,13 +496,27 @@
 		return [run.time.slice(0, 16).replace("T", " "), setup, ...flags].join(" · ");
 	}
 
+	function acrossSessions() {
+		const runs = [...new Set(result.panels.map((panel) => panel.session).filter((session) => session !== null && session !== undefined))];
+		if (runs.length < 2) return null;
+		const why = [...new Set(runs.map((run) => data.drift?.[data.runs[run].id]).filter(Boolean))].join("; ");
+		return el("p", { class: "hint across" }, `Absolute figures differ between sessions${why ? ` (${why})` : ""}, so compare versions within a session, or gaps across sessions.`);
+	}
+
+	function hiddenControls(panel) {
+		const control = (impl) => data.implementations[impl.split(".")[0]].kind === "control";
+		if (panel.session === null || panel.rows.some((p) => control(p.impl)) || !data.series.some(([run, impl]) => run === panel.session && control(impl))) return null;
+		return el("p", { class: "hint controls-ran" }, "The frozen controls also ran in this session and are not drawn here: tick control under Language and kind to see them.");
+	}
+
 	function drawPanels() {
 		unpin();
 		drawnWidth = $("panels").clientWidth;
 		const width = Math.max(260, drawnWidth - 30);
 		const open = new Set([...document.querySelectorAll("#panels details[open]")].map((d) => d.dataset.panel));
 		const first = !$("panels").childElementCount;
-		$("panels").replaceChildren(...result.panels.map((panel, index) => {
+		const across = acrossSessions();
+		const blocks = result.panels.map((panel, index) => {
 			const key = `${panel.environment} ${panel.suite} ${panel.case}${panel.session === null ? "" : ` ${data.runs[panel.session].id}`}`;
 			const scattered = panel.chart === "scatter";
 			const measure = scattered ? `${titled(spec.yMetric)} against ${titled(spec.metric)}` : what(panel);
@@ -514,13 +528,14 @@
 			const item = ({ mark, number }) => el("li", { value: number }, `${mark.date.slice(0, 10)} ${mark.text}`);
 			const title = el("h2", { id: `panel-${index}` }, heading);
 			const superseded = panel.session !== null && data.runs[panel.session].superseded;
-			const body = [superseded ? el("p", { class: "hint" }, data.runs[panel.session].note) : null, el("div", {}, chart), ...missing(panel).filter(Boolean),
+			const body = [superseded ? el("p", { class: "hint" }, data.runs[panel.session].note) : null, el("div", {}, chart), hiddenControls(panel), ...missing(panel).filter(Boolean),
 				listed.length ? el("ol", { class: "marks" }, listed.map(item)) : null,
 				later.length ? el("div", { class: "later" }, el("p", { class: "hint" }, "Changed after the last run shown, so no point here reflects it:"), el("ol", { class: "marks" }, later.map(item))) : null,
 				el("details", { "data-panel": `${key} table`, open: first ? false : open.has(`${key} table`) }, el("summary", {}, "Table"), scattered ? scatterTable(panel) : table(panel))].filter(Boolean);
 			return el("section", { "aria-labelledby": `panel-${index}` }, panel.session === null ? [title, ...body]
 				: el("details", { class: "session", "data-panel": key, open: first ? panel.open : open.has(key) }, el("summary", {}, title), body));
-		}));
+		});
+		$("panels").replaceChildren(...[across, ...blocks].filter(Boolean));
 	}
 
 	function draw() {

@@ -150,6 +150,16 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(390);
 	});
 
+	test("the latest view warns that absolute figures differ between sessions and says when controls are hidden", async () => {
+		await page.open(url({ filters: { to: "2027-01-02" } }));
+		expect(await page.evaluate("document.querySelector('#panels > .across').textContent")).toBe("Absolute figures differ between sessions (the frozen controls cost 15% to 86% more CPU on 2 January 2027 than on 26 December 2026, cause unknown), so compare versions within a session, or gaps across sessions.");
+		expect(await page.evaluate("document.querySelector('#panels section .controls-ran').textContent")).toContain("The frozen controls also ran in this session");
+		await page.open(url({ filters: { to: "2027-01-02", kinds: ["benchmark", "control"] } }));
+		expect(await page.evaluate("document.querySelector('#panels section .controls-ran')")).toBe(null);
+		await page.open(url({ filters: { runs: ["2026-12-26-1024-postgres-x86_64"] } }));
+		expect(await page.evaluate("document.querySelector('#panels > .across')")).toBe(null);
+	});
+
 	test("a null annotation shows an error and keeps the controls", async () => {
 		await page.open(url({ annotations: [null] }));
 		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Each entry of annotations");

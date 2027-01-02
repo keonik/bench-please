@@ -91,6 +91,7 @@ export function dataset(info, runs) {
 		repo: info.repo,
 		...(experimental.length ? { experimental } : {}),
 		...(seccompOff.length ? { seccompOff } : {}),
+		...(info.drift ? { drift: info.drift } : {}),
 		...(info.names ? { names: info.names } : {}),
 		runs: rows,
 		implementations,

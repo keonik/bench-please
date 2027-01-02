@@ -119,10 +119,13 @@ function fromMetadata(meta, built, mined) {
 
 export const FAILURES = ["oom_kills", "limit_hits", "exited"];
 
+const DEARER_ON_2_JANUARY = "the frozen controls cost 15% to 86% more CPU on 2 January 2027 than on 26 December 2026, cause unknown";
+
 export const PROJECT = {
 	project: "bench-please",
 	title: "bench-please: one bookshop API per language",
 	repo: REPO,
+	drift: { "2027-01-02-1836-postgres-x86_64": DEARER_ON_2_JANUARY, "2027-01-02-1901-sqlite-x86_64": DEARER_ON_2_JANUARY },
 	preferred: ["app_cpu_us", "warm_rss_bytes", "binary_bytes", "ok_share"],
 	categories: {
 		"web-apis": {
