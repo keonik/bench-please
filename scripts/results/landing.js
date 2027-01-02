@@ -56,8 +56,15 @@
 		return `${experiment ? `${label} + ${experiment}` : label}${own}`;
 	};
 
-	function headline(root, spec, wantedCase) {
+	function withoutPartialRuns(root, spec) {
 		const result = View.query(spec, root);
+		if (result.errors.length || !result.data.runs.some((r) => r.partial)) return result;
+		const runs = result.data.runs.filter((r) => !r.partial).map((r) => r.id);
+		return View.query({ ...spec, filters: { ...spec.filters, runs } }, root);
+	}
+
+	function headline(root, spec, wantedCase) {
+		const result = withoutPartialRuns(root, spec);
 		if (result.errors.length) return null;
 		const { data } = result;
 		const panel = result.panels.find((p) => p.case === wantedCase) ?? result.panels[0];

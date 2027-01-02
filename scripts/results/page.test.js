@@ -158,7 +158,7 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 			expect(await page.evaluate("document.querySelectorAll('#panels svg text.meta').length")).toBeGreaterThan(10);
 		}
 		expect(await page.evaluate("document.querySelector('[data-path=yMetric]').value")).toBe("warm_rss_bytes");
-		await page.open(url({ metric: "peak_rss_bytes", filters: { to: "2026-12-26" } }));
+		await page.open(url({ metric: "peak_rss_bytes", filters: { environments: ["laptop"] } }));
 		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Not measured");
 	});
 

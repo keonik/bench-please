@@ -45,6 +45,12 @@ on Blood's own copy. No other version's database changes. The queries here are p
 One-core Hetzner run of 26 December 2026 on v0.0.23, interleaved with every other version. The rows are in the [server tables](../README.md#results-on-servers-one-core), with [notes on Blood](../docs/api-benchmark.md#blood).
 Data: [Postgres](../results/2026-12-26-1024-postgres-x86_64.tsv), [SQLite](../results/2026-12-26-1245-sqlite-x86_64.tsv). The experiments below were not rerun on servers.
 
+## Server results, v0.0.30
+
+One-core Hetzner run of 2 January 2027: Blood, Rust's axum and the frozen controls, not the other versions. The figures, the io_uring best case and
+what can be compared with 26 December are in [the benchmark notes](../docs/api-benchmark.md#blood-v0030-on-servers-2-january-2027).
+Data: [Postgres](../results/2027-01-02-1836-postgres-x86_64.tsv), [SQLite](../results/2027-01-02-1901-sqlite-x86_64.tsv).
+
 ## Laptop results
 
 Measured on v0.0.19, 23 December.

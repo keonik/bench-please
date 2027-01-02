@@ -36,7 +36,7 @@ caveat. Where nothing does, it says so ([the rule](docs/adr/0001-one-run-format-
 <!-- generated: runs -->
 | Runs | Measured in | Categories | Count | Newest |
 |---|---|---|---|---|
-| [`runs/bench-please/`](runs/bench-please) | [keonik/bench-please](https://github.com/keonik/bench-please) | `web-apis` | 34 | 31 December 2026 |
+| [`runs/bench-please/`](runs/bench-please) | [keonik/bench-please](https://github.com/keonik/bench-please) | `web-apis` | 36 | 2 January 2027 |
 | [`runs/eel/`](runs/eel) | [keonik/eel](https://github.com/keonik/eel) | `compilers-build`, `diagram-rendering` | 6 | 26 December 2026 |
 | [`runs/fibrin/`](runs/fibrin) | [keonik/aloha-html](https://github.com/keonik/aloha-html) | `html-parsing` | 8 | 28 December 2026 |
 | [`runs/tiny-captcha-reader/`](runs/tiny-captcha-reader) | [keonik/tiny-captcha-reader](https://github.com/keonik/tiny-captcha-reader) | `captcha-ocr` | 1 | 24 December 2026 |
@@ -270,9 +270,10 @@ somewhere other than HTTP, JSON and one small query.
 - **SQLite memory:** about 27 MB after load, 2.0x Rust's axum.
 - **Overflow checks** stay on in Blood's release builds and are off in the Rust and Go builds. The cost is not measured.
 - **io_uring:** Blood's HTTP server prefers it, but [Docker's default seccomp profile](https://github.com/moby/profiles/blob/main/seccomp/default.json) blocks
-  it, so the Blood rows fall back to polling. Separate "seccomp off" rows allow it, and are not like for like with any other row. No server run has them yet.
-- **The code has moved on since these tables:** the service now builds with v0.0.30 and calls `bsqlite` directly on SQLite. No server run has measured
-  that ([laptop figures](wiki/subsystem-blood.md#v0030-and-bsqlite-direct)).
+  it, so the Blood rows fall back to polling. Separate "seccomp off" rows allow it, and are not like for like with any other row.
+- **The code has moved on since these tables:** the service now builds with v0.0.30 and calls `bsqlite` directly on SQLite. In a
+  [2 January 2027 run against Rust's axum](docs/api-benchmark.md#blood-v0030-on-servers-2-january-2027) the Postgres gap on a lookup fell from 118% to 73%,
+  and a SQLite lookup went from 9% behind to 5% ahead.
 
 **What would help most**
 

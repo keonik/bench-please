@@ -74,6 +74,7 @@ export function dataset(info, runs) {
 			...(run.machine.id ? { environmentId: run.machine.id } : {}),
 			...(run.dirty ? { dirty: true } : {}),
 			...(run.superseded ? { superseded: true } : {}),
+			...(run.record?.skipped?.length ? { partial: true } : {}),
 			...(run.note ? { note: run.note } : {}),
 			...(info.applyTieLine ? { repo: run.source.repo === info.formerRepo ? info.repo : run.source.repo, ...(tie ? { tie: tie.relative } : {}), notes } : {}),
 		};
