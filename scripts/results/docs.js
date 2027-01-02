@@ -34,8 +34,10 @@ function load(root) {
 
 const bench = (world) => world.projects[0].runs;
 
+const partial = (run) => Boolean(run.record?.skipped?.length);
+
 export function latestFull(runs, suite) {
-	const full = runs.filter((r) => r.suite === suite && r.design === "compare" && r.machine.class === "server" && !Object.values(r.subjects).some((s) => s.kind === "trend") && Object.values(r.subjects).some((s) => s.kind === "control"));
+	const full = runs.filter((r) => r.suite === suite && r.design === "compare" && r.machine.class === "server" && !partial(r) && !Object.values(r.subjects).some((s) => s.kind === "trend") && Object.values(r.subjects).some((s) => s.kind === "control"));
 	const newest = full.sort((a, b) => a.time.localeCompare(b.time)).at(-1);
 	if (!newest) throw new Error(`no full ${suite} server run: a full run has the frozen controls`);
 	return newest;

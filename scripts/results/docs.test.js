@@ -90,6 +90,11 @@ describe("generated sections", () => {
 		expect(latestFull(runs, "postgres").id).toBe("full");
 	});
 
+	test("a run that skipped versions never replaces the full tables", () => {
+		const runs = [benchRun("full", "2026-01-01T00:00", ["control"]), { ...benchRun("subset", "2026-02-01T00:00", ["control"]), record: { skipped: ["bun"] } }];
+		expect(latestFull(runs, "postgres").id).toBe("full");
+	});
+
 	test("text written from a superseded run is reported", () => {
 		const runs = [benchRun("old", "2026-01-01T00:00", ["control"]), benchRun("new", "2026-02-01T00:00", ["control"])];
 		expect(outdated(world(runs), "a.md", "<!-- written-from: new -->")).toEqual([]);
