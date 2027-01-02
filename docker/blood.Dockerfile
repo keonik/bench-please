@@ -1,8 +1,8 @@
 FROM debian:trixie-slim AS toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git clang lld libc6-dev && rm -rf /var/lib/apt/lists/*
-ARG BLOOD_VERSION=0.0.23
-ARG SHA256_X86_64=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a
-ARG SHA256_ARM64=d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e
+ARG BLOOD_VERSION=0.0.30
+ARG SHA256_X86_64=634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab
+ARG SHA256_ARM64=db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387
 RUN if [ "$(uname -m)" = aarch64 ]; then A=arm64 S=$SHA256_ARM64; else A=x86_64 S=$SHA256_X86_64; fi; F="blood-$BLOOD_VERSION-linux-$A.tar.gz" \
 	&& curl -fsSLO "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/$F" \
 	&& echo "$S  $F" | sha256sum -c - \
