@@ -41,7 +41,7 @@ describe("validation", () => {
 	test("refuses to put laptop and server on one axis", () => {
 		expect(errorsFor({ filters: { environments: ["server", "laptop"] } })).toContain("Mixed environments");
 		const split = View.query({ filters: { environments: ["server", "laptop"], splitEnvironments: true } }, data);
-		expect(split.panels.map((p) => p.environment)).toEqual(["server", "laptop"]);
+		expect([...new Set(split.panels.map((p) => p.environment))]).toEqual(["server", "laptop"]);
 	});
 
 	test("names the filter that emptied the result", () => {
@@ -80,8 +80,23 @@ describe("noise controls", () => {
 describe("defaults and trends", () => {
 	const laptop = { environments: ["laptop"], to: "2026-12-24" };
 
-	test("the default view is the latest results", () => {
-		expect(View.query({}, data).panels.map((p) => p.chart)).toEqual(["latest"]);
+	test("the default view is the latest results, one panel per session, newest first", () => {
+		const { panels, warnings } = View.query({}, data);
+		const times = panels.map((p) => data.runs[p.session].time);
+		expect(times.length).toBeGreaterThan(2);
+		expect(times).toEqual([...times].sort().reverse());
+		for (const p of panels) expect([p.chart, ...new Set(p.rows.map((row) => row.run))]).toEqual(["latest", p.session]);
+		expect(warnings.join()).not.toContain("different sessions");
+	});
+
+	test("the newest session is open, and the newest full one too when the newest is partial", () => {
+		const opened = (spec) => View.query(spec, data).panels.filter((p) => p.open).map((p) => data.runs[p.session].id);
+		expect(opened({ filters: { to: "2027-01-02" } })).toEqual(["2027-01-02-1836-postgres-x86_64", "2026-12-26-1024-postgres-x86_64"]);
+		expect(opened({ filters: { to: "2026-12-26" } })).toEqual(["2026-12-26-1024-postgres-x86_64"]);
+	});
+
+	test("scatter keeps each session in its own panel", () => {
+		for (const p of View.query({ chart: "scatter", yMetric: "warm_rss_bytes" }, data).panels) expect(new Set(p.rows.map((row) => row.run))).toEqual(new Set([p.session]));
 	});
 
 	test("a trend with one comparable session falls back to latest and says why", () => {

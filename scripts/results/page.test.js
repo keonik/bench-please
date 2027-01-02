@@ -121,6 +121,18 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect(await page.evaluate("document.querySelectorAll('#panels svg .hit').length")).toBeGreaterThan(20);
 	});
 
+	test("each session is a labelled block, newest first, with older ones one click away", async () => {
+		await page.open(url({ filters: { to: "2027-01-02" } }));
+		const headings = await page.evaluate("[...document.querySelectorAll('#panels h2')].map((h) => h.textContent)");
+		expect(headings[0]).toStartWith("2027-01-02 18:36 · server (Hetzner), hetzner-ccx-hel1, harness 3 · some versions only · postgres · book");
+		expect(headings.map((h) => h.slice(0, 16))).toEqual(headings.map((h) => h.slice(0, 16)).sort().reverse());
+		const open = "[...document.querySelectorAll('#panels details.session')].map((d) => d.open)";
+		expect((await page.evaluate(open)).slice(0, 3)).toEqual([true, true, false]);
+		await page.evaluate("document.querySelectorAll('#panels details.session > summary')[2].click()");
+		await page.evaluate("document.querySelector('[data-path=highlight][value=blood]').click()");
+		expect((await page.evaluate(open)).slice(0, 3)).toEqual([true, true, true]);
+	});
+
 	test("a null annotation shows an error and keeps the controls", async () => {
 		await page.open(url({ annotations: [null] }));
 		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Each entry of annotations");
@@ -163,7 +175,7 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 	});
 
 	test("each chart is one tab stop, arrows move inside it and Enter reaches the commit link", async () => {
-		await page.open(url({ filters: { routes: ["book", "list"] } }));
+		await page.open(url({ filters: { routes: ["book", "list"], runs: ["2026-12-26-1024-postgres-x86_64"] } }));
 		expect(await page.evaluate("[...document.querySelectorAll('#panels svg')].map((s) => s.querySelectorAll('.hit[tabindex=\"0\"]').length)")).toEqual([1, 1]);
 		const focused = "[...document.querySelector('#panels svg').querySelectorAll('.hit')].indexOf(document.activeElement)";
 		await page.evaluate("document.querySelector('#panels svg .hit[tabindex=\"0\"]').focus()");

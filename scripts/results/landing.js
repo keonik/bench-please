@@ -67,9 +67,10 @@
 		const result = withoutPartialRuns(root, spec);
 		if (result.errors.length) return null;
 		const { data } = result;
-		const panel = result.panels.find((p) => p.case === wantedCase) ?? result.panels[0];
+		const wanted = result.panels.find((p) => p.case === wantedCase) ?? result.panels[0];
+		const panels = result.panels.filter((p) => p.environment === wanted.environment && p.suite === wanted.suite && p.case === wanted.case);
 		const lower = View.metricsOf(data)[result.spec.metric].better === "lower";
-		const fair = panel.rows.filter((p) => !unequalIn(data.runs[p.run], result.spec.metric) && !p.failed && !named(data, p).includes("seccomp off"));
+		const fair = panels.flatMap((p) => p.rows).filter((p) => !unequalIn(data.runs[p.run], result.spec.metric) && !p.failed && !named(data, p).includes("seccomp off"));
 		const newest = newestOf(data, fair);
 		const rows = fair.filter((p) => data.runs[p.run].time === newest).sort((a, b) => (lower ? a.median - b.median : b.median - a.median));
 		if (!rows.length) return null;
@@ -86,7 +87,7 @@
 			version: View.versionName(data, best.version),
 			value: show(best),
 			metric: label,
-			case: `${panel.suite} · ${panel.case}`,
+			case: `${wanted.suite} · ${wanted.case}`,
 			tied: tied.map((p) => named(data, p)),
 			next: next ? { name: named(data, next), value: show(next), version: View.versionName(data, next.version) } : null,
 			date: newest.slice(0, 10),

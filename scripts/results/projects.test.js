@@ -244,7 +244,7 @@ describe("views of any project", () => {
 
 	test("bench-please is the default project and keeps its database and route names", () => {
 		const old = of({ filters: { databases: ["sqlite"], routes: ["write"] } });
-		expect([old.spec.project, old.panels.map((p) => `${p.suite} ${p.case}`)]).toEqual(["bench-please", ["sqlite write"]]);
+		expect([old.spec.project, [...new Set(old.panels.map((p) => `${p.suite} ${p.case}`))]]).toEqual(["bench-please", ["sqlite write"]]);
 		expect(of({ filters: { suites: ["sqlite"], cases: ["write"] } }).panels).toEqual(old.panels);
 		expect(of({ filters: { suites: ["sqlite"], databases: ["sqlite"] } }).errors.join()).toContain("same field");
 	});

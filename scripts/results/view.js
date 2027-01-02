@@ -294,6 +294,20 @@ globalThis.BenchView = (() => {
 		return [...out.values()];
 	}
 
+	const newestFirst = (data, points) => unique([...points].sort(byTime(data)).map((p) => p.run)).reverse();
+	const ofSession = (points, session) => (session === null ? points : points.filter((p) => p.run === session));
+
+	function openWithNewestFull(data, panels) {
+		const sessions = panels.map((p) => p.session).filter((session) => session !== null);
+		const open = new Set([sessions[0], sessions.find((session) => !data.runs[session].partial)]);
+		for (const panel of panels) panel.open = panel.session === null || open.has(panel.session);
+	}
+
+	function warnSuperseded(data, panels, result) {
+		const shown = panels.filter((panel) => panel.open).flatMap((panel) => panel.runs);
+		for (const run of shown.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is superseded and drawn hollow. ${data.runs[run].note}`);
+	}
+
 	function measuredImplementations(spec, data, metric) {
 		const { points } = select({ ...spec, noise: DEFAULTS.noise }, data, metric);
 		return new Set(points.map((p) => `${p.environment}|${p.suite}|${p.impl}`));
@@ -333,9 +347,10 @@ globalThis.BenchView = (() => {
 
 	function annotate(spec, data, panel, metrics, result) {
 		const where = `${panel.environment} ${panel.suite} ${panel.case}`;
-		panel.unmeasured = [...new Set(metrics.flatMap((metric) => unmeasured(spec, data, metric, panel.environment, panel.suite)))].sort();
+		const scoped = panel.session === null ? spec : { ...spec, filters: { ...spec.filters, runs: [data.runs[panel.session].id] } };
+		panel.unmeasured = [...new Set(metrics.flatMap((metric) => unmeasured(scoped, data, metric, panel.environment, panel.suite)))].sort();
 		if (panel.unmeasured.length) result.warnings.push(`${where}: not measured (not zero): ${namesOf(data, panel.unmeasured)}.`);
-		panel.failures = failuresIn(spec, data, panel.environment, panel.suite, panel.case);
+		panel.failures = failuresIn(scoped, data, panel.environment, panel.suite, panel.case);
 		for (const failure of panel.failures) result.warnings.push(`${where}: ${failureText(data, failure)}.`);
 		const single = panel.rows.filter((p) => data.runs[p.run].notes && !p.summary && p.n === 1).map((p) => p.impl);
 		if (single.length) result.warnings.push(`${where}: one value recorded, so no spread and a tie cannot be ruled out: ${namesOf(data, unique(single).sort())}.`);
@@ -378,13 +393,15 @@ globalThis.BenchView = (() => {
 						const last = [...common].sort((a, b) => data.runs[a].time.localeCompare(data.runs[b].time)).at(-1);
 						joined = joined.filter((p) => p.run === last);
 					}
-					const rows = latestPerImplementation(data, joined, null).sort((a, b) => a.median - b.median);
-					const runs = unique([...rows].sort(byTime(data)).map((p) => p.run));
-					if (runs.length > 1) result.warnings.push(`${where}: rows come from ${runs.length} different sessions (the date is on each row), so treat small gaps as ties; noise.sameSession compares only neighbours.`);
-					for (const run of runs.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is superseded and drawn hollow. ${data.runs[run].note}`);
-					const panel = { environment, suite, case: name, chart: "scatter", against: null, runs, rows, marks: [] };
-					annotate(spec, data, panel, [spec.metric, spec.yMetric], result);
-					result.panels.push(panel);
+					const panels = newestFirst(data, joined).map((session) => {
+						const rows = latestPerImplementation(data, ofSession(joined, session), null).sort((a, b) => a.median - b.median);
+						const panel = { environment, suite, case: name, chart: "scatter", against: null, session, runs: [session], rows, marks: [] };
+						annotate(spec, data, panel, [spec.metric, spec.yMetric], result);
+						return panel;
+					});
+					openWithNewestFull(data, panels);
+					warnSuperseded(data, panels, result);
+					result.panels.push(...panels);
 				}
 			}
 		}
@@ -510,45 +527,52 @@ globalThis.BenchView = (() => {
 				const last = [...common].sort((a, b) => data.runs[a].time.localeCompare(data.runs[b].time)).at(-1);
 				pool = pool.filter((p) => p.run === last);
 			}
-			let rows = chart === "trend" ? [...pool].sort(byTime(data)).filter((p) => series.has(p.impl)) : latestPerImplementation(data, pool, spec.baseline);
-			if (chart === "trend") {
-				const left = unique(pool.map((p) => p.impl)).filter((impl) => !series.has(impl));
-				if (left.length) result.warnings.push(`${where}: left out of the trend for having fewer than two comparable sessions: ${namesOf(data, left.sort())}.`);
-			}
-			rows = withRatios(spec, data, rows, pool);
-			if (chart === "ratio" || (chart === "trend" && spec.baseline)) {
-				rows = ratioRows(spec, rows);
-				if (chart === "trend" && rows.some((p) => p.ratio.crossSession)) {
-					result.warnings.push(`${where}: sessions that did not measure ${nameOf(data, spec.baseline)} are left out of the ratio trend.`);
-					rows = rows.filter((p) => !p.ratio.crossSession);
+			const panels = [];
+			for (const session of chart === "trend" || chart === "ratio" ? [null] : newestFirst(data, pool)) {
+				const held = ofSession(pool, session);
+				let rows = chart === "trend" ? [...pool].sort(byTime(data)).filter((p) => series.has(p.impl)) : latestPerImplementation(data, held, spec.baseline);
+				if (chart === "trend") {
+					const left = unique(pool.map((p) => p.impl)).filter((impl) => !series.has(impl));
+					if (left.length) result.warnings.push(`${where}: left out of the trend for having fewer than two comparable sessions: ${namesOf(data, left.sort())}.`);
 				}
-				if (!rows.length) {
-					result.warnings.push(`${where}: nothing to compare with the baseline ${nameOf(data, spec.baseline)}.`);
-					continue;
+				rows = withRatios(spec, data, rows, pool);
+				if (chart === "ratio" || (chart === "trend" && spec.baseline)) {
+					rows = ratioRows(spec, rows);
+					if (chart === "trend" && rows.some((p) => p.ratio.crossSession)) {
+						result.warnings.push(`${where}: sessions that did not measure ${nameOf(data, spec.baseline)} are left out of the ratio trend.`);
+						rows = rows.filter((p) => !p.ratio.crossSession);
+					}
+					if (!rows.length) {
+						result.warnings.push(`${where}: nothing to compare with the baseline ${nameOf(data, spec.baseline)}.`);
+						continue;
+					}
+					if (chart === "ratio") rows.sort((a, b) => a.ratio.value - b.ratio.value);
+				} else if (chart !== "trend") {
+					const sign = spec.statistic === "cv" || metricsOf(data)[spec.metric].better !== "lower" ? -1 : 1;
+					rows.sort((a, b) => sign * (drawn(spec, a).value - drawn(spec, b).value));
 				}
-				if (chart === "ratio") rows.sort((a, b) => a.ratio.value - b.ratio.value);
-			} else if (chart !== "trend") {
-				const sign = spec.statistic === "cv" || metricsOf(data)[spec.metric].better !== "lower" ? -1 : 1;
-				rows.sort((a, b) => sign * (drawn(spec, a).value - drawn(spec, b).value));
+				if (chart !== "trend") {
+					const sessions = unique(rows.flatMap((p) => (isRatioRow(p) ? [p.run, p.ratio.baseRun] : [p.run])));
+					const crossed = rows.some((p) => isRatioRow(p) && p.ratio.crossSession) ? ' Ratios marked "other session" divide by a different session.' : "";
+					if (sessions.length > 1) result.warnings.push(`${where}: rows come from ${sessions.length} different sessions (the date is on each row), so treat small gaps as ties; noise.sameSession compares only neighbours.${crossed}`);
+				}
+				const runs = unique([...rows].sort(byTime(data)).map((p) => p.run));
+				const own = rows.filter((p) => isRatioRow(p) && p.base).length;
+				const ratios = rows.filter(isRatioRow).length;
+				const reference = own === 0 ? "baseline" : own === ratios ? "own" : "mixed";
+				const panel = { environment, suite, case: metricsOf(data)[spec.metric].idle ? "idle" : name, chart, against: ratios ? reference : null, session, runs, rows, marks: panels.length ? [] : marksFor(spec, data, runs, held) };
+				annotate(spec, data, panel, [spec.metric], result);
+				withBeside(spec, data, panel);
+				panels.push(panel);
 			}
-			if (chart !== "trend") {
-				const sessions = unique(rows.flatMap((p) => (isRatioRow(p) ? [p.run, p.ratio.baseRun] : [p.run])));
-				const crossed = rows.some((p) => isRatioRow(p) && p.ratio.crossSession) ? ' Ratios marked "other session" divide by a different session.' : "";
-				if (sessions.length > 1) result.warnings.push(`${where}: rows come from ${sessions.length} different sessions (the date is on each row), so treat small gaps as ties; noise.sameSession compares only neighbours.${crossed}`);
-			}
-			const runs = unique([...rows].sort(byTime(data)).map((p) => p.run));
-			for (const run of runs.filter((r) => data.runs[r].superseded)) result.warnings.push(`${data.runs[run].id} is superseded and drawn hollow. ${data.runs[run].note}`);
-			for (const impl of spec.filters.implementations) {
+			const drawnRows = panels.flatMap((panel) => panel.rows);
+			for (const impl of panels.length ? spec.filters.implementations : []) {
 				const expected = !(chart === "ratio" && impl === spec.baseline);
-				if (expected && !rows.some((p) => p.impl === impl || p.impl.split(".")[0] === impl)) result.warnings.push(`${where}: no ${nameOf(data, impl)} results ${chart === "trend" ? "can be trended" : "pass the filters"}.`);
+				if (expected && !drawnRows.some((p) => p.impl === impl || p.impl.split(".")[0] === impl)) result.warnings.push(`${where}: no ${nameOf(data, impl)} results ${chart === "trend" ? "can be trended" : "pass the filters"}.`);
 			}
-			const own = rows.filter((p) => isRatioRow(p) && p.base).length;
-			const ratios = rows.filter(isRatioRow).length;
-			const reference = own === 0 ? "baseline" : own === ratios ? "own" : "mixed";
-			const panel = { environment, suite, case: metricsOf(data)[spec.metric].idle ? "idle" : name, chart, against: ratios ? reference : null, runs, rows, marks: marksFor(spec, data, runs, pool) };
-			annotate(spec, data, panel, [spec.metric], result);
-			withBeside(spec, data, panel);
-			result.panels.push(panel);
+			openWithNewestFull(data, panels);
+			warnSuperseded(data, panels, result);
+			result.panels.push(...panels);
 		}
 		result.warnings = unique([...caveats(data, result), ...result.warnings]);
 		if (!result.panels.length) errors.push(`Nothing to draw. ${result.warnings.join(" ")}`);

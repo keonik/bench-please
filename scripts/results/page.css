@@ -19,6 +19,8 @@ a { color: var(--link); }
 .crumb { margin: 0; color: var(--ink-2); }
 h1 { margin: 4px 0; font-size: 22px; }
 h2 { margin: 0 0 2px; font-size: 15px; }
+.session > summary { background: none; border: 0; padding: 0; }
+.session > summary h2 { display: inline; }
 #answer { margin: 4px 0 10px; font-size: 16px; max-width: 75ch; }
 #answer:empty { display: none; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

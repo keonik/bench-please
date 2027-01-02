@@ -66,7 +66,7 @@ Done when the check has no errors and every number in `answer` appears in its ou
 | The question asks | Set |
 |---|---|
 | A is faster than B | `chart: "ratio"`, `baseline: B`, `filters.implementations: [A, B]` |
-| Who is fastest now | `chart: "latest"` |
+| Who is fastest now | `chart: "latest"` (newest session first, one table per session) |
 | What changed over time | `chart: "trend"` (the default is `latest`), plus `baseline` for a ratio |
 | How noisy | `statistic: "cv"` with `latest` or `trend`; `chart: "distribution"` shows each round |
 | How much memory | `metric`: one of the [memory metrics](#memory) |

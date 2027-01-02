@@ -481,6 +481,13 @@
 	let result;
 	let drawnWidth = 0;
 
+	function sessionLabel(panel) {
+		const run = data.runs[panel.session];
+		const setup = [environmentName(panel.environment), run.environmentId, run.harness === undefined ? null : `harness ${run.harness}`].filter(Boolean).join(", ");
+		const flags = [run.partial && "some versions only", run.superseded && "superseded", !run.interleaved && "not interleaved"].filter(Boolean);
+		return [run.time.slice(0, 16).replace("T", " "), setup, ...flags].join(" · ");
+	}
+
 	function drawPanels() {
 		unpin();
 		drawnWidth = $("panels").clientWidth;
@@ -488,19 +495,23 @@
 		const open = new Set([...document.querySelectorAll("#panels details[open]")].map((d) => d.dataset.panel));
 		const first = !$("panels").childElementCount;
 		$("panels").replaceChildren(...result.panels.map((panel, index) => {
-			const key = `${panel.environment} ${panel.suite} ${panel.case}`;
+			const key = `${panel.environment} ${panel.suite} ${panel.case}${panel.session === null ? "" : ` ${data.runs[panel.session].id}`}`;
 			const scattered = panel.chart === "scatter";
 			const measure = scattered ? `${titled(spec.yMetric)} against ${titled(spec.metric)}` : what(panel);
-			const heading = `${environmentName(panel.environment)} · ${panel.suite} · ${panel.case} · ${measure}`;
+			const heading = `${panel.session === null ? environmentName(panel.environment) : sessionLabel(panel)} · ${panel.suite} · ${panel.case} · ${measure}`;
 			const chart = scattered ? scatterChart(panel, width) : panel.chart === "trend" ? trend(panel, width) : rowsChart(panel, width);
 			const numbered = panel.marks.map((mark, i) => ({ mark, number: i + 1 }));
 			const listed = numbered.filter(({ mark }) => mark.type === "note" || (panel.chart === "trend" && !mark.after));
 			const later = panel.chart === "trend" ? numbered.filter(({ mark }) => mark.after && mark.type !== "note") : [];
 			const item = ({ mark, number }) => el("li", { value: number }, `${mark.date.slice(0, 10)} ${mark.text}`);
-			return el("section", { "aria-labelledby": `panel-${index}` }, el("h2", { id: `panel-${index}` }, heading), el("div", {}, chart), ...missing(panel).filter(Boolean),
+			const title = el("h2", { id: `panel-${index}` }, heading);
+			const superseded = panel.session !== null && data.runs[panel.session].superseded;
+			const body = [superseded ? el("p", { class: "hint" }, data.runs[panel.session].note) : null, el("div", {}, chart), ...missing(panel).filter(Boolean),
 				listed.length ? el("ol", { class: "marks" }, listed.map(item)) : null,
 				later.length ? el("div", { class: "later" }, el("p", { class: "hint" }, "Changed after the last run shown, so no point here reflects it:"), el("ol", { class: "marks" }, later.map(item))) : null,
-				el("details", { "data-panel": key, open: first ? false : open.has(key) }, el("summary", {}, "Table"), scattered ? scatterTable(panel) : table(panel)));
+				el("details", { "data-panel": `${key} table`, open: first ? false : open.has(`${key} table`) }, el("summary", {}, "Table"), scattered ? scatterTable(panel) : table(panel))].filter(Boolean);
+			return el("section", { "aria-labelledby": `panel-${index}` }, panel.session === null ? [title, ...body]
+				: el("details", { class: "session", "data-panel": key, open: first ? panel.open : open.has(key) }, el("summary", {}, title), body));
 		}));
 	}
 
