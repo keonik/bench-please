@@ -14,6 +14,8 @@ language. A driver written for this repo is allowed if it passes the conformance
 - **The bookshop API.** The same routes, validation and JSON. `ts/api.ts` is the reference, and `conformance/expected.txt` holds the exact answers.
 - **The conformance suite.** `./parity.sh` must pass every check, on Postgres and SQLite for whichever your change runs on.
 - **One core** and 512 MB per service.
+- **Docker's default seccomp profile.** A version that needs it off is listed in `NO_SECCOMP` in `versions.sh`, says "seccomp off" in its label,
+  and is shown as a best case that is not like for like.
 - **The database.** The schema and data in `db/`, prepared statements, 10 Postgres connections, one SQLite connection in WAL mode with
   `synchronous = normal`, and no caching of answers.
 

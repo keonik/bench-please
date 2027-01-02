@@ -35,6 +35,9 @@ method and the detail behind [the results in the README](../README.md#the-api-be
   compile the npm ones. It skips passwords, TLS and most type handling, so a row that uses it can look better than it would with a
   real client. That is why those rows have their own table, why every other TypeScript runtime runs it too, and why summaries that rest on it say "own
   driver" ([the best-build rule](../README.md#the-best-build-rule)).
+- **One row kind is not like for like.** Every container runs with Docker's default seccomp profile, except rows marked "seccomp off"
+  (`blood-iouring`, `sqlite-blood-iouring`), which run with `seccomp=unconfined` so that the server can use io_uring. That is a looser container
+  security setting than every other version gets. They show a best case and never count under [the best-build rule](../README.md#the-best-build-rule).
 - **SQLite versions differ slightly:** each library bundles its own SQLite release. All use WAL mode, `synchronous = normal`,
   foreign keys on and one connection.
 - **The `postgres` (npm) rows use 4.x.** 3.x slows down the longer it runs under constant load.
@@ -471,6 +474,9 @@ the same interleaved session as every other version.
 
 - **`bsqlite` is not C SQLite.** It is SQLite rewritten in Blood. It can't write to a database that has `ANALYZE` statistics, so Blood's copy, and
   only Blood's, has them dropped.
+- **The rows dated 26 December ran v0.0.23**, with SQLite through `sql.sqlite`. The service now builds with v0.0.30 and calls `bsqlite` directly;
+  no server run has measured that yet.
+- **`blood-iouring` is a best case with looser container security** (`seccomp=unconfined`), not like for like with any other row.
 - **`sql.pg` does not pipeline.** It waits for each answer and hands the request to a worker thread. tokio-postgres sends several queries down one
   connection at once.
 - **Release builds keep integer overflow checks,** which the Rust and Go builds don't have. The cost is not measured.

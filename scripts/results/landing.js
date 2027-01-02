@@ -62,7 +62,7 @@
 		const { data } = result;
 		const panel = result.panels.find((p) => p.case === wantedCase) ?? result.panels[0];
 		const lower = View.metricsOf(data)[result.spec.metric].better === "lower";
-		const fair = panel.rows.filter((p) => !unequalIn(data.runs[p.run], result.spec.metric) && !p.failed);
+		const fair = panel.rows.filter((p) => !unequalIn(data.runs[p.run], result.spec.metric) && !p.failed && !named(data, p).includes("seccomp off"));
 		const newest = newestOf(data, fair);
 		const rows = fair.filter((p) => data.runs[p.run].time === newest).sort((a, b) => (lower ? a.median - b.median : b.median - a.median));
 		if (!rows.length) return null;
