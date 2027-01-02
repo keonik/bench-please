@@ -59,6 +59,8 @@ export function identify(version) {
 	return { impl, info: { language: LANGUAGES[family] ?? family, runtime: runtimeOf(stripped.split(".")[0]), kind } };
 }
 
+const EARLIER_LABELS = [{ before: "2027-01-02", database: "sqlite", impl: "blood", label: "Blood: pkg/http + sql.sqlite (bsqlite)" }];
+
 export function labels(root) {
 	const out = {};
 	for (const [, database, name, label] of readFileSync(join(root, "versions.sh"), "utf8").split("POSTGRES_TRIES=")[0].matchAll(/^\t"((?:sqlite-)?)([a-z0-9-]+)\|[a-z0-9-]+\|[^|]*\|[^|]*\|([^"]+)"$/gm)) {
@@ -124,7 +126,7 @@ export const PROJECT = {
 	preferred: ["app_cpu_us", "warm_rss_bytes", "binary_bytes", "ok_share"],
 	categories: {
 		"web-apis": {
-			caveat: "One CPU core per service: not a multi-core test.",
+			caveat: "One CPU core per service: not a multi-core test. A row marked \"seccomp off\" runs with a looser container security setting than every other row, so it is not like for like.",
 			views: {
 				speed: {},
 				memory: { metric: "warm_rss_bytes" },
@@ -262,7 +264,8 @@ export function importRuns(root) {
 			const [base] = subject.split(".");
 			for (const one of [base, subject]) {
 				const { info } = identify(base);
-				const label = names[base]?.[database] ?? (info.kind === "spec-build" ? `Agent-written ${base.slice(6)} build${base === "agent-bun" ? " (experimental)" : ""} (dropped from PR 11)` : base);
+				const earlier = EARLIER_LABELS.find((l) => l.impl === base && l.database === database && date < l.before);
+				const label = earlier?.label ?? names[base]?.[database] ?? (info.kind === "spec-build" ? `Agent-written ${base.slice(6)} build${base === "agent-bun" ? " (experimental)" : ""} (dropped from PR 11)` : base);
 				const version = builds?.[base] ?? versions?.[info.runtime];
 				subjects[one] ??= { ...info, ...(version ? { version } : {}), label: one === base ? label : `${label} + ${one.slice(base.length + 1)}` };
 			}

@@ -1,3 +1,4 @@
+NO_SECCOMP="blood-iouring sqlite-blood-iouring"
 PG_IMAGE=postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
 OHA=ghcr.io/hatoo/oha:1.17.0@sha256:9e8cd7468794d692acda410de42738aa1d2fa0268a5c56d1d58581874ee2b0eb
 SAMPLER_IMAGE=python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
@@ -40,6 +41,7 @@ POSTGRES_VERSIONS=(
 	"rust-axum|rust|SERVER=axum||Rust: axum + tokio-postgres"
 	"rust-ntex|rust|SERVER=ntex||Rust: ntex + tokio-postgres"
 	"blood|blood|||Blood: pkg/http + sql.pg"
+	"blood-iouring|blood|||Blood: pkg/http + sql.pg, io_uring (best case, seccomp off)"
 	"csharp|csharp|||C# Native AOT: ASP.NET Core + Npgsql"
 	"csharp-jit|csharp|AOT=false||C# JIT: ASP.NET Core + Npgsql"
 	"java|java|||Java JIT: Vert.x + its Postgres client"
@@ -62,7 +64,8 @@ SQLITE_VERSIONS=(
 	"sqlite-go-fiber-mattn|go|SERVER=fiber TAGS=mattn CGO=1||Go: Fiber + mattn (cgo)"
 	"sqlite-rust-axum|rust|SERVER=axum DB=sqlite||Rust: axum + rusqlite"
 	"sqlite-rust-ntex|rust|SERVER=ntex DB=sqlite||Rust: ntex + rusqlite"
-	"sqlite-blood|blood|DB=sqlite||Blood: pkg/http + sql.sqlite (bsqlite)"
+	"sqlite-blood|blood|DB=sqlite||Blood: pkg/http + bsqlite"
+	"sqlite-blood-iouring|blood|DB=sqlite||Blood: pkg/http + bsqlite, io_uring (best case, seccomp off)"
 	"sqlite-csharp|csharp|DB=sqlite||C# Native AOT: ASP.NET Core + Microsoft.Data.Sqlite"
 	"sqlite-csharp-jit|csharp|DB=sqlite AOT=false||C# JIT: ASP.NET Core + Microsoft.Data.Sqlite"
 	"sqlite-java|java|MAIN=Sqlite||Java JIT: Vert.x + sqlite-jdbc"

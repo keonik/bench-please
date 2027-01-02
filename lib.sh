@@ -134,7 +134,8 @@ start() {
 	on_app rm -f "$APP" >/dev/null 2>&1 || true
 	if [ "$db" = sqlite ]; then on_app volume rm "$data" >/dev/null 2>&1 || true; seed "$data" "bp:$1"; fi
 	for x in $2; do e+=(-e "$x"); done
-	CID[${APP#bp-app-}]=$(on_app run -d --name "$APP" "${app_net[@]}" --cpuset-cpus "$APP_CPU" --cpus 1 --memory "$MEM" --memory-swap "$MEM" -v "$data:/data" \
+	local sec=(); [[ " $NO_SECCOMP " != *" $1 "* ]] || sec=(--security-opt seccomp=unconfined)
+	CID[${APP#bp-app-}]=$(on_app run -d --name "$APP" ${sec[@]+"${sec[@]}"} "${app_net[@]}" --cpuset-cpus "$APP_CPU" --cpus 1 --memory "$MEM" --memory-swap "$MEM" -v "$data:/data" \
 		-e DATABASE_URL=$DB -e POOL="$POOL" -e PORT="$PORT" -e GOMAXPROCS=1 ${e[@]+"${e[@]}"} "bp:$1")
 	for _ in $(seq 100); do ask /health >/dev/null && break; sleep 0.1; done
 	ask /books/9780000000001 >/dev/null || { echo "$1 is not healthy"; on_app logs "$APP" | tail; return 1; }
