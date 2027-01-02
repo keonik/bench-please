@@ -171,6 +171,8 @@
 	};
 	const runTime = (run) => data.runs[run].time.slice(5).replace("T", " ");
 	const day = (run) => data.runs[run].time.slice(5, 10);
+	const seccompOff = (p) => Boolean(data.seccompOff?.includes(p.impl.split(".")[0]));
+	const shortLabel = (p) => label(p).replace(` (${View.NOT_LIKE_FOR_LIKE})`, "");
 	const highlighted = (p) => spec.highlight.includes(p.impl) || spec.highlight.includes(p.impl.split(".")[0]);
 	const ratioValue = (p) => `×${(p.median / p.ratio.base.median).toFixed(2)}`;
 	const hollowRun = (p) => !data.runs[p.run].interleaved || data.runs[p.run].superseded;
@@ -179,6 +181,7 @@
 		const run = data.runs[p.run];
 		const lines = [
 			el("b", {}, `${longLabel(p)}${p.impl.includes(".") ? ` (${label(p)})` : ""}`),
+			seccompOff(p) ? el("div", {}, `Best case, ${View.NOT_LIKE_FOR_LIKE}: a looser container security setting than other rows get.`) : null,
 			el("div", {}, `${show(p.median)} ${unit()} median · ${show(p.min)}–${show(p.max)} · IQR ${show(p.q1)}–${show(p.q3)} · CV ${cv(p)}`),
 			p.y ? el("div", {}, `${metric(spec.yMetric).label}: ${showUp(p.y.median)} ${unitUp()} median · ${showUp(p.y.min)}–${showUp(p.y.max)} · ${p.y.n} rounds`) : null,
 			p.failed ? el("div", { class: "error" }, "Failed in this run: see the notes under the chart.") : null,
@@ -364,7 +367,9 @@
 		const narrow = width < 640;
 		const [left, right] = narrow ? [8, 8] : [250, 150];
 		const step = narrow ? 54 : 34;
-		const height = rows.length * step + 30;
+		const heightOf = (p) => step + (seccompOff(p) ? 13 : 0);
+		const tops = rows.map((_, i) => rows.slice(0, i).reduce((sum, p) => sum + heightOf(p), 4));
+		const height = rows.reduce((sum, p) => sum + heightOf(p), 30);
 		const extent = rows.flatMap((p) => {
 			const d = View.drawn(spec, p);
 			return kind === "distribution" ? [p.min, p.max] : [d.low, d.high, d.value, ratio ? 1 : 0];
@@ -379,8 +384,8 @@
 		});
 		if (ratio) svg.append(line(x(1), 4, x(1), height - 22, "axis", { style: "stroke:var(--ink-2);stroke-width:2" }));
 		rows.forEach((p, i) => {
-			const top = 4 + i * step;
-			const y = top + (narrow ? 40 : 15);
+			const top = tops[i];
+			const y = top + (narrow ? 40 : 15) + (narrow && seccompOff(p) ? 13 : 0);
 			const strong = highlighted(p);
 			const tie = View.isTie(spec, p);
 			let color = strong ? "var(--s2)" : "var(--s1)";
@@ -393,8 +398,9 @@
 			if (ratio) value = `${ratioValue(p)}${tie ? " tie" : ""}${p.ratio.crossSession ? (narrow ? " other" : " other session") : ""}`;
 			const nameClass = strong ? "name strong" : "name";
 			const meta = `${p.failed ? "FAILED · " : ""}${day(p.run)} · ${version(p)}${p.ratio?.crossSession ? ` · base ${day(p.ratio.baseRun)}` : ""}`;
-			if (narrow) svg.append(text(0, top + 12, label(p), { class: nameClass }), text(0, top + 26, meta, { class: "meta" }), text(width, top + 12, value, { "text-anchor": "end", class: nameClass }));
-			else svg.append(text(left - 12, top + 13, label(p), { "text-anchor": "end", class: nameClass }), text(left - 12, top + 26, meta, { "text-anchor": "end", class: "meta" }), text(width - right + 10, y + 4, value, { class: nameClass }));
+			if (narrow) svg.append(text(0, top + 12, shortLabel(p), { class: nameClass }), text(0, top + 26, meta, { class: "meta" }), text(width, top + 12, value, { "text-anchor": "end", class: nameClass }));
+			else svg.append(text(left - 12, top + 13, shortLabel(p), { "text-anchor": "end", class: nameClass }), text(left - 12, top + 26, meta, { "text-anchor": "end", class: "meta" }), text(width - right + 10, y + 4, value, { class: nameClass }));
+			if (seccompOff(p)) svg.append(text(narrow ? 0 : left - 12, top + 39, View.NOT_LIKE_FOR_LIKE, { "text-anchor": narrow ? "start" : "end", class: "meta strong" }));
 			const { value: center, low: from, high: to } = View.drawn(spec, p);
 			const marks = [el("svg:rect", { x: left - 6, y: y - 12, width: width - left - right + 12, height: 24, class: "target" })];
 			if (kind === "distribution") {
@@ -428,7 +434,7 @@
 		const clear = (box) => box.left >= margin.left && box.right <= width && box.top >= margin.top - 8 && box.bottom <= height - margin.bottom
 			&& !taken.some((t) => box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top);
 		const names = [];
-		for (const p of [...panel.rows].sort((a, b) => highlighted(b) - highlighted(a) || Boolean(b.failed) - Boolean(a.failed))) {
+		for (const p of [...panel.rows].sort((a, b) => seccompOff(b) - seccompOff(a) || highlighted(b) - highlighted(a) || Boolean(b.failed) - Boolean(a.failed))) {
 			const [cx, cy, wide] = [x(p.median), y(p.y.median), label(p).length * 6.6];
 			const spot = [[cx + 8, cy + 4, "start"], [cx - 8, cy + 4, "end"], [cx, cy - 9, "middle"], [cx, cy + 17, "middle"]].map(([at, base, anchor]) => {
 				const left = anchor === "start" ? at : anchor === "end" ? at - wide : at - wide / 2;
@@ -459,7 +465,9 @@
 	}
 
 	function missing(panel) {
+		const looser = [...new Set(panel.rows.filter(seccompOff).map(shortLabel))];
 		return [
+			looser.length ? el("p", { class: "hint looser" }, `${looser.join(", ")}: best case only, ${View.NOT_LIKE_FOR_LIKE}. It runs with seccomp off, a looser container security setting than every other row gets.`) : null,
 			panel.unmeasured.length ? el("p", { class: "hint unmeasured" }, `Not measured, which is not zero: ${View.namesOf(data, panel.unmeasured)}.`) : null,
 			panel.failures.length ? el("ul", { class: "error failures" }, panel.failures.map((f) => el("li", {}, View.failureText(data, f)))) : null,
 		];

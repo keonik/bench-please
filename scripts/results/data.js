@@ -13,6 +13,8 @@ function experimentalIn(runs) {
 	const subjects = runs.flatMap((run) => Object.entries(run.subjects));
 	return unique(subjects.filter(([id, s]) => s.label?.includes(MARK) && !BUILT_WITHOUT_AOT.includes(id.split(".")[1])).map(([id]) => id)).sort();
 }
+const seccompOffIn = (runs) => unique(runs.flatMap((run) => Object.entries(run.subjects)).filter(([, s]) => s.label?.includes("seccomp off")).map(([id]) => id)).sort();
+
 const DISPLAY = { B: { unit: "MB" } };
 
 const viewMetric = ({ label, unit, better, display }) => ({ label, unit: (display ?? DISPLAY[unit])?.unit ?? unit, better, ...(unit === "B" ? { memory: true } : {}) });
@@ -81,12 +83,14 @@ export function dataset(info, runs) {
 	});
 	const suites = unique(rows.map((r) => r.database));
 	const experimental = experimentalIn(runs);
+	const seccompOff = seccompOffIn(runs);
 	const cases = info.cases ?? unique(series.map((s) => s[2]).filter((name) => name !== "idle"));
 	return {
 		project: info.project,
 		title: info.title,
 		repo: info.repo,
 		...(experimental.length ? { experimental } : {}),
+		...(seccompOff.length ? { seccompOff } : {}),
 		...(info.names ? { names: info.names } : {}),
 		runs: rows,
 		implementations,

@@ -126,7 +126,8 @@ globalThis.BenchView = (() => {
 	}
 
 	const plainName = (data, id) => data.names?.[id] ?? id;
-	const nameOf = (data, id) => `${plainName(data, id)}${data.experimental?.includes(id) ? " (experimental)" : ""}`;
+	const NOT_LIKE_FOR_LIKE = "seccomp off, not like for like";
+	const nameOf = (data, id) => `${plainName(data, id)}${data.experimental?.includes(id) ? " (experimental)" : ""}${data.seccompOff?.includes(id) ? ` (${NOT_LIKE_FOR_LIKE})` : ""}`;
 	const rowName = (data, impl) => {
 		const [base, experiment] = impl.split(".");
 		if (!experiment) return nameOf(data, base);
@@ -594,5 +595,5 @@ globalThis.BenchView = (() => {
 		return v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(v < 10 ? 2 : 1);
 	}
 
-	return { rowName, CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText, nameOf, namesOf, versionName };
+	return { NOT_LIKE_FOR_LIKE, rowName, CHARTS, ENVIRONMENTS, DATABASES, ROUTES, KINDS, BANDS, STATISTICS, METRICS, DEFAULTS, projectsOf, datasetFor, metricsOf, suitesOf, casesOf, defaultsFor, normalize, stats, query, format, scale, versionOf, allVersions, languagesOf, categoriesOf, tagsOf, drawn, range, isTie, ratioName, lineage, failureText, nameOf, namesOf, versionName };
 })();

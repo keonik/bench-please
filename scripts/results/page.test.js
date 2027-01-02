@@ -133,6 +133,23 @@ describe.skipIf(!chromePath)("page in a browser", () => {
 		expect((await page.evaluate(open)).slice(0, 3)).toEqual([true, true, true]);
 	});
 
+	test("a seccomp off row says so wherever it is named", async () => {
+		const mark = "seccomp off, not like for like";
+		await page.open(url({}));
+		const blocks = await page.evaluate(`[...document.querySelectorAll('#panels section')].filter((s) => s.textContent.includes('blood-iouring')).map((s) => {
+			const row = [...s.querySelectorAll('tbody tr')].find((r) => r.cells[0].textContent.startsWith('blood-iouring'));
+			const hit = [...s.querySelectorAll('svg .hit')].find((g) => g.getAttribute('aria-label').startsWith('blood-iouring'));
+			hit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			return [s.querySelector('svg').textContent, row.cells[0].textContent, hit.getAttribute('aria-label'), document.querySelector('#tooltip').textContent, s.querySelector('.looser').textContent];
+		})`);
+		expect(blocks.length).toBeGreaterThan(0);
+		for (const shown of blocks.flat()) expect(shown).toContain(mark);
+		expect(await page.evaluate("[...document.querySelectorAll('#controls label.check')].filter((l) => l.textContent.startsWith('blood-iouring')).map((l) => l.textContent)")).toEqual(Array(2).fill(`blood-iouring (${mark})`));
+		await page.open(url({ chart: "scatter", yMetric: "warm_rss_bytes" }), 390);
+		expect(await page.evaluate("document.querySelector('#panels .looser').textContent")).toContain(mark);
+		expect(await page.evaluate("document.documentElement.scrollWidth")).toBeLessThanOrEqual(390);
+	});
+
 	test("a null annotation shows an error and keeps the controls", async () => {
 		await page.open(url({ annotations: [null] }));
 		expect(await page.evaluate("document.querySelector('#messages .error').textContent")).toContain("Each entry of annotations");
